@@ -1,0 +1,20 @@
+{
+  "name": "@inklayer/diagrams",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "A small service that checks and draws docs' mermaid diagrams in headless Chromium, with the same code as the viewer, so the server can tell AI assistants about broken diagrams and hand them pictures.",
+  "scripts": {
+    "build": "vite build --mode page && vite build",
+    "start": "node dist/server.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/outfit": "^5.3.0",
+    "@inklayer/docs": "workspace:*",
+    "@inklayer/ui": "workspace:*"
+  }
+}

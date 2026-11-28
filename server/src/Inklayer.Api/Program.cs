@@ -46,6 +46,7 @@ try
     builder.Services.AddInklayerKanban();
     builder.Services.AddInklayerSharing(builder.Configuration);
     Inklayer.Api.Features.Docs.LinkPreviewer.Configure(builder.Services);
+    Inklayer.Api.Features.Diagrams.DiagramService.Configure(builder.Services, builder.Configuration);
     builder.Services.AddValidation();
     builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -73,6 +74,7 @@ try
     app.MapAnnotationEndpoints();
     app.MapContextEndpoints();
     app.MapPublicMediaEndpoints();
+    Inklayer.Api.Features.Diagrams.DiagramFiles.Map(app);
     app.MapMediaEndpoints();
     app.MapNotificationEndpoints();
     app.MapIssueEndpoints();

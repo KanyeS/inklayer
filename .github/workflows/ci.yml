@@ -103,3 +103,12 @@ jobs:
           build-args: VERSION=0.0.0-ci.${{ github.run_number }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Build the diagrams service image (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/diagrams.Dockerfile
+          push: false
+          tags: inklayer-diagrams:ci
+          cache-from: type=gha,scope=diagrams
+          cache-to: type=gha,mode=max,scope=diagrams

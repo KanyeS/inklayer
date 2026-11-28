@@ -35,6 +35,22 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
 
+  apps/diagrams:
+    dependencies:
+      playwright-core:
+        specifier: 1.65.1
+        version: 1.65.1
+    devDependencies:
+      '@fontsource-variable/outfit':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@inklayer/docs':
+        specifier: workspace:*
+        version: link:../../packages/docs
+      '@inklayer/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+
   apps/extension:
     dependencies:
       '@fontsource-variable/outfit':

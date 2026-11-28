@@ -49,3 +49,42 @@ internal sealed class FakeNetworkLookup : Inklayer.Api.Features.Annotations.INet
         _ => null,
     };
 }
+
+/// <summary>
+/// Stands in for the diagrams service: a diagram with a line saying BROKEN can't be drawn (on that line); anything else
+/// draws as a few bytes of the asked format. Records what it was asked.
+/// </summary>
+public sealed class FakeDiagramService : Inklayer.Api.Features.Diagrams.IDiagramService
+{
+    public bool IsConfigured { get; set; } = true;
+
+    public ConcurrentQueue<string> Checked { get; } = new();
+
+    public Task<IReadOnlyList<Inklayer.Api.Features.Diagrams.DiagramProblem?>> CheckAsync(IReadOnlyList<string> sources, CancellationToken ct)
+    {
+        foreach (var s in sources)
+        {
+            Checked.Enqueue(s);
+        }
+
+        return Task.FromResult<IReadOnlyList<Inklayer.Api.Features.Diagrams.DiagramProblem?>>([.. sources.Select(Problem)]);
+    }
+
+    public Task<Inklayer.Api.Features.Diagrams.DiagramPicture> RenderAsync(string source, string format, string theme, CancellationToken ct)
+    {
+        if (Problem(source) is { } problem)
+        {
+            throw new Inklayer.Api.Features.Diagrams.DiagramProblemException(problem);
+        }
+
+        var type = format switch { "gif" => "image/gif", "svg" => "image/svg+xml", _ => "image/png" };
+        return Task.FromResult(new Inklayer.Api.Features.Diagrams.DiagramPicture(System.Text.Encoding.UTF8.GetBytes($"{format}:{theme}:{source}"), type));
+    }
+
+    private static Inklayer.Api.Features.Diagrams.DiagramProblem? Problem(string source)
+    {
+        var lines = source.Split('\n');
+        var at = Array.FindIndex(lines, l => l.Contains("BROKEN", StringComparison.Ordinal));
+        return at < 0 ? null : new(at + 1, "didn't expect \"BROKEN\" here", "Parse error");
+    }
+}

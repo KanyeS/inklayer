@@ -50,6 +50,8 @@ public sealed class InklayerApiFactory : WebApplicationFactory<Program>, IAsyncL
     /// <summary>Calls the server made to Slack, webhooks and issue trackers.</summary>
     public FakeOutboundHandler Outbound { get; } = new();
 
+    public FakeDiagramService Diagrams { get; } = new();
+
     public Task InitializeAsync() => Task.CompletedTask;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -102,6 +104,7 @@ public sealed class InklayerApiFactory : WebApplicationFactory<Program>, IAsyncL
             // Every OpenID Connect provider but Google talks to the fake one: the configured one, and any an admin adds in a test.
             services.AddSingleton<Microsoft.Extensions.Options.IConfigureOptions<OpenIdConnectOptions>>(new FakeOidcBackchannel(Oidc));
             services.AddSingleton<Inklayer.Api.Features.Notifications.IEmailSender>(Emails);
+            services.AddSingleton<Inklayer.Api.Features.Diagrams.IDiagramService>(Diagrams);
             services.AddSingleton<Inklayer.Api.Features.Annotations.INetworkLookup, FakeNetworkLookup>();
             services.AddHttpClient(Inklayer.Api.Features.Notifications.NotificationDispatcher.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Outbound).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });

@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Inklayer.Api.Access;
 using Inklayer.Api.Activity;
+using Inklayer.Api.Auth;
 using Inklayer.Api.Features.Annotations;
+using Inklayer.Api.Features.Diagrams;
 using Inklayer.Api.Features.Docs;
 using Inklayer.Api.Features.Issues;
 using Inklayer.Api.Features.Live;
@@ -40,6 +42,13 @@ internal static class InklayerTools
           dates, tags, sub-tasks and links between tasks. Read one with read_kanban; add and change tasks with create_task and
           update_task; list_tasks finds tasks across kanbans (by default, the person's own open ones). Docs link a task with
           [[task:WEB-12]].
+        - Docs draw ```mermaid code blocks as diagrams (Mermaid 12, ELK layout, in the app's colours). In flowcharts, animate an
+          arrow by giving it an id and setting animate: `A e1@--> B` then `e1@{ animate: true }` (or `animation: slow`); people
+          can also do it with a button. Readers can play flowcharts (box by box, along the flow) and sequence diagrams (one
+          message at a time) step by step, so write them in the order the story goes. create_doc, edit_doc and read_doc say
+          which diagrams can't be drawn and on which doc line (diagramProblems): fix those before you finish. render_diagram
+          shows you a diagram as people see it (PNG), or makes a PNG, animated GIF or SVG file to download. For things people
+          will rearrange (brainstorms, maps of work), make a board instead of a diagram.
         - You act as the signed-in person: you can do what their role allows (Viewers read; Commenters and above reply,
           resolve and edit docs). Start with whoami to see their organisations.
         """;
@@ -226,16 +235,19 @@ internal static class InklayerTools
         return ToolResults.ToJson(results.Select(r => r with { Snippet = r.Snippet.Replace("\u0002", "**", StringComparison.Ordinal).Replace("\u0003", "**", StringComparison.Ordinal) }));
     }
 
-    [McpServerTool(Name = "read_doc", ReadOnly = true), Description("A doc's current markdown (including edits people are making right now), with its tags, the docs and comments it links, and what links to it.")]
+    [McpServerTool(Name = "read_doc", ReadOnly = true), Description("A doc's current markdown (including edits people are making right now), with its tags, the docs and comments it links, what links to it, and any of its diagrams that can't be drawn (diagramProblems).")]
     public static async Task<string> ReadDoc(
-        [Description("Doc id")] Guid docId, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocText text, CancellationToken ct)
+        [Description("Doc id")] Guid docId, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocText text, DiagramChecker diagrams,
+        CancellationToken ct)
     {
         var info = ToolResults.Value<DocResponse>(await DocEndpoints.GetAsync(docId, access, currentUser, db, ct));
         var markdown = await text.ReadAsync(docId, ct) ?? throw new McpException("Not found, or you don't have access to it.");
+        var report = await diagrams.CheckAsync(markdown, ct);
         return ToolResults.ToJson(new
         {
             info.Id, info.OrganizationId, info.Folder, info.Title, info.Tags, info.UpdatedAt, info.UpdatedBy, info.CanEdit,
             Markdown = markdown,
+            DiagramProblems = report.Problems.Count > 0 ? report.Problems : null,
             LinksTo = info.Links, LinksToComments = info.CommentLinks,
             LinkedFrom = info.Backlinks.Select(d => new { d.Id, d.Folder, d.Title }),
             LinkedFromComments = info.CommentBacklinks,
@@ -258,28 +270,35 @@ internal static class InklayerTools
 
     /* ------------------------------------------------------------------ docs: changing */
 
-    [McpServerTool(Name = "create_doc", OpenWorld = false), Description("Create a doc in an organisation, optionally with markdown. Titles are unique per folder and can't contain [ ] | # / \\ or ^.")]
+    [McpServerTool(Name = "create_doc", OpenWorld = false), Description("Create a doc in an organisation, optionally with markdown. Titles are unique per folder and can't contain [ ] | # / \\ or ^. Says which of its mermaid diagrams can't be drawn, if any (diagramProblems).")]
     public static async Task<string> CreateDoc(
         [Description("Organisation id")] Guid orgId, [Description("Title")] string title,
         AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, DocText text, TimeProvider clock, FeatureSwitches features,
-        CancellationToken ct,
+        DiagramChecker diagrams, CancellationToken ct,
         [Description("Folder path, e.g. Research/Interviews; empty for the top level")] string? folder = null, [Description("Markdown to start with")] string? content = null)
     {
         var created = ToolResults.Value<DocSummaryResponse>(await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title), access, currentUser, db, indexer, clock, features, ct));
-        if (!string.IsNullOrEmpty(content))
+        if (string.IsNullOrEmpty(content))
         {
-            await text.EditAsync(created.Id, currentUser.Id!.Value, before => [new TextEdit(0, before.Length, content)], ct);
+            return ToolResults.ToJson(created);
         }
 
-        return ToolResults.ToJson(created);
+        await text.EditAsync(created.Id, currentUser.Id!.Value, before => [new TextEdit(0, before.Length, content)], ct);
+        var report = await diagrams.CheckAsync(content, ct);
+        return ToolResults.ToJson(new
+        {
+            created.Id, created.Folder, created.Title, created.Kind,
+            DiagramProblems = report.Problems.Count > 0 ? report.Problems : null,
+        });
     }
 
     [McpServerTool(Name = "edit_doc", OpenWorld = false), Description(
         "Change a doc's markdown. Modes: replace_text swaps `find` (which must appear exactly once) for `text`; append adds `text` " +
-        "at the end on a new line; replace_all replaces the whole doc with `text`. Read the doc first. People editing it see the change live.")]
+        "at the end on a new line; replace_all replaces the whole doc with `text`. Read the doc first. People editing it see the change live. " +
+        "The answer says which of the doc's mermaid diagrams can't be drawn, if any.")]
     public static async Task<string> EditDoc(
         [Description("Doc id")] Guid docId, [Description("replace_text, append or replace_all")] string mode, [Description("The new text")] string text,
-        AccessService access, CurrentUser currentUser, InklayerDbContext db, DocText docText, CancellationToken ct,
+        AccessService access, CurrentUser currentUser, InklayerDbContext db, DocText docText, DiagramChecker diagrams, CancellationToken ct,
         [Description("For replace_text: the exact text to replace")] string? find = null)
     {
         await RequireEditAsync(docId, access, db, ct);
@@ -301,7 +320,7 @@ internal static class InklayerTools
             "replace_text" => [ReplaceOnce(before, find, text)],
             _ => throw new McpException("mode must be replace_text, append or replace_all."),
         }, ct) ?? throw new McpException("Not found, or you don't have access to it.");
-        return $"Saved. The doc is now {result.Length} characters.";
+        return $"Saved. The doc is now {result.Length} characters." + DiagramNote(await diagrams.CheckAsync(result, ct));
     }
 
     /* ------------------------------------------------------------------ boards */
@@ -397,6 +416,94 @@ internal static class InklayerTools
         return "Deleted.";
     }
 
+    /* ------------------------------------------------------------------ diagrams */
+
+    [McpServerTool(Name = "render_diagram", ReadOnly = true), Description(
+        "Draw a mermaid diagram the way Inklayer's docs show it. Give `source` (the diagram's text), or `docId` and which of its " +
+        "diagrams (`diagram`, from 1; it can be left out when the doc has one). Formats: png (default; you see the picture), gif " +
+        "(plays a flowchart or sequence diagram step by step, with animated arrows moving: it needs one or the other), svg. " +
+        "Themes: light (default) or dark. Also gives an address to download the file from for 15 minutes, to save it " +
+        "(e.g. curl -sSo diagram.gif <address>) for a pull request or a README.")]
+    public static async Task<IEnumerable<ContentBlock>> RenderDiagram(
+        IDiagramService diagrams, DiagramFiles files, IHttpContextAccessor http, AccessService access, CurrentUser currentUser, InklayerDbContext db,
+        DocText text, CancellationToken ct,
+        [Description("The diagram's text, without the ``` fence (or give docId)")] string? source = null,
+        [Description("A doc whose diagram to draw (instead of source)")] Guid? docId = null,
+        [Description("Which of the doc's diagrams, from 1")] int? diagram = null,
+        [Description("png (default), gif or svg")] string? format = null,
+        [Description("light (default) or dark")] string? theme = null)
+    {
+        if (!diagrams.IsConfigured)
+        {
+            throw new McpException("Drawing diagrams isn't set up on this server.");
+        }
+
+        format = (format ?? "png").Trim().ToLowerInvariant();
+        theme = (theme ?? "light").Trim().ToLowerInvariant();
+        if (format is not ("png" or "gif" or "svg"))
+        {
+            throw new McpException("format must be png, gif or svg.");
+        }
+
+        if (theme is not ("light" or "dark"))
+        {
+            throw new McpException("theme must be light or dark.");
+        }
+
+        if (string.IsNullOrWhiteSpace(source) == (docId is null))
+        {
+            throw new McpException("Give either source (the diagram's text) or docId (and diagram).");
+        }
+
+        if (docId is { } id)
+        {
+            ToolResults.Value<DocResponse>(await DocEndpoints.GetAsync(id, access, currentUser, db, ct));
+            var markdown = await text.ReadAsync(id, ct) ?? throw new McpException("Not found, or you don't have access to it.");
+            var blocks = DiagramBlocks.Find(markdown);
+            if (blocks.Count == 0)
+            {
+                throw new McpException("That doc has no ```mermaid diagrams.");
+            }
+
+            var number = diagram ?? (blocks.Count == 1 ? 1 : throw new McpException($"That doc has {blocks.Count} diagrams: say which (diagram, from 1)."));
+            source = blocks.ElementAtOrDefault(number - 1)?.Source ?? throw new McpException($"That doc has {blocks.Count} diagram(s); there's no diagram {number}.");
+        }
+
+        DiagramPicture picture;
+        try
+        {
+            picture = await diagrams.RenderAsync(source!, format, theme, ct);
+        }
+        catch (DiagramProblemException e)
+        {
+            var line = e.Problem.Line is { } l ? $" (line {l} of the diagram)" : "";
+            throw new McpException($"That diagram can't be drawn{line}: {e.Problem.Message}");
+        }
+        catch (DiagramServiceUnavailableException e)
+        {
+            throw new McpException($"Diagrams can't be drawn right now: {e.Message}.");
+        }
+
+        var origin = http.HttpContext is { } context ? McpResource.Origin(context.Request) : "";
+        var address = $"{origin}{DiagramFiles.PathPrefix}/{files.Add(picture)}";
+        var about = new TextContentBlock { Text = $"{format.ToUpperInvariant()}, {picture.Bytes.Length / 1024.0:0.#} KB. Download it for the next 15 minutes from {address}" };
+        return picture.ContentType.StartsWith("image/", StringComparison.Ordinal) && format != "svg"
+            ? [ImageContentBlock.FromBytes(picture.Bytes, picture.ContentType), about]
+            : [about];
+    }
+
+    /// <summary>What an edit's answer says about the doc's diagrams: the ones that can't be drawn, and where.</summary>
+    private static string DiagramNote(DiagramReport report)
+    {
+        if (report.Problems.Count == 0)
+        {
+            return "";
+        }
+
+        var lines = report.Problems.Select(p => $"- Diagram {p.Diagram}, doc line {p.Line}: {p.Message}");
+        return "\nThese diagrams can't be drawn, so readers see an error instead; fix them:\n" + string.Join('\n', lines);
+    }
+
     /* ------------------------------------------------------------------ helpers */
 
     /// <summary>Tools that work on issue trackers: hidden and refused while they're turned off.</summary>
@@ -406,7 +513,7 @@ internal static class InklayerTools
     public static readonly HashSet<string> DocTools = new(StringComparer.Ordinal)
     {
         "list_docs", "search_docs", "read_doc", "doc_history", "list_tags", "create_doc", "edit_doc", "rename_or_move_doc", "delete_doc",
-        "create_board", "read_board", "edit_board",
+        "create_board", "read_board", "edit_board", "render_diagram",
     };
 
     /// <summary>Tools that work on boards: hidden and refused while boards (or docs) are turned off.</summary>
