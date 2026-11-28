@@ -9,6 +9,7 @@ import * as Y from "yjs";
 import { commentUrlPattern, parseLink } from "./docMarkdown";
 import { linkCompletion, mentionCompletion, taskCompletion } from "./editor/completions";
 import { commentChips, linkMarks, mentionChips, openModifier, tagMarks, taskChips } from "./editor/decorations";
+import { diagramPreviews } from "./editor/diagramPreview";
 import type { DocEditor, EditorHooks, EditorSession } from "./editor/hooks";
 import { obsidianStyle, theme } from "./editor/theme";
 import { applyFormat } from "./formatting";
@@ -17,7 +18,7 @@ export type { DocEditor, EditorHooks, EditorSession } from "./editor/hooks";
 
 /**
  * The docs editor: CodeMirror on the doc's shared Yjs text, with Markdown highlighting, everyone's carets, [[link]] and
- * @mention suggestions, and chips for linked comments and people. The pieces are in editor/.
+ * @mention suggestions, chips for linked comments and people, and live diagram previews. The pieces are in editor/.
  */
 
 /** Pointer positions are sent to others at most this often. */
@@ -63,6 +64,7 @@ export function createEditor(parent: HTMLElement, session: EditorSession, hooks:
         commentChips(hooks),
         taskChips(hooks),
         mentionChips(hooks),
+        diagramPreviews({ toBoard: hooks.diagramToBoard }),
         events.extension,
         theme,
       ],

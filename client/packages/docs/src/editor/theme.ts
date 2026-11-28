@@ -107,6 +107,24 @@ export const theme = EditorView.theme({
     color: "var(--accent-foreground)",
   },
   ".cm-completionDetail": { marginLeft: "8px", color: "var(--muted-foreground)", fontStyle: "normal" },
+  // Diagram previews under ```mermaid blocks (their toolbar and error note are styled in reading.css).
+  ".cm-diagram-preview": {
+    margin: "6px 0 14px",
+    padding: "12px",
+    border: "1px solid var(--border)",
+    borderRadius: "10px",
+    backgroundColor: "color-mix(in oklab, var(--muted) 35%, transparent)",
+    cursor: "default",
+    fontFamily: "var(--font-sans, system-ui), sans-serif",
+    lineHeight: "1.5",
+  },
+  ".cm-diagram-preview.has-error .cm-diagram-frame": { opacity: "0.45" },
+  ".cm-diagram-frame > svg": { display: "block", maxWidth: "100%", height: "auto", margin: "0 auto" },
+  ".cm-diagram-hint": { margin: "0", color: "var(--muted-foreground)", fontSize: "0.85em" },
+  ".cm-diagram-error-line": {
+    backgroundColor: "color-mix(in oklab, var(--destructive) 12%, transparent)",
+    boxShadow: "inset 3px 0 0 var(--destructive)",
+  },
   ".cm-ySelectionInfo": {
     fontFamily: "system-ui, sans-serif",
     fontWeight: "600",

@@ -27,6 +27,8 @@ export interface EditorHooks {
   openTask?(key: string, newTab: boolean): void;
   /** Tasks that [[task: suggests, by key or title. */
   tasks?(query: string): Promise<{ key: string; title: string; detail?: string }[]>;
+  /** Makes a board of a flowchart's boxes and arrows (and opens it). Without it, diagrams have no "Make a board". */
+  diagramToBoard?(source: string): Promise<void> | void;
   /** Where this person's pointer is in the text, for others to see; null when it leaves. */
   onPointer(pointer: { pos: number; dx: number; dy: number } | null): void;
 }

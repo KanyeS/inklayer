@@ -1,5 +1,7 @@
 import { createEditor, type DocEditor } from "@inklayer/docs/editor";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
+import { useMe } from "@/App";
+import { boardFromDiagram } from "@/boards/fromDiagram";
 import { lookupPeople } from "@/lib/api";
 import { refreshAll } from "@/lib/query";
 import { navigate } from "@/lib/router";
@@ -60,6 +62,22 @@ export function DocBody(props: DocBodyProps) {
     [orgId, canEdit],
   );
 
+  // A flowchart in the doc can become a board next to it, for whoever may make boards here.
+  const { me } = useMe();
+  const boardsOn = me.features.boards && canEdit;
+  const diagramToBoard = useCallback(
+    async (source: string) => {
+      const doc = treeRef.current.docs.find((d) => d.id === session.docId);
+      const id = await boardFromDiagram(orgId, treeRef.current, source, {
+        title: doc?.title ?? "Diagram",
+        folder: doc?.folder ?? "",
+      });
+      await refreshAll();
+      navigate(docPath(orgId, id));
+    },
+    [orgId, session],
+  );
+
   // Labels for comment chips.
   useEffect(() => {
     for (const id of commentLinks) {
@@ -87,6 +105,7 @@ export function DocBody(props: DocBodyProps) {
       person: (id) => names.current.get(id),
       onPointer: (pointer) => session.awareness.setLocalStateField("pointer", pointer),
       ...taskHooks(orgId, () => editorRef.current?.refreshChips()),
+      diagramToBoard: boardsOn ? diagramToBoard : undefined,
     });
     editorRef.current = editor;
     return () => {
@@ -94,7 +113,7 @@ export function DocBody(props: DocBodyProps) {
       editor.destroy();
       editorRef.current = null;
     };
-  }, [mode, session, openLink, orgId, editorRef]);
+  }, [mode, session, openLink, orgId, editorRef, boardsOn, diagramToBoard]);
 
   useEffect(() => editorRef.current?.setEditable(canEdit), [canEdit, editorRef]);
 
@@ -110,6 +129,7 @@ export function DocBody(props: DocBodyProps) {
         onTag={props.onTag}
         openLink={openLink}
         person={(id) => names.current.get(id)}
+        diagramToBoard={boardsOn ? diagramToBoard : undefined}
       />
     );
   }

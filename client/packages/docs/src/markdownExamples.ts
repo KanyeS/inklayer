@@ -95,6 +95,12 @@ export const MARKDOWN_EXAMPLES: { title: string; examples: MarkdownExample[] }[]
         format: "mermaid",
         note: "Flowcharts, sequence diagrams, Gantt charts and more: mermaid.js.org",
       },
+      {
+        label: "Animated arrows",
+        snippet:
+          "```mermaid\nflowchart LR\n  A[Request] e1@--> B[Queue]\n  B e2@--> C[Worker]\n  e1@{ animate: true }\n  e2@{ animation: slow }\n```",
+        note: "Give an arrow an id (e1@-->), then animate it. Or use the ✨ button on a diagram in the editor to animate them all.",
+      },
       { label: "Maths", snippet: "$E = mc^2$", format: "math" },
       { label: "Maths block", snippet: "$$\n\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}\n$$" },
       { label: "Footnote", snippet: "Tested on Safari.[^1]\n\n[^1]: Version 17, on an iPhone SE.", format: "footnote" },

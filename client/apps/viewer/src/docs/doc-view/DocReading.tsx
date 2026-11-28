@@ -21,6 +21,8 @@ export interface DocReadingProps {
   onTag: (tag: string) => void;
   openLink: (target: string | null, resolvedId: string | null, newTab: boolean) => Promise<void>;
   person: (id: string) => { displayName: string; fullName: string } | undefined;
+  /** Makes a board of a flowchart in the doc; without it, diagrams don't offer to. */
+  diagramToBoard?: (source: string) => Promise<void>;
 }
 
 /** Re-renders the doc's Markdown as it changes, a moment after typing stops. */
@@ -59,6 +61,9 @@ export function DocReading(props: DocReadingProps) {
   const { orgId, session, canEdit, onTag, openLink } = props;
   const html = useRenderedHtml(props);
   const ref = useRef<HTMLDivElement>(null);
+  // Read when diagrams are drawn, so a new callback doesn't need the doc redrawn.
+  const diagramToBoard = useRef(props.diagramToBoard);
+  diagramToBoard.current = props.diagramToBoard;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each render of the HTML
   useEffect(() => {
@@ -75,7 +80,7 @@ export function DocReading(props: DocReadingProps) {
       void loadTask(orgId, key).then((t) => fillTaskLink(el, t, key));
     }
     // Maths, diagrams and code colours.
-    void enhance(root);
+    void enhance(root, { toBoard: diagramToBoard.current && ((source) => diagramToBoard.current?.(source)) });
   }, [html]);
 
   // Ticking a checkbox ticks it in the doc's text, on its line, for everyone.

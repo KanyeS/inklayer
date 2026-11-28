@@ -1,6 +1,12 @@
 import type { EditorView } from "@codemirror/view";
-import { applyFormat, FORMAT_GROUPS, type FormatId } from "@inklayer/docs/formatting";
+import { applyDiagram, applyFormat, DIAGRAM_TEMPLATES, FORMAT_GROUPS, type FormatId } from "@inklayer/docs/formatting";
 import { Button } from "@inklayer/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@inklayer/ui/components/dropdown-menu";
 import {
   AtSign,
   Bold,
@@ -67,6 +73,7 @@ export function FormatToolbar({ view, onGuide }: { view: () => EditorView | null
         <div key={i} className="flex items-center gap-0.5 border-r pr-1 last:border-r-0 [&:not(:first-child)]:pl-1">
           {group.map(({ id, title }) => {
             const Icon = ICONS[id];
+            if (id === "mermaid") return <DiagramMenu key={id} view={view} />;
             return (
               <Button
                 key={id}
@@ -101,5 +108,44 @@ export function FormatToolbar({ view, onGuide }: { view: () => EditorView | null
         <Info />
       </Button>
     </div>
+  );
+}
+
+/** The diagram button: a menu of kinds of diagram to start from. */
+function DiagramMenu({ view }: { view: () => EditorView | null | undefined }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 [&_svg]:size-4"
+            title="Diagram (mermaid)"
+            aria-label="Diagram (mermaid)"
+            onMouseDown={(e) => e.preventDefault()}
+          />
+        }
+      >
+        <Workflow />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-64" finalFocus={false}>
+        {DIAGRAM_TEMPLATES.map((t) => (
+          <DropdownMenuItem
+            key={t.id}
+            onClick={() => {
+              const v = view();
+              if (v) applyDiagram(v, t.id);
+            }}
+          >
+            <span className="flex flex-col">
+              <span>{t.label}</span>
+              <span className="text-xs text-muted-foreground">{t.description}</span>
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

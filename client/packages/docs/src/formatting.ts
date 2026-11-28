@@ -309,6 +309,60 @@ function fenced(state: EditorState, language: string, example: string): Transact
 const MERMAID_EXAMPLE =
   "flowchart LR\n  A[Report] --> B{Can reproduce?}\n  B -- Yes --> C[Fix]\n  B -- No --> D[Ask for details]";
 
+/** Diagrams to start from, for the toolbar's diagram menu: one of each kind people reach for most. */
+export const DIAGRAM_TEMPLATES: { id: string; label: string; description: string; source: string }[] = [
+  { id: "flowchart", label: "Flowchart", description: "Steps and decisions", source: MERMAID_EXAMPLE },
+  {
+    id: "sequence",
+    label: "Sequence diagram",
+    description: "Who sends what to whom, in order",
+    source:
+      "sequenceDiagram\n  actor U as User\n  participant A as App\n  participant S as Server\n  U->>A: Leaves a comment\n  A->>S: POST /comments\n  S-->>A: 201 Created\n  A-->>U: Shows it on the page",
+  },
+  {
+    id: "state",
+    label: "State diagram",
+    description: "The states something moves between",
+    source:
+      "stateDiagram-v2\n  [*] --> Open\n  Open --> InProgress: Picked up\n  InProgress --> Resolved: Fixed\n  Resolved --> Open: Reopened\n  Resolved --> [*]",
+  },
+  {
+    id: "er",
+    label: "Entity relationships",
+    description: "Tables and how they relate",
+    source:
+      "erDiagram\n  ORGANISATION ||--o{ PROJECT : has\n  PROJECT ||--o{ COMMENT : collects\n  COMMENT ||--o{ REPLY : gets\n  COMMENT {\n    uuid id\n    string body\n    string status\n  }",
+  },
+  {
+    id: "gantt",
+    label: "Gantt chart",
+    description: "A plan over time",
+    source:
+      "gantt\n  title Release plan\n  dateFormat YYYY-MM-DD\n  section Build\n    Design    :a1, 2026-12-01, 5d\n    Build     :a2, after a1, 10d\n  section Ship\n    Beta      :b1, after a2, 5d\n    Launch    :milestone, m1, after b1, 0d",
+  },
+  {
+    id: "mindmap",
+    label: "Mind map",
+    description: "Ideas branching from one",
+    source:
+      "mindmap\n  root((Launch))\n    Website\n      Pricing page\n      Docs\n    Marketing\n      Blog post\n      Newsletter\n    Support\n      FAQ",
+  },
+];
+
+/** Inserts a diagram from one of the templates (or puts the selected lines in a diagram block). */
+export function diagramSpec(state: EditorState, templateId: string): TransactionSpec {
+  const template = DIAGRAM_TEMPLATES.find((t) => t.id === templateId) ?? DIAGRAM_TEMPLATES[0]!;
+  return fenced(state, "mermaid", template.source);
+}
+
+/** Does diagramSpec in the editor, and puts the cursor back in it. */
+export function applyDiagram(view: EditorView, templateId: string): boolean {
+  if (view.state.readOnly) return false;
+  view.dispatch({ ...diagramSpec(view.state, templateId), scrollIntoView: true, userEvent: "input" });
+  view.focus();
+  return true;
+}
+
 /**
  * A table: an empty one to fill in, or one made from the selected lines, each a row with its cells split on tabs (as
  * pasted from a spreadsheet), commas, or |. The first row is the header.

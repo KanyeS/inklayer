@@ -257,10 +257,186 @@
   margin: 0 auto;
   display: block;
 }
-.doc-reading .mermaid-error {
+
+/* Diagrams: the buttons on a drawn diagram, why one couldn't be drawn, and the full-screen view (diagramTools.ts). These
+   aren't scoped to .doc-reading: the editor's previews use them too. */
+.diagram-frame {
+  position: relative;
+}
+.diagram-zoomable {
+  cursor: zoom-in;
+}
+.diagram-tools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover, var(--background, Canvas));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.diagram-frame:hover > .diagram-tools,
+.diagram-tools:focus-within,
+.diagram-tools:has(.diagram-status:not(:empty)) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .diagram-tools {
+    opacity: 1;
+  }
+}
+.diagram-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in oklab, var(--foreground, CanvasText) 70%, transparent);
+  cursor: pointer;
+}
+.diagram-button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.diagram-button:focus-visible {
+  outline: 2px solid var(--ring, var(--primary));
+  outline-offset: -2px;
+}
+.diagram-button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.diagram-button svg {
+  width: 16px;
+  height: 16px;
+}
+.diagram-status {
+  max-width: 22em;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.diagram-status:empty {
+  display: none;
+}
+
+.mermaid-error {
   color: var(--destructive);
   font-size: 0.85em;
   margin-top: 0.3em;
+}
+.mermaid-error p {
+  margin: 0;
+}
+.mermaid-error details {
+  margin-top: 0.3em;
+  color: var(--muted-foreground);
+}
+.mermaid-error summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.mermaid-error details pre {
+  margin: 0.3em 0 0;
+  padding: 0.5em 0.7em;
+  max-height: 14em;
+  overflow: auto;
+  white-space: pre;
+  font-size: 0.95em;
+  border-radius: 6px;
+  background: var(--muted);
+  color: var(--foreground);
+}
+.mermaid-diagram .diagram-line {
+  display: block;
+}
+.mermaid-diagram .diagram-line-error {
+  background: color-mix(in oklab, var(--destructive) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--destructive);
+}
+
+.diagram-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: var(--background);
+  outline: none;
+}
+.diagram-viewer-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.diagram-viewer-stage.dragging {
+  cursor: grabbing;
+}
+.diagram-viewer-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.diagram-viewer-layer > svg {
+  display: block;
+  max-width: none;
+}
+.diagram-viewer-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover, var(--background));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+}
+.diagram-viewer-zoom {
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.diagram-viewer-steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+  margin-right: 2px;
+  border-right: 1px solid var(--border);
+}
+/* Steps fade in and out as they're played. */
+.diagram-stepping svg g,
+.diagram-stepping svg path,
+.diagram-stepping svg line,
+.diagram-stepping svg text,
+.diagram-stepping svg rect {
+  transition: opacity 280ms ease;
+}
+
+/* Animated arrows (and step fades) hold still for people who ask for less motion: the dashes stay, unmoving. */
+@media (prefers-reduced-motion: reduce) {
+  .mermaid-diagram svg *,
+  .cm-diagram-frame svg *,
+  .diagram-viewer svg * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Code colours (highlight.js), from the theme */
