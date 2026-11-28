@@ -216,7 +216,7 @@ How it works:
 - **Connecting:** Inklayer checks the credentials before saving them. Tokens are stored encrypted, and only their last four characters are shown again.
 - **Creating issues:** Commenters and above choose **Create issue** on a comment, in the extension or on the comment's page. The issue gets the comment, its replies, the page address, a link back to the comment, and the page details (browser, window size, console errors, failed requests). The issue then shows on the comment.
 - **Linking existing issues:** instead of creating one, choose **Link existing issue** and search the tracker's open issues, or paste the issue's address or number. Inklayer can add the comment to the issue as a note.
-- **Your own account:** people can connect their own GitHub, GitLab, Codeberg/Forgejo, Jira, Linear and Azure DevOps accounts (home page → **Tracker accounts**), so the issues, replies and closes they make from Inklayer show as them. The connection's token becomes an optional shared fallback. The server needs an OAuth app per tracker: [setup](docs/integrations.md#your-own-tracker-account).
+- **Your own account:** people can connect their own GitHub, GitLab, Codeberg/Forgejo, Jira, Linear and Azure DevOps accounts (**Settings → Tracker accounts**), so the issues, replies and closes they make from Inklayer show as them. The connection's token becomes an optional shared fallback. The server needs an OAuth app per tracker: [setup](docs/integrations.md#your-own-tracker-account).
 - **Comments both ways:** comments written on a linked issue in the tracker show in the Inklayer thread, and notify the people in it. Replies written in Inklayer are posted to the issue too, if the connection is set to.
 - **Closing:** resolving a comment closes its issues, unless the connection is set to leave them open. An issue linked to several comments closes when the last of them is resolved.
 - **Keeping in step:** trackers can't reach a server behind the VPN, so Inklayer asks them every 5 minutes instead. An issue closed in the tracker resolves its comment, with a reply saying so, and notifies the comment's author and the person who created the issue. An issue reopened there reopens the comment.
@@ -287,7 +287,7 @@ From a copy of this repository, `node claude-plugin/improve/install.cjs` does th
 
 Claude Code can try a page or feature in a real browser and leave Inklayer comments on what it finds, as you. Each comment is anchored to the element it's about, with a screenshot of it, the page's details (console errors, failed requests) and, if Claude recorded the steps, a video.
 
-This runs on your computer through the review helper in [client/apps/review](client/apps/review/README.md), a small MCP server that drives Playwright's Chromium. It uses Claude Code's own plan. It signs in to Inklayer as a built-in app ("Inklayer review helper"): your browser opens the first time, and you allow it once. It's listed under **Connected apps**, where you can disconnect it.
+This runs on your computer through the review helper in [client/apps/review](client/apps/review/README.md), a small MCP server that drives Playwright's Chromium. It uses Claude Code's own plan. It signs in to Inklayer as a built-in app ("Inklayer review helper"): your browser opens the first time, and you allow it once. It's listed under **Settings → AI assistants**, where you can disconnect it.
 
 To set it up, install Inklayer's Claude Code plugin (the same one as for **Improve** above), then restart Claude Code:
 
@@ -296,7 +296,7 @@ claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@
 npx -y playwright-core@1.65.1 install chromium   # once: the browser the helper drives
 ```
 
-The viewer's **Connected apps** section has these filled in for your server.
+The viewer's **Settings → Browser reviews** page has these filled in for your server.
 
 Then ask Claude Code to review a page, for example "review the settings page on staging and comment on anything broken". The plugin's `review-feature` skill tells it how. For sites that need a login, Claude opens a window for you to sign in once, and remembers the sign-in. Claude never sees the password.
 
@@ -305,17 +305,17 @@ Inklayer is an MCP server at `https://<your server>/api/mcp`. An assistant signs
 - **Read:** comments and replies on a page, pages with comments, docs (search, read, links and backlinks), tags, history and activity.
 - **Write:** reply to, resolve and edit comments, create issues from comments in a connected tracker or link existing ones, and create, edit, rename, move and delete docs. Doc edits appear live to anyone editing the doc in the browser.
 
-To connect (the home page's **Connected apps** section has these filled in for your server, with copy buttons):
+To connect (**Settings → AI assistants** has these filled in for your server, with copy buttons):
 - **Claude Code:** run `claude mcp add --transport http inklayer https://<your server>/api/mcp`, then `/mcp` to sign in.
 - **Claude Code, signing in on start:** with Node.js installed, run `claude mcp add inklayer -- npx -y mcp-remote https://<your server>/api/mcp --static-oauth-client-metadata '{"token_endpoint_auth_method":"none"}'`. It opens the browser to sign in the first time Claude Code starts. The flag is needed because Inklayer only registers public (PKCE) clients.
-- **VS Code or Cursor:** use **Add to VS Code** or **Add to Cursor** under Connected apps. The editor opens the browser to sign in.
+- **VS Code or Cursor:** use **Add to VS Code** or **Add to Cursor** under **Settings → AI assistants**. The editor opens the browser to sign in.
 - **Claude Desktop or claude.ai:** add a custom connector with the same address.
 
 More detail: [docs/integrations.md](docs/integrations.md#ai-assistants-mcp).
 
 How sign-in works:
 - **Signing in:** the app registers itself (OAuth dynamic client registration), your browser opens, you sign in as usual, and Inklayer asks whether to allow the app. You're asked once per app.
-- **Disconnecting:** connected apps are listed on the viewer's home page, where you can disconnect them.
+- **Disconnecting:** connected apps are listed under **Settings → AI assistants**, where you can disconnect them.
 - **Token scope:** apps that register themselves only get tokens for MCP: they must ask for `/api/mcp` as the resource, and those tokens only work there. The rest of the API refuses them.
 - **Network access:** clients that run on your machine, like Claude Code, work through the VPN. claude.ai and Claude Desktop connectors reach the server from Anthropic's cloud, so they can't connect while the network allow list is on.
 

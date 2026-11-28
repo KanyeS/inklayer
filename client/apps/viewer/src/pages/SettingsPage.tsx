@@ -2,14 +2,47 @@ import { Button } from "@inklayer/ui/components/button";
 import { Checkbox } from "@inklayer/ui/components/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@inklayer/ui/components/field";
 import { Input } from "@inklayer/ui/components/input";
+import { Bell, Bot, Link2, MousePointerClick, UserRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useMe } from "@/App";
+import { BrowserReviews, ConnectedApps } from "@/components/ConnectedApps";
 import { ErrorText, Page, PageTitle, SectionTitle } from "@/components/Layout";
+import { type NavGroup, SectionNav } from "@/components/SectionNav";
+import { TrackerAccounts } from "@/components/TrackerAccounts";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/query";
 
-/** Your own settings: the name others see. */
-export function SettingsPage() {
+/** Your own settings: who you are to others, and the apps and accounts you connected, one section at a time. */
+export function SettingsPage({ section }: { section?: string }) {
+  const { me } = useMe();
+  const groups: NavGroup[] = [
+    {
+      label: "Account",
+      sections: [
+        { id: "profile", label: "Profile", icon: UserRound, render: () => <Profile /> },
+        { id: "notifications", label: "Notifications", icon: Bell, render: () => <Notifications /> },
+      ],
+    },
+    {
+      label: "Connections",
+      sections: [
+        { id: "connected-apps", label: "AI assistants", icon: Bot, render: () => <ConnectedApps /> },
+        { id: "browser-reviews", label: "Browser reviews", icon: MousePointerClick, render: () => <BrowserReviews /> },
+        ...(me.features.issueTrackers
+          ? [{ id: "tracker-accounts", label: "Tracker accounts", icon: Link2, render: () => <TrackerAccounts /> }]
+          : []),
+      ],
+    },
+  ];
+  return (
+    <Page>
+      <PageTitle>Settings</PageTitle>
+      <SectionNav base="/settings" label="Settings" groups={groups} section={section} />
+    </Page>
+  );
+}
+
+function Profile() {
   const { me } = useMe();
   const [name, setName] = useState(me.preferredName ?? "");
   const [saved, setSaved] = useState(false);
@@ -23,8 +56,7 @@ export function SettingsPage() {
   };
 
   return (
-    <Page className="max-w-2xl">
-      <PageTitle>Settings</PageTitle>
+    <section>
       <SectionTitle>Your name</SectionTitle>
       <form className="flex max-w-md flex-col gap-3" onSubmit={save}>
         <Field>
@@ -47,7 +79,15 @@ export function SettingsPage() {
         </div>
         <ErrorText error={error} />
       </form>
+    </section>
+  );
+}
 
+function Notifications() {
+  const { me } = useMe();
+  const { run, error } = useAction();
+  return (
+    <section>
       <SectionTitle>Notifications</SectionTitle>
       <label className="flex max-w-md items-start gap-3 text-sm">
         <Checkbox
@@ -64,6 +104,7 @@ export function SettingsPage() {
           </span>
         </span>
       </label>
-    </Page>
+      <ErrorText error={error} />
+    </section>
   );
 }

@@ -74,7 +74,9 @@ function routes(me: Me): Route<(params: Params) => ReactNode>[] {
   return [
     { pattern: "/", page: () => <HomePage /> },
     { pattern: "/admin", page: () => <AdminPage /> },
+    { pattern: "/admin/:section", page: (p) => <AdminPage section={param(p, "section")} /> },
     { pattern: "/settings", page: () => <SettingsPage /> },
+    { pattern: "/settings/:section", page: (p) => <SettingsPage section={param(p, "section")} /> },
     { pattern: "/pages", page: () => <PagesPage /> },
     { pattern: "/orgs/:orgId", page: (p) => <OrganizationPage orgId={param(p, "orgId")} /> },
     { pattern: "/orgs/:orgId/docs", enabled: docsOn, page: (p) => <DocsPage orgId={param(p, "orgId")} /> },

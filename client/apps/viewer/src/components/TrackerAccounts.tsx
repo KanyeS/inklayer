@@ -1,7 +1,7 @@
 import { Button } from "@inklayer/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMe } from "@/App";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { GuideLink } from "@/components/GuideLink";
@@ -11,8 +11,8 @@ import { dateTime, timeAgo } from "@/lib/format";
 import { queries } from "@/lib/queries";
 import { useAction } from "@/lib/query";
 
-/** The section's anchor; connect prompts and the extension link to it. */
-export const TRACKER_ACCOUNTS_ID = "tracker-accounts";
+/** Where the section lives; connecting from it comes back here. Older links use /#tracker-accounts, which Home forwards. */
+export const TRACKER_ACCOUNTS_PATH = "/settings/tracker-accounts";
 
 /**
  * Starts connecting the person's own account in a tracker: the server sends the browser to the tracker to allow
@@ -48,16 +48,10 @@ export function TrackerAccounts() {
   const accounts = useQuery({ ...queries.trackerAccounts(), enabled: me.features.issueTrackers });
   const action = useAction();
   const failed = useTrackerAccountError();
-  const section = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    if (accounts.isFetched && location.hash === `#${TRACKER_ACCOUNTS_ID}`)
-      section.current?.scrollIntoView({ block: "start" });
-  }, [accounts.isFetched]);
-
-  if (!me.features.issueTrackers || !accounts.data?.length) return null;
+  if (!me.features.issueTrackers) return null;
   return (
-    <section id={TRACKER_ACCOUNTS_ID} ref={section} className="scroll-mt-6">
+    <section>
       <SectionTitle>Tracker accounts</SectionTitle>
       <p className="mb-3 max-w-2xl text-sm text-muted-foreground">
         Connect your own accounts, and the issues you create, the replies you post to them and the issues you close from
@@ -65,8 +59,13 @@ export function TrackerAccounts() {
       </p>
       {failed && <p className="mb-3 max-w-2xl text-sm text-destructive">{failed}</p>}
       <ErrorText error={action.error ?? accounts.error} />
-      <ul className="max-w-2xl divide-y rounded-xl border">
-        {accounts.data.map((a) => (
+      {accounts.data?.length === 0 && (
+        <p className="max-w-2xl rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+          No trackers are set up on this server yet. An administrator adds them under Admin → Tracker apps.
+        </p>
+      )}
+      <ul className="max-w-2xl divide-y rounded-xl border empty:hidden">
+        {accounts.data?.map((a) => (
           <li key={a.kind} className="flex items-center gap-3 px-4 py-3">
             <UserRound className="size-5 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
@@ -104,7 +103,7 @@ export function TrackerAccounts() {
                 variant="outline"
                 size="sm"
                 nativeButton={false}
-                render={<a href={connectTrackerUrl(a.kind, `/#${TRACKER_ACCOUNTS_ID}`)} />}
+                render={<a href={connectTrackerUrl(a.kind, TRACKER_ACCOUNTS_PATH)} />}
               >
                 <ExternalLink data-icon="inline-start" />
                 Connect {a.name}

@@ -102,7 +102,7 @@ Comments written on a linked issue in the tracker show in the Inklayer thread, m
 
 People can connect their own accounts in GitHub, GitLab, Codeberg/Forgejo/Gitea, Jira, Linear and Azure DevOps, so what they do from Inklayer shows as them in the tracker: the issues they create, the notes added when they link an issue, the replies posted to issues, and issues closed when they resolve a comment. Each tracker needs an OAuth app registered once for the server ([below](#registering-the-oauth-apps)); trackers without one use the connection's token for everything.
 
-**For people:** on the Inklayer home page, under **Tracker accounts**, choose **Connect** next to the tracker and allow Inklayer there. You come straight back. **Create issue** and **Link existing issue** also offer it when it's needed. One connection covers every project. Inklayer renews the access by itself; you only connect again if you take the access back in the tracker. **Disconnect** removes it from Inklayer, and in GitHub, GitLab and Linear also takes back Inklayer's access there. (Elsewhere, remove it in the tracker's own settings: Codeberg **Settings → Applications**, Atlassian **Account settings → Connected apps**, Microsoft **My Apps**.)
+**For people:** in Inklayer under **Settings → Tracker accounts**, choose **Connect** next to the tracker and allow Inklayer there. You come straight back. **Create issue** and **Link existing issue** also offer it when it's needed. One connection covers every project. Inklayer renews the access by itself; you only connect again if you take the access back in the tracker. **Disconnect** removes it from Inklayer, and in GitHub, GitLab and Linear also takes back Inklayer's access there. (Elsewhere, remove it in the tracker's own settings: Codeberg **Settings → Applications**, Atlassian **Account settings → Connected apps**, Microsoft **My Apps**.)
 
 **For project Admins:** where people's own accounts work, a connection doesn't need a token. Connect your own account first; Inklayer uses it to check the settings. A **shared token**, such as a bot account's, is then optional: people who haven't connected their own account act as it, and replies posted through it carry the author's name. Without a shared token, they're asked to connect when they create or link an issue, and their replies stay in Inklayer. For Jira without a shared token, the account email isn't needed.
 
@@ -381,11 +381,11 @@ function isFromInklayer(rawBody, header, secret) {
 
 Assistants such as Claude can use Inklayer as you, through its MCP server at `https://<your Inklayer domain>/api/mcp`. They can read and reply to comments, resolve them, create issues, and read and edit docs, wherever your role allows.
 
-The **Connected apps** section on Inklayer's home page has everything below filled in for your server, with copy buttons. It also lists the apps you've allowed, so you can disconnect any of them. The extension's popup links there until you've connected one.
+Inklayer's **Settings → AI assistants** page has everything below filled in for your server, with copy buttons. It also lists the apps you've allowed, so you can disconnect any of them. The extension's popup links there until you've connected one.
 
 | Assistant | How |
 |---|---|
-| **VS Code, Cursor** | **Add to VS Code** or **Add to Cursor** under Connected apps. The editor opens your browser to sign in. |
+| **VS Code, Cursor** | **Add to VS Code** or **Add to Cursor** under **Settings → AI assistants**. The editor opens your browser to sign in. |
 | **Claude Code** | `claude mcp add --transport http inklayer https://<your Inklayer domain>/api/mcp`, then `/mcp` in Claude Code to sign in. |
 | **Claude Code, signing in on start** | Needs Node.js: `claude mcp add inklayer -- npx -y mcp-remote https://<your Inklayer domain>/api/mcp --static-oauth-client-metadata '{"token_endpoint_auth_method":"none"}'`. It opens your browser to sign in the first time Claude Code starts. The flag is needed because Inklayer only registers public (PKCE) clients. |
 | **Claude Desktop, claude.ai** | **Settings → Connectors → Add custom connector** with the address. |
