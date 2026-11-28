@@ -1,0 +1,82 @@
+/* The page around an exported doc or kanban (docExport.ts): the light theme's colours and the reading view's styles
+   come before this. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--background, #fff);
+  color: var(--foreground, #18181b);
+}
+body {
+  margin: 0;
+  font-family: "Outfit Variable", "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.65;
+  font-size: 16px;
+}
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+main.export-wide {
+  max-width: none;
+  page: wide;
+}
+.doc-export-title {
+  font-size: 2.1rem;
+  line-height: 1.2;
+  margin: 0 0 1.5rem;
+}
+.doc-export-diagram {
+  margin: 1.2em 0;
+  text-align: center;
+}
+.doc-export-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+.doc-export-footer {
+  margin-top: 3rem;
+  color: var(--muted-foreground, #71717a);
+  font-size: 0.8rem;
+}
+
+@page {
+  margin: 16mm 14mm;
+}
+/* Kanbans' columns print across. */
+@page wide {
+  size: A4 landscape;
+}
+@media print {
+  /* Keep callouts', code's and cards' backgrounds. */
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  a {
+    color: inherit;
+  }
+  .doc-export-diagram,
+  pre,
+  table,
+  blockquote,
+  img {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+  .doc-export-footer {
+    display: none;
+  }
+}

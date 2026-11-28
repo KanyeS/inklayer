@@ -1,0 +1,35 @@
+/* A canvas board exported as a web page or PDF (boardExport.ts): the picture of the board, then its outline. The page
+   itself comes from the docs package's export.css. */
+.board-export-picture {
+  margin: 0 0 2.5rem;
+}
+.board-export-picture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 12px;
+}
+/* Wide boards get the whole width, and print across the page. */
+main:has(.board-export-landscape) {
+  max-width: none;
+  page: wide;
+}
+main:has(.board-export-portrait) {
+  max-width: 64rem;
+}
+
+@media print {
+  /* The picture fills its own page; the outline follows. */
+  .board-export-picture {
+    break-after: page;
+    margin: 0;
+  }
+  .board-export-picture svg {
+    border: 0;
+    max-height: 165mm;
+  }
+  main:has(.board-export-portrait) .board-export-picture svg {
+    max-height: 250mm;
+  }
+}

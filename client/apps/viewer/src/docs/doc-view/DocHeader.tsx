@@ -15,11 +15,27 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@inklayer/ui/components/dropdown-menu";
 import { cn } from "@inklayer/ui/lib/utils";
-import { BookOpen, Building2, Globe, History, Info, Link2, Lock, MoreHorizontal, PenLine, Trash2 } from "lucide-react";
+import {
+  BookOpen,
+  Building2,
+  FileArchive,
+  FileCode,
+  FileDown,
+  Globe,
+  History,
+  Info,
+  Link2,
+  Lock,
+  MoreHorizontal,
+  PenLine,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useMe } from "@/App";
 import { ErrorText } from "@/components/Layout";
@@ -34,6 +50,7 @@ import { type DocInfo, type DocTree, docsApi } from "../docsApi";
 import { type Appearance, IconPicker } from "../IconPicker";
 import { rewriteLinks } from "../links";
 import { TagBar } from "../tags";
+import { type ExportFormat, exportDoc } from "./docExports";
 import { statusDotClass, statusLabel } from "./docViewText";
 import { OrgShareDialog, useOrgShareOptions } from "./OrgShareDialog";
 import { useSessionState } from "./useSessionState";
@@ -159,6 +176,8 @@ export function PeopleHere({ peers, onFollow }: { peers: Peer[]; onFollow?: (pee
 function DocTools({
   orgId,
   info,
+  tree,
+  session,
   mode,
   setMode,
   canEdit,
@@ -181,6 +200,18 @@ function DocTools({
       navigate(`/orgs/${orgId}/docs`);
     } catch (e) {
       onError(e as Error);
+    }
+  };
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const runExport = async (format: ExportFormat) => {
+    setExporting(format);
+    onError(null);
+    try {
+      await exportDoc(format, { orgId, info, tree, session });
+    } catch (e) {
+      onError(new Error(`Couldn't export the doc: ${(e as Error).message}`));
+    } finally {
+      setExporting(null);
     }
   };
   const editing = mode === "edit";
@@ -219,6 +250,25 @@ function DocTools({
             <History />
             History
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{exporting ? "Exporting…" : "Export"}</DropdownMenuLabel>
+          <DropdownMenuItem disabled={!!exporting} onClick={() => void runExport("markdown")}>
+            <FileDown />
+            Markdown (.md)
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!!exporting} onClick={() => void runExport("pdf")}>
+            <Printer />
+            PDF (print)
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!!exporting} onClick={() => void runExport("html")}>
+            <FileCode />
+            Web page (.html)
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!!exporting} onClick={() => void runExport("zip")}>
+            <FileArchive />
+            Markdown with pictures (.zip)
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           {orgShare && (
             <DropdownMenuItem onClick={() => setOrgShareOpen(true)}>
               <Building2 />

@@ -1,5 +1,15 @@
 import { cn } from "@inklayer/ui/lib/utils";
-import { Building2, FilePlus2, FolderPlus, LayoutDashboard, Network, Search, SquareKanban, Trash2 } from "lucide-react";
+import {
+  Building2,
+  FilePlus2,
+  FolderPlus,
+  LayoutDashboard,
+  Network,
+  Search,
+  SquareKanban,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { type DragEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useMe } from "@/App";
 import { ErrorText } from "@/components/Layout";
@@ -7,6 +17,7 @@ import { useAction } from "@/lib/query";
 import { Link, navigate } from "@/lib/router";
 import { DocIcon } from "../docIcons";
 import { type DocTagInfo, type DocTree, docPath, docsApi, type SharedDoc } from "../docsApi";
+import { ImportDialog } from "../importer/ImportDialog";
 import { rewriteLinks } from "../links";
 import { deletedDocsPath } from "../paths";
 import { TagPill, tagOf } from "../tags";
@@ -76,6 +87,8 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
   const root = useMemo(() => buildTree(tree), [tree]);
   const { open, toggle, openFolder } = useOpenFolders(orgId, tree, activeId);
   const [draft, setDraft] = useState<Draft>(null);
+  /** The folder the import dialog is open for ("" for the top level), or null when it's closed. */
+  const [importInto, setImportInto] = useState<string | null>(null);
   const { run, error } = useAction();
   // The server lists tags with counts and their icons and colours; count them here if it didn't.
   const tags = useMemo<DocTagInfo[]>(() => tree.tags ?? countTags(tree.docs), [tree]);
@@ -168,6 +181,9 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
               <IconButton title="New folder" onClick={() => setDraft({ kind: "folder", parent: "" })}>
                 <FolderPlus />
               </IconButton>
+              <IconButton title="Import docs, kanbans or boards" onClick={() => setImportInto("")}>
+                <Upload />
+              </IconButton>
             </>
           )}
         </div>
@@ -196,6 +212,7 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
             onSubmitDraft={submitDraft}
             onDrop={onDrop}
             onDeleteFolder={(path) => run(() => docsApi.deleteFolder(orgId, path))}
+            onImport={(path) => setImportInto(path)}
           />
           {tree.docs.length === 0 && tree.folders.length === 0 && (
             <p className="px-2 py-4 text-sm text-muted-foreground">
@@ -223,6 +240,17 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
           Deleted docs
         </Link>
       </div>
+      {tree.canEdit && (
+        <ImportDialog
+          orgId={orgId}
+          folder={importInto ?? ""}
+          tree={tree}
+          open={importInto !== null}
+          onOpenChange={(open) => {
+            if (!open) setImportInto(null);
+          }}
+        />
+      )}
     </aside>
   );
 }

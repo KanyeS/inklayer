@@ -11,6 +11,7 @@ import {
   Pencil,
   SquareKanban,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { type DragEvent, type FormEvent, type ReactNode, useRef, useState } from "react";
 import { useMe } from "@/App";
@@ -33,6 +34,8 @@ export interface FolderTreeProps {
   onSubmitDraft: (value: string) => void;
   onDrop: (folder: string) => (e: DragEvent) => void;
   onDeleteFolder: (path: string) => void;
+  /** Opens the import dialog for a folder. */
+  onImport: (folder: string) => void;
 }
 
 /** A folder's contents: its folders (each with its own contents when open), then its docs. */
@@ -91,6 +94,7 @@ function FolderRow({
   canEdit,
   onDrop,
   onDeleteFolder,
+  onImport,
 }: FolderTreeProps & { folder: FolderNode; isOpen: boolean }) {
   const { me } = useMe();
   const createHere = (kind: "doc" | "board" | "kanban" | "folder") => {
@@ -136,6 +140,9 @@ function FolderRow({
           )}
           <IconButton small title="New folder here" onClick={() => createHere("folder")}>
             <FolderPlus />
+          </IconButton>
+          <IconButton small title="Import into this folder" onClick={() => onImport(folder.path)}>
+            <Upload />
           </IconButton>
           <IconButton small title="Rename" onClick={() => setDraft({ kind: "rename", path: folder.path })}>
             <Pencil />

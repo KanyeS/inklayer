@@ -52,29 +52,67 @@ const hex = (rgb: [number, number, number]) => `#${rgb.map((c) => c.toString(16)
 const mix = (a: [number, number, number], b: [number, number, number], amount: number): [number, number, number] =>
   [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * amount)) as [number, number, number];
 
+/**
+ * Which colours to draw in: the page's own ("page", following light/dark), or always the light theme ("light", for
+ * exports and printing, whatever the reader's theme is).
+ */
+export type DiagramTheme = "page" | "light";
+
+/** The light theme's variables (the stylesheets' :root rule), read even while the page is dark. */
+export function lightTokens(): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue; // another site's stylesheet
+    }
+    const visit = (list: CSSRuleList) => {
+      for (const rule of Array.from(list)) {
+        if (rule instanceof CSSStyleRule && rule.selectorText === ":root") {
+          for (const name of Array.from(rule.style)) {
+            if (name.startsWith("--")) tokens[name] = rule.style.getPropertyValue(name).trim();
+          }
+        } else if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules) {
+          // @layer and @media blocks (Tailwind puts the theme in a layer).
+          visit((rule as CSSGroupingRule).cssRules);
+        }
+      }
+    };
+    visit(rules);
+  }
+  return tokens;
+}
+
 /** The theme's CSS variables, as read now. Changes when the theme does. */
-function themeSource(): Record<string, string> {
+function themeSource(theme: DiagramTheme = "page"): Record<string, string> {
+  const light = theme === "light";
   const style = getComputedStyle(document.documentElement);
-  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  const tokens = light ? lightTokens() : null;
+  const dark = !light && isDark();
+  const read = (name: string, fallback: string) =>
+    (tokens ? tokens[name] : style.getPropertyValue(name).trim()) || fallback;
   return {
-    background: read("--background", isDark() ? "#18181b" : "#ffffff"),
-    foreground: read("--foreground", isDark() ? "#fafafa" : "#18181b"),
+    background: read("--background", dark ? "#18181b" : "#ffffff"),
+    foreground: read("--foreground", dark ? "#fafafa" : "#18181b"),
     primary: read("--primary", "#6d28d9"),
-    muted: read("--muted", isDark() ? "#27272a" : "#f4f4f5"),
+    muted: read("--muted", dark ? "#27272a" : "#f4f4f5"),
     mutedForeground: read("--muted-foreground", "#71717a"),
-    border: read("--border", isDark() ? "#3f3f46" : "#e4e4e7"),
+    border: read("--border", dark ? "#3f3f46" : "#e4e4e7"),
     font: getComputedStyle(document.body).fontFamily || "system-ui, sans-serif",
-    dark: String(isDark()),
+    dark: String(dark),
   };
 }
 
-let themeCache: { key: string; vars: Record<string, string | boolean> } | null = null;
+const themeCache = new Map<DiagramTheme, { key: string; vars: Record<string, string | boolean> }>();
 
-/** Mermaid's theme variables for the page's theme. */
-function themeVariables(): { key: string; vars: Record<string, string | boolean> } {
-  const source = themeSource();
+/** Mermaid's theme variables for the page's theme (or the light one). */
+function themeVariables(theme: DiagramTheme = "page"): { key: string; vars: Record<string, string | boolean> } {
+  const source = themeSource(theme);
   const key = JSON.stringify(source);
-  if (themeCache?.key === key) return themeCache;
+  const cached = themeCache.get(theme);
+  if (cached?.key === key) return cached;
   const bg = toRgb(source.background!);
   const fg = toRgb(source.foreground!, hex(bg));
   // Dark themes' primary is deep: lighten it so boxes' edges still show against the background.
@@ -129,17 +167,18 @@ function themeVariables(): { key: string; vars: Record<string, string | boolean>
     activationBorderColor: nodeBorder,
     sequenceNumberColor: hex(bg),
   };
-  themeCache = { key, vars };
-  return themeCache;
+  const result = { key, vars };
+  themeCache.set(theme, result);
+  return result;
 }
 
 /** The theme's background, for exported pictures. */
-export function diagramBackground(): string {
-  return String(themeVariables().vars.background);
+export function diagramBackground(theme: DiagramTheme = "page"): string {
+  return String(themeVariables(theme).vars.background);
 }
 
-function settings(exportable: boolean): MermaidConfig {
-  const { vars } = themeVariables();
+function settings(exportable: boolean, theme: DiagramTheme = "page"): MermaidConfig {
+  const { vars } = themeVariables(theme);
   return {
     startOnLoad: false,
     securityLevel: "strict",
@@ -205,7 +244,11 @@ function summarise(detail: string): string {
   const got = lines.find((l) => /^Expecting\b.*\bgot\b/.test(l));
   if (got) {
     const found = /\bgot '([^']*)'/.exec(got)?.[1];
-    return found ? `didn't expect ${found === "EOF" ? "the end of the diagram" : `"${tokenName(found)}"`} here` : got;
+    if (!found) return got;
+    if (found === "EOF") return "didn't expect the end of the diagram here (something isn't finished)";
+    // Some of mermaid's parsers name tokens by number, which means nothing to people.
+    if (/^\d+$/.test(found)) return "couldn't read this line: is a bracket or quote left open?";
+    return `didn't expect "${tokenName(found)}" here`;
   }
   const meaningful = lines.filter((l) => !/^Parse error on line \d+:?$/i.test(l) && !/^[.-]*\^?$/.test(l));
   return (meaningful[0] ?? lines[0] ?? "This isn't a diagram mermaid knows.").replace(/^Parsing failed:\s*/i, "");
@@ -238,22 +281,29 @@ const MAX_DRAWN = 150;
 let drawCount = 0;
 
 /**
- * The diagram as SVG, in the page's theme. `exportable` uses SVG text instead of HTML labels, for copying and pictures.
+ * The diagram as SVG, in the page's theme (or always light, `theme: "light"`). `exportable` uses SVG text instead of HTML
+ * labels, for copying and pictures.
  * Throws a DiagramError when it can't be drawn.
  */
-export function renderDiagram(source: string, { exportable = false } = {}): Promise<string> {
-  const key = `${themeVariables().key}\n${exportable}\n${source}`;
+export function renderDiagram(
+  source: string,
+  { exportable = false, theme = "page" }: { exportable?: boolean; theme?: DiagramTheme } = {},
+): Promise<string> {
+  const key = `${themeVariables(theme).key}\n${exportable}\n${source}`;
   const known = drawn.get(key);
   if (known) return known;
   const result = serial(async () => {
     const mermaid = await load();
-    mermaid.initialize(settings(exportable));
+    mermaid.initialize(settings(exportable, theme));
     try {
       await mermaid.parse(source);
       const { svg } = await mermaid.render(`doc-diagram-${++drawCount}`, source);
       return svg;
     } catch (e) {
-      throw e instanceof DiagramError ? e : describeError(e);
+      const error = describeError(e);
+      // Mermaid reads one line past the end when something is left open: point at the last line instead.
+      const lines = source.replace(/\n+$/, "").split("\n").length;
+      throw error.line !== null && error.line > lines ? new DiagramError(error.message, lines, error.detail) : error;
     }
   });
   drawn.set(key, result);

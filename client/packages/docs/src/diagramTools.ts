@@ -118,7 +118,9 @@ const canAnimate = (source: string) => canStep(source) || hasAnimatedArrows(sour
  */
 async function checkedAnimation(source: string): Promise<string> {
   const next = animateArrows(source);
-  const fail = new Error("Couldn't animate every arrow: give them ids by hand, like A e1@--> B, then e1@{ animate: true }.");
+  const fail = new Error(
+    "Couldn't animate every arrow: give them ids by hand, like A e1@--> B, then e1@{ animate: true }.",
+  );
   let svg: string;
   try {
     svg = await renderDiagram(next);

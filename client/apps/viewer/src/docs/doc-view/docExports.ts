@@ -1,0 +1,81 @@
+import type { ExportContext } from "@inklayer/docs/docExport";
+import { extractLinks } from "@inklayer/docs/docMarkdown";
+import type { DocSession } from "../collab";
+import { type DocInfo, type DocTree, docPath } from "../docsApi";
+import { resolveLink } from "../links";
+import { loadComment } from "./comments";
+import { commentChipLabel } from "./docViewText";
+import { loadTask, taskHref } from "./taskLinks";
+
+export type ExportFormat = "markdown" | "pdf" | "html" | "zip";
+
+/**
+ * What a doc's links and mentions point to, for an export: docs, comments and tasks as addresses in this app (so links
+ * work from the file), people by name. Comments' and tasks' titles are looked up first.
+ */
+export async function exportContext(
+  orgId: string,
+  tree: DocTree,
+  text: string,
+  people: Map<string, string>,
+): Promise<ExportContext> {
+  const origin = window.location.origin;
+  const links = extractLinks(text);
+  const comments = new Map<string, string>();
+  const tasks = new Map<string, { title: string; url: string } | null>();
+  await Promise.all([
+    ...[...new Set(links.flatMap((l) => (l.commentId ? [l.commentId] : [])))].map(async (id) => {
+      comments.set(id, commentChipLabel(await loadComment(id).catch(() => null)));
+    }),
+    ...[...new Set(links.flatMap((l) => (l.taskKey ? [l.taskKey] : [])))].map(async (key) => {
+      const task = await loadTask(orgId, key);
+      tasks.set(key, task ? { title: task.title, url: origin + taskHref(task) } : null);
+    }),
+  ]);
+  return {
+    doc: (link) => {
+      const doc = resolveLink(tree.docs, link);
+      return doc ? { title: doc.title, url: origin + docPath(orgId, doc.id) } : null;
+    },
+    comment: (id) => ({ label: comments.get(id) || "Comment", url: `${origin}/comments/${id}` }),
+    task: (key) => tasks.get(key) ?? null,
+    person: (id) => people.get(id),
+  };
+}
+
+export function save(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+/** Exports the doc as it is now (including edits being made live) in `format`: a download, or the print dialog for PDF. */
+export async function exportDoc(
+  format: ExportFormat,
+  { orgId, info, tree, session }: { orgId: string; info: DocInfo; tree: DocTree; session: DocSession },
+): Promise<void> {
+  const text = session.text.toString();
+  const [exporter, context] = await Promise.all([
+    import("@inklayer/docs/docExport"),
+    exportContext(orgId, tree, text, new Map((info.people ?? []).map((p) => [p.id.toLowerCase(), p.displayName]))),
+  ]);
+  const { title } = info;
+  switch (format) {
+    case "markdown":
+      return save(
+        new Blob([exporter.docMarkdownFile(title, text, context)], { type: "text/markdown;charset=utf-8" }),
+        exporter.exportFileName(title, "md"),
+      );
+    case "html":
+      return save(
+        new Blob([await exporter.docHtml(title, text, context)], { type: "text/html;charset=utf-8" }),
+        exporter.exportFileName(title, "html"),
+      );
+    case "zip":
+      return save(await exporter.docZip(title, text, context), exporter.exportFileName(title, "zip"));
+    case "pdf":
+      return exporter.printDoc(title, text, context);
+  }
+}

@@ -1,0 +1,223 @@
+import {
+  cleanTitle,
+  type ImportContext,
+  type ImportPlan,
+  imageDataUrl,
+  importableMarkdown,
+  mentionedNames,
+  planDocImport,
+} from "@inklayer/docs/docImport";
+import { unzip } from "@inklayer/docs/unzip";
+import {
+  type BoardImportResult,
+  boardFromJson,
+  createBoardFromImport,
+  type ImportedBoard,
+  isBoardJson,
+} from "@/boards/boardImport";
+import {
+  createKanbanFromImport,
+  type ImportedKanban,
+  isKanbanJson,
+  type KanbanImportResult,
+  kanbanFromCsv,
+  kanbanFromJson,
+} from "@/kanban/kanbanImport";
+import { lookupPeople } from "@/lib/api";
+import { editDoc } from "../collab";
+import { type DocTree, docsApi } from "../docsApi";
+
+/**
+ * What the files someone picks become: Markdown files (and zips of them) become docs in the folder, CSVs become
+ * kanbans, and our JSON exports become a kanban or a board, by what's in them. Nothing existing is changed: titles
+ * that are taken get a number.
+ */
+
+export type ImportItem =
+  | { kind: "docs"; plan: ImportPlan; source: string }
+  | { kind: "kanban"; title: string; data: ImportedKanban; source: string }
+  | { kind: "board"; title: string; data: ImportedBoard; source: string };
+
+export interface ImportPreview {
+  items: ImportItem[];
+  /** Files that can't be imported, and why. */
+  problems: string[];
+}
+
+const baseName = (name: string) => name.replace(/\.[^.]+$/, "");
+
+/** A title that isn't taken in the folder (by a doc there, or one this import makes). */
+function freeTitle(tree: DocTree, folder: string, base: string, used: Set<string>): string {
+  const taken = (t: string) =>
+    used.has(t.toLowerCase()) ||
+    tree.docs.some((d) => d.folder.toLowerCase() === folder.toLowerCase() && d.title.toLowerCase() === t.toLowerCase());
+  let title = cleanTitle(base);
+  for (let n = 2; taken(title); n++) title = `${cleanTitle(base)} ${n}`;
+  used.add(title.toLowerCase());
+  return title;
+}
+
+/** Reads the files and works out what each becomes, without making anything yet. */
+export async function previewImport(files: File[], folder: string, tree: DocTree): Promise<ImportPreview> {
+  const items: ImportItem[] = [];
+  const problems: string[] = [];
+  const used = new Set<string>();
+  const markdown: { path: string; data: Uint8Array }[] = [];
+  const taken = (f: string, t: string) =>
+    tree.docs.some((d) => d.folder.toLowerCase() === f.toLowerCase() && d.title.toLowerCase() === t.toLowerCase());
+
+  for (const file of files) {
+    const name = file.name;
+    try {
+      if (/\.(md|markdown|txt)$/i.test(name)) {
+        markdown.push({ path: name, data: new Uint8Array(await file.arrayBuffer()) });
+      } else if (/\.zip$/i.test(name)) {
+        const plan = planDocImport(await unzip(file), folder, taken);
+        if (plan.docs.length === 0) problems.push(`${name}: no Markdown files in it.`);
+        else items.push({ kind: "docs", plan, source: name });
+      } else if (/\.csv$/i.test(name)) {
+        const data = kanbanFromCsv(await file.text());
+        items.push({ kind: "kanban", title: freeTitle(tree, folder, baseName(name), used), data, source: name });
+      } else if (/\.json$/i.test(name)) {
+        const json = JSON.parse(await file.text()) as { title?: unknown };
+        const title = freeTitle(tree, folder, typeof json.title === "string" ? json.title : baseName(name), used);
+        if (isKanbanJson(json)) items.push({ kind: "kanban", title, data: kanbanFromJson(json), source: name });
+        else if (isBoardJson(json)) items.push({ kind: "board", title, data: boardFromJson(json), source: name });
+        else problems.push(`${name}: not a kanban or board export from Inklayer.`);
+      } else {
+        problems.push(`${name}: import Markdown (.md), a .zip of it, a .csv or an Inklayer .json export.`);
+      }
+    } catch (e) {
+      problems.push(`${name}: ${(e as Error).message}`);
+    }
+  }
+  if (markdown.length > 0) {
+    items.unshift({
+      kind: "docs",
+      plan: planDocImport(markdown, folder, taken),
+      source: markdown.map((m) => m.path).join(", "),
+    });
+  }
+  return { items, problems };
+}
+
+/** People by @name: only names exactly one person in the organisation has. */
+async function peopleByName(orgId: string, names: string[]): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  await Promise.all(
+    names.slice(0, 50).map(async (name) => {
+      const matches = (await lookupPeople(orgId, name).catch(() => [])).filter(
+        (p) => p.displayName.toLowerCase() === name.toLowerCase(),
+      );
+      if (matches.length === 1) found.set(name, matches[0]!.id.toLowerCase());
+    }),
+  );
+  return found;
+}
+
+export interface ImportResult {
+  /** What was made: its id, kind and title, to open it. */
+  made: { id: string; kind: "doc" | "kanban" | "board"; title: string }[];
+  /** What didn't go as planned. */
+  notes: string[];
+}
+
+/** Makes the docs a plan says, linking them to each other and to docs already here. */
+async function importDocs(
+  orgId: string,
+  plan: ImportPlan,
+  tree: DocTree,
+  progress: (text: string) => void,
+): Promise<ImportResult> {
+  const made: ImportResult["made"] = [];
+  const notes: string[] = [];
+  for (const path of plan.folders) await docsApi.createFolder(orgId, path).catch(() => undefined); // may exist already
+
+  const target = (folder: string, title: string) => (folder ? `${folder}/${title}` : title);
+  const byPath = new Map(plan.docs.map((d) => [d.path, target(d.folder, d.title)]));
+  const byId = new Map(tree.docs.map((d) => [d.id, target(d.folder, d.title)]));
+  const pictures = new Map<string, string | null>();
+  const people = await peopleByName(orgId, [...new Set(plan.docs.flatMap((d) => mentionedNames(d.text)))]);
+  let tooBig = 0;
+  const context: ImportContext = {
+    origin: window.location.origin,
+    docById: (id) => byId.get(id) ?? null,
+    file: (path) => byPath.get(path) ?? null,
+    image: (path) => {
+      if (!pictures.has(path)) {
+        const data = plan.images.get(path);
+        const url = data ? imageDataUrl(path, data) : null;
+        if (data && !url) tooBig++;
+        pictures.set(path, url);
+      }
+      return pictures.get(path) ?? null;
+    },
+    person: (name) => people.get(name) ?? null,
+  };
+
+  for (const [i, planned] of plan.docs.entries()) {
+    progress(`Making docs: ${i + 1} of ${plan.docs.length}`);
+    try {
+      const created = await docsApi.create(orgId, planned.title, planned.folder, "doc");
+      const text = importableMarkdown(planned.text, planned.path, context);
+      if (text.trim()) await editDoc(created.id, (t) => t.insert(0, text));
+      made.push({ id: created.id, kind: "doc", title: planned.title });
+    } catch (e) {
+      notes.push(`${planned.path}: ${(e as Error).message}`);
+    }
+  }
+  if (tooBig > 0) notes.push(`${tooBig} picture(s) over 2 MB were left out; their links stay as text.`);
+  return { made, notes };
+}
+
+/** Makes everything in the preview, one after another. */
+export async function runImport(
+  orgId: string,
+  preview: ImportPreview,
+  folder: string,
+  tree: DocTree,
+  progress: (text: string) => void,
+): Promise<ImportResult> {
+  const result: ImportResult = { made: [], notes: [] };
+  // Docs first, so boards and kanbans imported with them can link them; the list of docs is read again after.
+  const ordered = [...preview.items].sort((a, b) => (a.kind === "docs" ? 0 : 1) - (b.kind === "docs" ? 0 : 1));
+  let docsChanged = false;
+  let docs = tree;
+  for (const item of ordered) {
+    try {
+      if (item.kind === "docs") {
+        const done = await importDocs(orgId, item.plan, tree, progress);
+        result.made.push(...done.made);
+        result.notes.push(...done.notes);
+        docsChanged ||= done.made.length > 0;
+        continue;
+      }
+      if (docsChanged) {
+        docs = await docsApi.tree(orgId).catch(() => docs);
+        docsChanged = false;
+      }
+      if (item.kind === "kanban") {
+        progress(`Making the kanban ${item.title}…`);
+        const done: KanbanImportResult = await createKanbanFromImport(orgId, folder, item.title, item.data, docs);
+        result.made.push({ id: done.id, kind: "kanban", title: item.title });
+        if (done.unknownPeople.length) {
+          result.notes.push(
+            `${item.title}: no one here is called ${done.unknownPeople.slice(0, 5).join(", ")}${done.unknownPeople.length > 5 ? "…" : ""}, so those tasks are unassigned.`,
+          );
+        }
+      } else {
+        progress(`Making the board ${item.title}…`);
+        const done: BoardImportResult = await createBoardFromImport(orgId, folder, item.title, item.data, docs);
+        result.made.push({ id: done.id, kind: "board", title: item.title });
+        if (done.asNotes) {
+          result.notes.push(
+            `${item.title}: ${done.asNotes} card(s) became notes (docs or tasks that aren't here, and pictures).`,
+          );
+        }
+      }
+    } catch (e) {
+      result.notes.push(`${item.source}: ${(e as Error).message}`);
+    }
+  }
+  return result;
+}

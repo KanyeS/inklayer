@@ -1,7 +1,14 @@
 import { Badge } from "@inklayer/ui/components/badge";
 import { Button } from "@inklayer/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@inklayer/ui/components/dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, History, Trash2 } from "lucide-react";
+import { Braces, Building2, Download, FileCode, FileDown, History, Image, Printer, Shapes, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/App";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -15,6 +22,7 @@ import { queries } from "@/lib/queries";
 import { navigate } from "@/lib/router";
 import { BoardCanvas } from "./BoardCanvas";
 import { BoardHistory } from "./BoardHistory";
+import { type BoardExportFormat, exportBoard } from "./boardExport";
 import { summaryMarkdown } from "./boardModel";
 
 /** Links and backlinks are worked out by the server from saved summaries: refresh the details this often. */
@@ -64,6 +72,15 @@ export function BoardView({ orgId, docId, tree }: { orgId: string; docId: string
       </div>
     );
 
+  const runExport = async (format: BoardExportFormat) => {
+    setError(null);
+    try {
+      await exportBoard(format, { orgId, boardId: docId, title: info.data.title, doc: session.doc, tree });
+    } catch (e) {
+      setError(new Error(`Couldn't export the board: ${(e as Error).message}`));
+    }
+  };
+
   const remove = async () => {
     try {
       await docsApi.delete(info.data.id, info.data.version);
@@ -97,6 +114,42 @@ export function BoardView({ orgId, docId, tree }: { orgId: string; docId: string
           <History data-icon="inline-start" />
           History
         </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            disabled={!state?.loaded}
+            render={<Button variant="ghost" size="sm" title="Export the board" />}
+          >
+            <Download data-icon="inline-start" />
+            Export
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="min-w-60">
+            <DropdownMenuItem onClick={() => void runExport("png")}>
+              <Image />
+              Picture (.png)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("svg")}>
+              <Shapes />
+              Picture, scalable (.svg)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("pdf")}>
+              <Printer />
+              PDF (print)
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => void runExport("markdown")}>
+              <FileDown />
+              Outline (.md)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("html")}>
+              <FileCode />
+              Web page (.html)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("json")}>
+              <Braces />
+              Everything (.json)
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <OrgShareButton info={info.data} />
         {info.data.canManage && (
           <ConfirmButton

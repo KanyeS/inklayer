@@ -1,0 +1,85 @@
+/* A kanban exported as a web page or PDF (kanbanExport.ts): the board as columns of cards, then each task's details. */
+.kanban-export-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(14rem, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+  margin-bottom: 2.5rem;
+}
+.kanban-export-column {
+  background: var(--muted, #f4f4f5);
+  border-radius: 12px;
+  padding: 0.7rem;
+}
+.kanban-export-column h2 {
+  font-size: 0.95rem;
+  margin: 0 0 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.kanban-export-column h2 span {
+  color: var(--muted-foreground, #71717a);
+  font-weight: 500;
+}
+.kanban-export-card {
+  background: var(--background, #fff);
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 9px;
+  padding: 0.55rem 0.65rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  break-inside: avoid;
+}
+.kanban-export-card.done .kanban-export-title {
+  text-decoration: line-through;
+  color: var(--muted-foreground, #71717a);
+}
+.kanban-export-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--muted-foreground, #71717a);
+}
+.kanban-export-key a {
+  color: inherit;
+  text-decoration: none;
+}
+.kanban-export-meta a {
+  color: var(--primary, #6d28d9);
+}
+.kanban-export-meta {
+  margin-top: 0.35rem;
+  color: var(--muted-foreground, #71717a);
+  font-size: 0.75rem;
+}
+.kanban-export-empty {
+  color: var(--muted-foreground, #71717a);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+.kanban-export-details h2 {
+  margin-top: 0;
+}
+.kanban-export-task {
+  break-inside: avoid-page;
+  border-top: 1px solid var(--border, #e4e4e7);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+.kanban-export-task h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+.kanban-export-task .kanban-export-meta {
+  margin: 0 0 0.6rem;
+}
+@media print {
+  .kanban-export-board {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .kanban-export-details {
+    break-before: page;
+  }
+}

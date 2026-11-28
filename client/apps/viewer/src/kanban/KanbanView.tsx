@@ -1,9 +1,28 @@
 import { Badge } from "@inklayer/ui/components/badge";
 import { Button } from "@inklayer/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@inklayer/ui/components/dropdown-menu";
 import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
 import { cn } from "@inklayer/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, History, Search, Settings, Trash2, X } from "lucide-react";
+import {
+  Braces,
+  Building2,
+  Download,
+  FileCode,
+  FileDown,
+  History,
+  Printer,
+  Search,
+  Settings,
+  Sheet,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMe } from "@/App";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -20,6 +39,7 @@ import { KanbanHistory } from "./KanbanHistory";
 import { KanbanSettingsDialog } from "./KanbanSettings";
 import { kanbanApi, kanbanQueries } from "./kanbanApi";
 import { KanbanContext, type KanbanContextValue, useKanbanPeers, useKanbanState } from "./kanbanContext";
+import { exportKanban, type KanbanExportFormat } from "./kanbanExport";
 import { addTask, PRIORITIES, summaryMarkdown, TASK_TYPES, type Task } from "./kanbanModel";
 import { Avatar } from "./pickers";
 import { PRIORITY_LABELS, TYPE_LABELS } from "./TaskCard";
@@ -103,6 +123,22 @@ export function KanbanView({ orgId, docId, tree }: { orgId: string; docId: strin
       </div>
     );
 
+  const runExport = async (format: KanbanExportFormat) => {
+    setError(null);
+    try {
+      await exportKanban(format, {
+        orgId,
+        kanbanId: docId,
+        title: info.data.title,
+        doc: session.doc,
+        tree,
+        people: new Map((people.data ?? []).map((p) => [p.id.toLowerCase(), p.displayName])),
+      });
+    } catch (e) {
+      setError(new Error(`Couldn't export the kanban: ${(e as Error).message}`));
+    }
+  };
+
   const remove = async () => {
     try {
       await docsApi.delete(info.data.id, info.data.version);
@@ -133,6 +169,37 @@ export function KanbanView({ orgId, docId, tree }: { orgId: string; docId: strin
           <History data-icon="inline-start" />
           History
         </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            disabled={!sessionState?.loaded}
+            render={<Button variant="ghost" size="sm" title="Export the kanban" />}
+          >
+            <Download data-icon="inline-start" />
+            Export
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="min-w-60">
+            <DropdownMenuItem onClick={() => void runExport("csv")}>
+              <Sheet />
+              Spreadsheet (.csv)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("markdown")}>
+              <FileDown />
+              Markdown (.md)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("pdf")}>
+              <Printer />
+              PDF (print)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("html")}>
+              <FileCode />
+              Web page (.html)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void runExport("json")}>
+              <Braces />
+              Everything (.json)
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
           <Settings data-icon="inline-start" />
           Settings

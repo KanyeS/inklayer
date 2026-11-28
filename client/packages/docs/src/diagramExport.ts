@@ -6,7 +6,7 @@
  */
 
 import { planSteps } from "./diagramSteps";
-import { diagramBackground, renderDiagram } from "./diagrams";
+import { type DiagramTheme, diagramBackground, renderDiagram } from "./diagrams";
 
 /** The diagram's natural size, from its viewBox. */
 export function svgSize(svg: SVGSVGElement): { w: number; h: number } {
@@ -18,8 +18,11 @@ export function svgSize(svg: SVGSVGElement): { w: number; h: number } {
 }
 
 /** The export SVG, parsed, at its natural size. */
-async function exportSvg(source: string): Promise<{ svg: SVGSVGElement; w: number; h: number }> {
-  const markup = await renderDiagram(source, { exportable: true });
+async function exportSvg(
+  source: string,
+  theme: DiagramTheme = "page",
+): Promise<{ svg: SVGSVGElement; w: number; h: number }> {
+  const markup = await renderDiagram(source, { exportable: true, theme });
   const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement as unknown as SVGSVGElement;
   if (svg?.nodeName !== "svg") throw new Error("the diagram has no picture");
   const { w, h } = svgSize(svg);
@@ -30,7 +33,13 @@ async function exportSvg(source: string): Promise<{ svg: SVGSVGElement; w: numbe
 }
 
 /** Paints the SVG, as it is now, onto `canvas` (sized for it at `scale`, with `padding` round it, on the background). */
-async function paint(svg: SVGSVGElement, canvas: HTMLCanvasElement, scale: number, padding: number): Promise<void> {
+async function paint(
+  svg: SVGSVGElement,
+  canvas: HTMLCanvasElement,
+  scale: number,
+  padding: number,
+  theme: DiagramTheme = "page",
+): Promise<void> {
   const { w, h } = svgSize(svg);
   const url = URL.createObjectURL(
     new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" }),
@@ -46,7 +55,7 @@ async function paint(svg: SVGSVGElement, canvas: HTMLCanvasElement, scale: numbe
     canvas.height = Math.ceil((h + padding * 2) * scale);
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("no canvas");
-    ctx.fillStyle = diagramBackground();
+    ctx.fillStyle = diagramBackground(theme);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, padding * scale, padding * scale, w * scale, h * scale);
   } finally {
@@ -54,11 +63,11 @@ async function paint(svg: SVGSVGElement, canvas: HTMLCanvasElement, scale: numbe
   }
 }
 
-/** The diagram as a PNG at twice its size, on the theme's background. */
-export async function diagramPng(source: string): Promise<Blob> {
-  const { svg } = await exportSvg(source);
+/** The diagram as a PNG at twice its size, on the theme's background (the page's, or always light). */
+export async function diagramPng(source: string, { theme = "page" }: { theme?: DiagramTheme } = {}): Promise<Blob> {
+  const { svg } = await exportSvg(source, theme);
   const canvas = document.createElement("canvas");
-  await paint(svg, canvas, 2, 16);
+  await paint(svg, canvas, 2, 16, theme);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("couldn't make the picture"))), "image/png"),
   );
