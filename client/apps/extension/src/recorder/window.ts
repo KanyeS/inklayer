@@ -1,4 +1,4 @@
-import { MAX_RECORDING_SECONDS } from "../lib/recordings";
+import { MAX_RECORDING_SECONDS, recordingVideo } from "../lib/recordings";
 import { listenForStop, type Recording, record } from "./engine";
 import { clock, say, ui } from "./ui";
 
@@ -23,7 +23,7 @@ export function startWindow(tabId: number): void {
     let stream: MediaStream;
     try {
       // Plain video, as asked for: constraints can make Firefox renegotiate the share, which fails in the Firefox snap.
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: recordingVideo, audio: false });
     } catch {
       return say("Nothing was shared. Start again when you're ready.");
     }

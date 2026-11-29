@@ -1,3 +1,4 @@
+import { MAX_RECORDING_FPS, MAX_RECORDING_HEIGHT } from "../lib/recordings";
 import { listenForStop, type Recording, record } from "./engine";
 
 /**
@@ -26,7 +27,14 @@ async function start(tabId: number, streamId: string): Promise<void> {
   // The share chosen with desktopCapture in the bar: only this extension's pages can open it.
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: streamId } },
+    video: {
+      mandatory: {
+        chromeMediaSource: "desktop",
+        chromeMediaSourceId: streamId,
+        maxHeight: MAX_RECORDING_HEIGHT,
+        maxFrameRate: MAX_RECORDING_FPS,
+      },
+    },
   } as unknown as MediaStreamConstraints);
   // Not const: `record` can end at once (a browser that can't record), before it returns.
   let recording: Recording | null = null;

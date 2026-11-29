@@ -21,6 +21,8 @@ To change the server later, use `/plugin configure inklayer@inklayer` in Claude 
 
 To watch the browser while Claude works, set `INKLAYER_REVIEW_SHOW=1` in the environment Claude Code starts in.
 
+Recordings come out about ten times smaller when [ffmpeg](https://ffmpeg.org/) is installed: each one is re-encoded (VP9, 15 frames a second) before it's uploaded. Without it they're uploaded as the browser recorded them. To use an ffmpeg that isn't on your PATH, set `INKLAYER_FFMPEG` to its path.
+
 ## Sites that need a login
 
 The review browser keeps sign-ins to the sites it reviews in `~/.config/inklayer/review-sites.json`, which only you can read. When a page needs a login, Claude uses `sign_in_to_site`:

@@ -3,6 +3,7 @@ import {
   MAX_RECORDING_SECONDS,
   POSTER_AT_MS,
   posterFrom,
+  RECORDING_BITS_PER_SECOND,
   type RecordingDone,
   recordingType,
   saveRecording,
@@ -44,7 +45,7 @@ export function record(stream: MediaStream, tabId: number, ended: (error: string
   }, POSTER_AT_MS);
 
   const chunks: Blob[] = [];
-  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2_500_000 });
+  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: RECORDING_BITS_PER_SECOND });
   recorder.ondataavailable = (e) => {
     if (e.data.size > 0) chunks.push(e.data);
   };

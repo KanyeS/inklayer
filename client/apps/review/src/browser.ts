@@ -1,4 +1,5 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -229,7 +230,7 @@ export class ReviewBrowser {
     this.#recording = null;
     if (!video) throw new Error("The browser didn't record a video.");
     this.#finished = {
-      path: await video.path(),
+      path: await compressRecording(await video.path()),
       seconds,
       poster: recording.poster,
       ...this.#viewport,
@@ -358,6 +359,45 @@ export class ReviewBrowser {
 
 export async function deleteRecording(recording: Recording): Promise<void> {
   await rm(join(recording.path, ".."), { recursive: true, force: true }).catch(() => undefined);
+}
+
+/**
+ * Playwright writes its video at about 3 Mbps and 25 frames a second, and can't be told otherwise. If ffmpeg is installed
+ * (on PATH, or INKLAYER_FFMPEG), the video is re-encoded as the extension records: VP9 at 15 frames a second, at most 1080
+ * pixels tall, constant quality. A page that mostly sits still comes out about a tenth of the size, text still sharp. The
+ * smaller file is kept; without ffmpeg, or if it fails, the original is. Returns the path of the video to use.
+ */
+export async function compressRecording(
+  path: string,
+  ffmpeg = process.env.INKLAYER_FFMPEG || "ffmpeg",
+): Promise<string> {
+  const out = join(dirname(path), "compressed.webm");
+  const args = ["-v", "error", "-y", "-i", path, "-an", "-r", "15", "-vf", "scale=-2:'min(1080,ih)'"];
+  args.push(
+    "-c:v",
+    "libvpx-vp9",
+    "-b:v",
+    "0",
+    "-crf",
+    "40",
+    "-row-mt",
+    "1",
+    "-deadline",
+    "good",
+    "-cpu-used",
+    "4",
+    out,
+  );
+  try {
+    await new Promise<void>((resolve, reject) =>
+      execFile(ffmpeg, args, { timeout: 120_000 }, (error) => (error ? reject(error) : resolve())),
+    );
+    if ((await fileSize(out)) >= (await fileSize(path))) throw new Error("not smaller");
+    await rename(out, path);
+  } catch {
+    await rm(out, { force: true }).catch(() => undefined);
+  }
+  return path;
 }
 
 export async function fileSize(path: string): Promise<number> {
