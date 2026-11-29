@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bytesToBase64 } from "../src/lib/base64";
 import { HANDLED_REQUEST_TYPES, handleLive, isLiveRequest, matchPullRequest, safeOrigin } from "../src/lib/live";
 import { recordingType } from "../src/lib/recordings";
@@ -87,6 +87,20 @@ describe("requests from pages", () => {
     expect(isLiveRequest({ type: "live.list" })).toBe(true);
     expect(isLiveRequest({ type: "presence.status" })).toBe(false);
     expect(isLiveRequest({})).toBe(false);
+  });
+
+  let paused = false;
+  beforeEach(() => {
+    paused = false;
+    vi.stubGlobal("chrome", { storage: { local: { get: async () => ({ paused }) } } });
+  });
+
+  it("stays quiet on pages, and refuses the rest, while paused", async () => {
+    paused = true;
+    await expect(handleLive({ type: "live.check", url: "https://a.test/" }, "https://a.test/")).resolves.toBeNull();
+    await expect(handleLive({ type: "live.list", url: "https://a.test/" }, "https://a.test/")).rejects.toThrow(
+      "Inklayer is paused.",
+    );
   });
 
   it("refuses a request from an unknown page", async () => {

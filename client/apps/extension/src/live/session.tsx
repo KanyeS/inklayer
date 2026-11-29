@@ -149,9 +149,11 @@ export class LiveSession {
 
   // Following the page
   #href = location.href;
+  /** Aborted by stop(): ends the timers and listeners that follow the page. */
+  readonly #stopping = new AbortController();
   /** Re-anchors the marks once the page's content stops changing. */
   readonly #reanchor = new SettleTimer(
-    () => this.#annotations.length > 0 && this.#overlay.reanchor(),
+    () => !this.#stopping.signal.aborted && this.#annotations.length > 0 && this.#overlay.reanchor(),
     REANCHOR_DELAY_MS,
     REANCHOR_MAX_WAIT_MS,
   );
@@ -310,21 +312,39 @@ export class LiveSession {
     this.#syncOverlay();
     this.#render();
 
+    const { signal } = this.#stopping;
     // Single-page apps change the URL without reloading; some also replace parts of html.
-    setInterval(() => this.#followAddress(), WATCH_ADDRESS_MS);
+    const watch = setInterval(() => this.#followAddress(), WATCH_ADDRESS_MS);
     const refreshIfIdle = () => {
       if (document.visibilityState === "visible" && !this.#draft && !this.#editing) void this.#load();
     };
-    setInterval(refreshIfIdle, REFRESH_EVERY_MS);
-    document.addEventListener("visibilitychange", refreshIfIdle);
+    const refresh = setInterval(refreshIfIdle, REFRESH_EVERY_MS);
+    document.addEventListener("visibilitychange", refreshIfIdle, { signal });
 
     // The page's DOM changes: find the annotated elements again, but not on every mutation.
-    if (document.body) {
-      new MutationObserver(() => this.#reanchor.poke()).observe(document.body, { childList: true, subtree: true });
-    }
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && this.#draft) this.#cancelDraft();
+    const observer = new MutationObserver(() => this.#reanchor.poke());
+    if (document.body) observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && this.#draft) this.#cancelDraft();
+      },
+      { signal },
+    );
+    signal.addEventListener("abort", () => {
+      clearInterval(watch);
+      clearInterval(refresh);
+      observer.disconnect();
     });
+  }
+
+  /** Inklayer was paused: takes the panel, marks and bubbles off the page, and stops following it. */
+  stop(): void {
+    if (this.#stopping.signal.aborted) return;
+    this.#stopping.abort();
+    this.#overlay.destroy();
+    this.#bubbles.destroy();
+    this.#host.remove();
   }
 
   /* ------------------------------------------------------------------ settings */

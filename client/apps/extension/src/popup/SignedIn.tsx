@@ -22,7 +22,21 @@ export function SignedIn({
   onSignedOut: () => Promise<void>;
 }) {
   const [error, setError] = useState("");
-  const footer = <Footer onSettings={onSettings} onSignedOut={onSignedOut} />;
+  /** Pausing and resuming, signing out: the popup reads the state again. */
+  const footer = <Footer paused={state.paused} onSettings={onSettings} onChanged={onSignedOut} />;
+
+  if (state.paused) {
+    return (
+      <>
+        <p className="font-medium">Inklayer is paused</p>
+        <Hint>
+          Nothing runs on the pages you visit and nothing is checked in the background. Comments and notifications come
+          back when you resume. Pages you had open before pausing are cleared until they reload.
+        </Hint>
+        {footer}
+      </>
+    );
+  }
 
   if (me.organizations.length === 0) {
     return (
@@ -113,15 +127,35 @@ function LiveCursors({ onError }: { onError: (message: string) => void }) {
   );
 }
 
-function Footer({ onSettings, onSignedOut }: { onSettings: () => void; onSignedOut: () => Promise<void> }) {
+function Footer({
+  paused,
+  onSettings,
+  onChanged,
+}: {
+  paused: boolean;
+  onSettings: () => void;
+  onChanged: () => Promise<void>;
+}) {
   const signOut = async () => {
     await send({ type: "signOut" });
-    await onSignedOut();
+    await onChanged();
+  };
+  const setPaused = async (on: boolean) => {
+    await send({ type: "setPaused", on });
+    await onChanged();
   };
   return (
     <div className="mt-1 flex items-center justify-between border-t pt-3">
       <Button variant="ghost" size="sm" onClick={onSettings}>
         Settings
+      </Button>
+      <Button
+        variant={paused ? "default" : "ghost"}
+        size="sm"
+        title={paused ? undefined : "Hide Inklayer on every page and stop it running, until you resume"}
+        onClick={() => void setPaused(!paused)}
+      >
+        {paused ? "Resume" : "Pause"}
       </Button>
       <Button variant="ghost" size="sm" onClick={() => void signOut()}>
         Sign out

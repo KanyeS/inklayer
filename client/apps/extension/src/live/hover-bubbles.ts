@@ -64,6 +64,11 @@ export class HoverBubbles {
     this.#layer.ensureAttached();
   }
 
+  destroy(): void {
+    clearTimeout(this.#hideTimer);
+    this.#layer.destroy();
+  }
+
   /** The marks moved: move the bubbles with them, and rebuild them if marks appeared or went. */
   setPositions(positions: Record<string, BubblePosition>): void {
     this.#layer.setPositions(positions);

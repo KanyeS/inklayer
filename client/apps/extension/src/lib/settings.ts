@@ -11,9 +11,18 @@ export interface Settings {
   tokens: Tokens | null;
   /** The Improve button in the comment box, which uses the local Claude helper (see claude-helper.ts). */
   claudeImprove: boolean;
+  /**
+   * Paused from the popup: nothing runs on pages (the content scripts are unregistered), and the background stops
+   * polling, so the extension costs the browser nothing until it's resumed. The sign-in is kept.
+   */
+  paused: boolean;
 }
 
-const DEFAULTS: Settings = { serverUrl: null, tokens: null, claudeImprove: false };
+const DEFAULTS: Settings = { serverUrl: null, tokens: null, claudeImprove: false, paused: false };
+
+export async function isPaused(): Promise<boolean> {
+  return (await chrome.storage.local.get("paused")).paused === true;
+}
 
 export async function getSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));

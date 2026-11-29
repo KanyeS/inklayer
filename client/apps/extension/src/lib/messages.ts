@@ -14,13 +14,16 @@ export type Request =
   | { type: "notificationsRead"; ids?: string[] }
   | { type: "connectedApps" }
   | { type: "claudeStatus" }
-  | { type: "setClaudeImprove"; on: boolean };
+  | { type: "setClaudeImprove"; on: boolean }
+  | { type: "setPaused"; on: boolean };
 
 export interface StateResponse {
   serverUrl: string | null;
   signedIn: boolean;
   me: Me | null;
   redirectUri: string;
+  /** Paused from the popup: nothing runs on pages until it's resumed. */
+  paused: boolean;
 }
 
 export type Response<T> = { ok: true; value: T } | { ok: false; error: string; notSignedIn?: boolean };
@@ -39,6 +42,7 @@ export interface ResponseMap {
   /** The local Claude helper: turned on, allowed, installed. */
   claudeStatus: HelperStatus;
   setClaudeImprove: HelperStatus;
+  setPaused: null;
 }
 
 /**

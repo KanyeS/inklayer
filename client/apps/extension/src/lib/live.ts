@@ -25,7 +25,7 @@ import {
   startFullPage,
   uploadResult,
 } from "./screenshots";
-import { getSettings } from "./settings";
+import { getSettings, isPaused } from "./settings";
 import { SITE_PRODUCTS_KEY, siteProductsFor } from "./site-products";
 import { resizeWindow, restoreWindow, windowResized, zoomTab } from "./window-sizing";
 
@@ -114,9 +114,13 @@ async function signedIn(): Promise<boolean> {
 
 /* -------------------------------------------------------------- the content scripts */
 
-/** Registers the live script for every site (if the user granted site access), or unregisters it when signed out. */
+/**
+ * Registers the live script for every site (if the user granted site access), or unregisters it when signed out or
+ * paused, so no Inklayer code loads on pages at all.
+ */
 export async function syncLiveScript(): Promise<void> {
-  const allowed = (await signedIn()) && (await chrome.permissions.contains({ origins: ALL_SITES }));
+  const allowed =
+    (await signedIn()) && !(await isPaused()) && (await chrome.permissions.contains({ origins: ALL_SITES }));
   const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ID, CAPTURE_SCRIPT_ID] });
   const existing = registered.map((s) => s.id);
   if (!allowed) {
@@ -194,6 +198,11 @@ export async function handleLive(
   if (!origin) throw new Error("Unknown page.");
   if ("url" in request && safeOrigin(request.url) !== origin && !(await carriedElsewhere(request, senderTabId)))
     throw new Error("Wrong page.");
+  // A tab that loaded before Inklayer was paused may still ask: the quiet check finds nothing, the rest is refused.
+  if (await isPaused()) {
+    if (request.type === "live.check") return null;
+    throw new Error("Inklayer is paused. Resume it from the toolbar.");
+  }
   const handler = HANDLERS[request.type] as Handler<typeof request.type>;
   return handler(request as never, { origin, windowId: senderWindowId, tabId: senderTabId });
 }

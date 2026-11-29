@@ -1,6 +1,6 @@
 import type { InboxResponse, NotificationResponse } from "@inklayer/api";
 import { api } from "./api";
-import { getSettings } from "./settings";
+import { getSettings, isPaused } from "./settings";
 
 /**
  * Notifications, background side: the unread count on the toolbar icon, refreshed every minute, and the recent ones for
@@ -17,11 +17,22 @@ export interface Inbox extends InboxResponse {
 const ALARM = "inklayer-notifications";
 
 export function startNotifications(): void {
-  void chrome.alarms.create(ALARM, { periodInMinutes: 1 });
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARM) void refreshBadge().catch(() => undefined);
   });
-  void refreshBadge().catch(() => undefined);
+  void isPaused().then((paused) => (paused ? pauseNotifications() : resumeNotifications()));
+}
+
+/** Polls the unread count every minute. */
+export async function resumeNotifications(): Promise<void> {
+  await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
+  await refreshBadge().catch(() => undefined);
+}
+
+/** Paused: no alarm, so the background isn't woken every minute, and no count on the icon. */
+export async function pauseNotifications(): Promise<void> {
+  await chrome.alarms.clear(ALARM);
+  await chrome.action.setBadgeText({ text: "" }).catch(() => undefined);
 }
 
 export async function inbox(limit = 8): Promise<Inbox> {

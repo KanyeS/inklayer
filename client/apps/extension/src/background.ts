@@ -3,15 +3,16 @@ import { NotSignedInError, redirectUri, signIn, signOut } from "./lib/auth";
 import { helperStatus } from "./lib/claude-helper";
 import { handleLive, isLiveRequest, type LiveRequest, openLiveInTab, stopLive, syncLiveScript } from "./lib/live";
 import { isOwnPage, type Request, type Response, type StateResponse } from "./lib/messages";
-import { inbox, markRead, startNotifications } from "./lib/notifications";
+import { inbox, markRead, pauseNotifications, resumeNotifications, startNotifications } from "./lib/notifications";
 import { acceptPort, forgetTab, isPresenceOn, PRESENCE_PORT, setPresence, stopPresence } from "./lib/presence";
 import { isRecorderMessage, type RecorderMessage } from "./lib/recorder-protocol";
 import { handleRecorder, recordingDone, watchRecorderTabs } from "./lib/recorder-session";
 import type { RecordingDone, RecordingSignal } from "./lib/recordings";
-import { getSettings, updateSettings } from "./lib/settings";
+import { getSettings, isPaused, updateSettings } from "./lib/settings";
 
-// The unread count on the toolbar icon.
+// The unread count on the toolbar icon (not while paused).
 startNotifications();
+void isPaused().then(showPaused);
 
 // Keep the live content script registered while signed in with site access.
 chrome.runtime.onStartup.addListener(() => void syncLiveScript());
@@ -128,7 +129,33 @@ async function handle(request: Request): Promise<unknown> {
     case "setClaudeImprove":
       await updateSettings({ claudeImprove: request.on });
       return helperStatus();
+    case "setPaused":
+      await setPaused(request.on);
+      return null;
   }
+}
+
+/**
+ * Pauses or resumes the whole extension. Paused, the content scripts are unregistered (pages load without any Inklayer
+ * code), notifications stop polling, live cursors stop, and tabs already showing the panel take it down.
+ */
+async function setPaused(on: boolean): Promise<void> {
+  await updateSettings({ paused: on });
+  await syncLiveScript();
+  await showPaused(on);
+  if (!on) {
+    await resumeNotifications();
+    return;
+  }
+  await pauseNotifications();
+  await stopPresence();
+  for (const tab of await chrome.tabs.query({})) {
+    if (tab.id !== undefined) void chrome.tabs.sendMessage(tab.id, { type: "inklayer.paused" }).catch(() => undefined);
+  }
+}
+
+async function showPaused(on: boolean): Promise<void> {
+  await chrome.action.setTitle({ title: on ? "Inklayer (paused)" : "Inklayer" }).catch(() => undefined);
 }
 
 async function state(): Promise<StateResponse> {
@@ -147,5 +174,6 @@ async function state(): Promise<StateResponse> {
     signedIn: me !== null,
     me,
     redirectUri: redirectUri(),
+    paused: settings.paused,
   };
 }

@@ -23,16 +23,22 @@ const OPEN_DIRECTIVE = /:~:inklayer=comment:[^&#]*/;
 
 let session: LiveSession | null = null;
 let starting: Promise<void> | null = null;
+/** Inklayer was paused while this page was open: nothing starts again until the page reloads (and it won't load then). */
+let paused = false;
+/** Checks the address of single-page apps for comments, until a session starts. */
+let watch = 0;
+let presence: PresenceClient | null = null;
 
 /** Starts the session with comments already loaded, or opens it (on `view`) if it's running. */
 function startSession(load: () => Promise<LiveInit | null>, open: boolean, view: View = "comments"): Promise<void> {
+  if (paused) return Promise.resolve();
   if (session) {
     if (open) session.open(view);
     return Promise.resolve();
   }
   starting ??= (async () => {
     const init = await load();
-    if (!init) return;
+    if (!init || paused) return;
     session = new LiveSession(init);
     await session.start(open, view);
   })().finally(() => {
@@ -110,22 +116,36 @@ function listenForRecordings(): void {
 
 /** Live cursors: only in tabs where the user turned them on in the toolbar popup. The flag lasts until the tab closes. */
 function startPresence(): void {
-  const presence = new PresenceClient(() => Array.from(document.querySelectorAll("inklayer-live, inklayer-bubbles")));
+  const client = new PresenceClient(() => Array.from(document.querySelectorAll("inklayer-live, inklayer-bubbles")));
+  presence = client;
   chrome.runtime.onMessage.addListener((message: { type?: string; on?: boolean }, sender) => {
     if (!fromUs(sender) || message?.type !== "inklayer.presence") return;
-    if (message.on) presence.start();
-    else presence.stop();
+    if (message.on && !paused) client.start();
+    else client.stop();
   });
   void chrome.runtime
     .sendMessage({ type: "presence.status" })
     .then((response: Response<boolean> | undefined) => {
-      if (response?.ok && response.value) presence.start();
+      if (response?.ok && response.value && !paused) client.start();
     })
     .catch(() => undefined);
 }
 
+/** Paused from the toolbar: take everything off this page and stop following it. */
+function listenForPause(): void {
+  chrome.runtime.onMessage.addListener((message: { type?: string }, sender) => {
+    if (!fromUs(sender) || message?.type !== "inklayer.paused") return;
+    paused = true;
+    window.clearInterval(watch);
+    presence?.stop();
+    session?.stop();
+    session = null;
+  });
+}
+
 if (!globalThis.__inklayerLive && window.top === window) {
   globalThis.__inklayerLive = true;
+  listenForPause();
   listenForOpen();
   listenForRecordings();
 
@@ -144,8 +164,8 @@ if (!globalThis.__inklayerLive && window.top === window) {
     void check();
     // Sites like GitHub change pages without reloading: check again when the address changes, until a session starts.
     let checked = location.href;
-    const watch = window.setInterval(() => {
-      if (session) {
+    watch = window.setInterval(() => {
+      if (session || paused) {
         window.clearInterval(watch);
         return;
       }
