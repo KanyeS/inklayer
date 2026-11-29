@@ -38,6 +38,14 @@ This is the default setup (`LITESTREAM_AUTH=keys`): an S3 bucket, and an access 
 2. **Create a policy.** In IAM → Policies → Create policy → JSON, paste [`deploy/lightsail/iam-policy.json`](../deploy/lightsail/iam-policy.json), replacing `YOUR-INKLAYER-BACKUPS` and `YOUR-INKLAYER-KEYS` with your bucket names. Name it `inklayer-litestream`.
 3. **Create a user.** In IAM → Users → Create user, name it `inklayer-litestream` with no console access, and attach only that policy.
 4. **Create an access key.** On that user, go to Security credentials → Create access key and choose "Application running outside AWS". Save both values; you'll need them in step 5.
+5. **Clean up old backup files.** Litestream deletes snapshots older than 7 days itself, but not the smaller backup files between them, so the bucket grows by a few MB a day without this. With your own AWS credentials (the `inklayer-litestream` key isn't allowed), apply [`deploy/lightsail/s3-lifecycle.json`](../deploy/lightsail/s3-lifecycle.json):
+
+   ```bash
+   aws s3api put-bucket-lifecycle-configuration --bucket acme-inklayer-backups \
+     --lifecycle-configuration file://deploy/lightsail/s3-lifecycle.json
+   ```
+
+   It deletes backup files 8 days after they're written, once the oldest snapshot no longer needs them. Uploaded recordings and pictures (`media/`) are never removed by it; delete those on the Storage page. It also clears unfinished uploads and, if the bucket keeps versions, versions of files that were deleted. The command replaces any lifecycle rules the bucket already has, so add your own rules to the file first. In the console the same rules go under the bucket's Management tab → Lifecycle rules.
 
 The key can read and write the backups bucket, and only upload to the keys bucket: it can't read the keys back. If the server is ever compromised, nothing else in your AWS account is exposed.
 
@@ -169,6 +177,8 @@ Setup:
 3. **Configure `.env`.** Set `LITESTREAM_BUCKET` and `KEYS_BACKUP_BUCKET` to the buckets' names, `AWS_REGION` to their region, `LITESTREAM_AUTH=instance`, and leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty.
 
 Then continue with step 5 as usual. To check that it works, run `docker compose logs --tail=50 litestream` and look for errors. The `litestream`, `restore`, `keys-backup` and `keys-restore` containers use host networking in this mode, so they can reach the instance metadata service.
+
+Lightsail buckets don't take S3 lifecycle rules, so the cleanup in [step 1](#1-create-the-s3-backup-bucket-and-credentials) isn't available here: hourly backup files older than the snapshots stay until you delete them (everything under `inklayer.db/0001/` older than 8 days can go).
 
 To switch an existing install, set `LITESTREAM_AUTH` and run `docker compose up -d`. A new bucket starts empty, so Litestream writes a fresh full snapshot to it; the old bucket's history isn't copied over.
 

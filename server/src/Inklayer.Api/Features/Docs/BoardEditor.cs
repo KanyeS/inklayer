@@ -175,6 +175,24 @@ internal sealed partial class BoardEditor(InklayerDbContext db, DocText docText,
             .ToDictionaryAsync(d => d.Id, d => (d.OrganizationId, d.Folder, d.Title), ct);
     }
 
+    /// <summary>The pictures on a board as it is now (state plus updates not yet merged into it), by media id.</summary>
+    internal static HashSet<string> MediaIds(byte[]? state, IEnumerable<byte[]> updates)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        using var ydoc = DocText.Load(state, updates);
+        var cardsMap = ydoc.Map("cards");
+        using var read = ydoc.ReadTransaction();
+        foreach (var (_, value) in cardsMap.Iterate(read))
+        {
+            if (value.Tag == OutputTag.Map && Str(value.Map.Get(read, "mediaId")) is { } id)
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
     private static (Dictionary<string, CardState> Cards, List<ArrowState> Arrows) Read(YDotNet.Document.Doc ydoc)
     {
         var cards = new Dictionary<string, CardState>(StringComparer.Ordinal);

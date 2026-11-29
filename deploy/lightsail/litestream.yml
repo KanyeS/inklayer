@@ -5,7 +5,8 @@
 
 # Full snapshot daily; changes in between are uploaded every LITESTREAM_SYNC_INTERVAL (.env, 15m by default), so
 # a lost disk loses at most that much (people still see each other's changes at once: the server reads its own disk).
-# Keep 7 days of point-in-time history.
+# Keep 7 days of point-in-time history. Litestream doesn't delete the hourly files older than that itself: s3-lifecycle.json
+# does, after 8 days. Change it to match if you change retention.
 snapshot:
   interval: 24h
   retention: 168h

@@ -41,6 +41,9 @@ internal interface IMediaStore
     Task<MediaFile?> GetAsync(string key, long? from, long? to, CancellationToken ct);
 
     Task DeleteAsync(string key, CancellationToken ct);
+
+    /// <summary>Every file whose key starts with <paramref name="prefix"/>, with its size and when it was written.</summary>
+    IAsyncEnumerable<(string Key, long Size, DateTime Modified)> ListAsync(string prefix, CancellationToken ct);
 }
 
 /// <summary>Files in an S3 bucket. The server reads them and passes them on, so people never download from S3 itself.</summary>
@@ -77,6 +80,23 @@ internal sealed class S3MediaStore(IOptions<MediaOptions> options) : IMediaStore
 
     public async Task DeleteAsync(string key, CancellationToken ct) =>
         await s3.DeleteObjectAsync(new DeleteObjectRequest { BucketName = Bucket, Key = Key(key) }, ct);
+
+    public async IAsyncEnumerable<(string Key, long Size, DateTime Modified)> ListAsync(string prefix, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        var request = new ListObjectsV2Request { BucketName = Bucket, Prefix = Key(prefix) };
+        ListObjectsV2Response response;
+        do
+        {
+            response = await s3.ListObjectsV2Async(request, ct);
+            foreach (var item in response.S3Objects ?? [])
+            {
+                yield return (item.Key[options.Value.S3Prefix.Length..], item.Size ?? 0, item.LastModified?.ToUniversalTime() ?? DateTime.UtcNow);
+            }
+
+            request.ContinuationToken = response.NextContinuationToken;
+        }
+        while (response.IsTruncated == true);
+    }
 
     public void Dispose() => s3.Dispose();
 }
@@ -135,6 +155,30 @@ internal sealed class DiskMediaStore(IOptions<MediaOptions> options, DataPaths p
         File.Delete(file);
         File.Delete(file + ".type");
         return Task.CompletedTask;
+    }
+
+    public async IAsyncEnumerable<(string Key, long Size, DateTime Modified)> ListAsync(string prefix, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        var root = System.IO.Path.GetFullPath(Root);
+        if (!Directory.Exists(root))
+        {
+            yield break;
+        }
+
+        foreach (var path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            ct.ThrowIfCancellationRequested();
+            var key = System.IO.Path.GetRelativePath(root, path).Replace(System.IO.Path.DirectorySeparatorChar, '/');
+            if (key.EndsWith(".type", StringComparison.Ordinal) || !key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var info = new FileInfo(path);
+            yield return (key, info.Length, info.LastWriteTimeUtc);
+        }
+
+        await Task.CompletedTask;
     }
 }
 

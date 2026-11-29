@@ -3,7 +3,7 @@ import { renderMarkdown } from "@inklayer/docs/reading";
 import { cn } from "@inklayer/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Handle, type Node, type NodeProps, NodeResizer, Position } from "@xyflow/react";
-import { ExternalLink, Maximize2, MessageSquare, Minimize2, Palette, SquareKanban } from "lucide-react";
+import { ExternalLink, ImageOff, Maximize2, MessageSquare, Minimize2, Palette, SquareKanban } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type * as Y from "yjs";
 import { DocSession } from "@/docs/collab";
@@ -439,14 +439,24 @@ export function NoteCardNode({ id, data, selected }: NodeProps<CardNode>) {
 export function ImageCardNode({ id, data, selected }: NodeProps<CardNode>) {
   const card = data.card as ImageCard;
   const { boardId } = useBoard();
+  // The picture can be gone: an admin may have deleted it on the Storage page to free space.
+  const [missing, setMissing] = useState(false);
   return (
     <Frame id={id} selected={selected} minWidth={80} minHeight={60} className="board-image" style={{ height: "100%" }}>
-      <img
-        src={`/api/boards/${boardId}/media/${card.mediaId}`}
-        alt={card.alt ?? ""}
-        draggable={false}
-        className="size-full rounded-[inherit] object-contain"
-      />
+      {missing ? (
+        <div className="flex size-full flex-col items-center justify-center gap-1 rounded-[inherit] bg-black/5 p-2 text-center text-xs text-black/50">
+          <ImageOff className="size-5" />
+          Picture removed to free storage
+        </div>
+      ) : (
+        <img
+          src={`/api/boards/${boardId}/media/${card.mediaId}`}
+          alt={card.alt ?? ""}
+          draggable={false}
+          onError={() => setMissing(true)}
+          className="size-full rounded-[inherit] object-contain"
+        />
+      )}
     </Frame>
   );
 }

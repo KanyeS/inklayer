@@ -84,6 +84,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/storage/warnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Storage caps that are nearly or fully used, among those the caller looks after (instance administrators: all of them; an organisation's admins: theirs) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageWarningResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{orgId}/members/lookup": {
         parameters: {
             query?: never;
@@ -1689,6 +1725,241 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the whole server stores, by kind and by organisation, and its caps */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageOverviewResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The biggest things of a kind (category), largest first, 50 at a time */
+        get: {
+            parameters: {
+                query: {
+                    category: string;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageItemsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What deleting these would delete and what people would notice. Deletes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StoragePreviewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoragePreviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently delete what a preview showed. Refused (409) if anything about it changed since. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StorageDeleteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageDeletedResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the whole server's cap and the default cap for organisations. Uploads past a cap are refused. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateStorageLimitsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageOverviewResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/storage/orgs/{orgId}/limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set an organisation's own cap, or clear it (null) to use the default for organisations */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOrganizationStorageLimitRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/sign-in-providers": {
         parameters: {
             query?: never;
@@ -2402,6 +2673,169 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{orgId}/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the organisation stores, by kind and by product, and its cap (Admin and above) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageOverviewResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{orgId}/storage/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organisation's biggest things of a kind (category), largest first, 50 at a time */
+        get: {
+            parameters: {
+                query: {
+                    category: string;
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageItemsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{orgId}/storage/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What deleting these would delete and what people would notice. Deletes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StoragePreviewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoragePreviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{orgId}/storage/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently delete what a preview showed. Refused (409) if anything about it changed since. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StorageDeleteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageDeletedResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6049,6 +6483,131 @@ export interface components {
             redirectUriPrefix: string;
             yourProviders: string[];
         };
+        StorageCategoryResponse: {
+            id: string;
+            label: string;
+            description: string;
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int32 */
+            count: number;
+            deletable: boolean;
+        };
+        StorageDeleteRequest: {
+            itemIds: string[];
+            confirmToken: string;
+        };
+        StorageDeletedResponse: {
+            /** Format: int32 */
+            deleted: number;
+            /** Format: int64 */
+            bytesFreed: number;
+        };
+        StorageItemResponse: {
+            id: string;
+            category: string;
+            title: string;
+            detail: null | string;
+            /** Format: int64 */
+            size: number;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            organizationId: null | string;
+            organizationName: null | string;
+            by: null | string;
+            /** Format: uuid */
+            annotationId: null | string;
+            /** Format: uuid */
+            docId: null | string;
+            docKind: null | string;
+            /** Format: uuid */
+            projectId: null | string;
+        };
+        StorageItemsResponse: {
+            items: components["schemas"]["StorageItemResponse"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            nextOffset: null | number;
+        };
+        StorageLimitsResponse: {
+            /** Format: int64 */
+            totalBytes: null | number;
+            /** Format: int64 */
+            defaultOrgBytes: null | number;
+            /** Format: int32 */
+            warnPercent: number;
+            fromAdmin: boolean;
+        };
+        StorageOrganizationResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            fileBytes: number;
+            /** Format: int64 */
+            databaseBytes: number;
+            /** Format: int64 */
+            ownLimitBytes: null | number;
+            /** Format: int64 */
+            limitBytes: null | number;
+            /** Format: int32 */
+            percent: number;
+        };
+        StorageOverviewResponse: {
+            usage: components["schemas"]["StorageUsageResponse"];
+            /** Format: int64 */
+            fileBytes: number;
+            /** Format: int64 */
+            databaseBytes: number;
+            /** Format: int64 */
+            databaseFileBytes: null | number;
+            /** @enum {string} */
+            backend: "s3" | "disk";
+            categories: components["schemas"]["StorageCategoryResponse"][];
+            organizations: components["schemas"]["StorageOrganizationResponse"][];
+            products: components["schemas"]["StorageProductResponse"][];
+            limits: null | components["schemas"]["StorageLimitsResponse"];
+        };
+        StoragePreviewRequest: {
+            itemIds: string[];
+        };
+        StoragePreviewResponse: {
+            /** Format: int64 */
+            bytesFreed: number;
+            items: components["schemas"]["StorageItemResponse"][];
+            consequences: string[];
+            confirmToken: string;
+        };
+        StorageProductResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            bytes: number;
+        };
+        StorageUsageResponse: {
+            /** Format: int64 */
+            usedBytes: number;
+            /** Format: int64 */
+            limitBytes: null | number;
+            /** Format: int32 */
+            percent: number;
+            /** Format: int32 */
+            warnPercent: number;
+        };
+        StorageWarningResponse: {
+            /** Format: uuid */
+            organizationId: null | string;
+            organizationName: null | string;
+            /** Format: int64 */
+            usedBytes: number;
+            /** Format: int64 */
+            limitBytes: number;
+            /** Format: int32 */
+            percent: number;
+        };
         TaskMentionResponse: {
             /** Format: uuid */
             docId: string;
@@ -6233,6 +6792,10 @@ export interface components {
             defaultRole?: null | components["schemas"]["Role"];
             allowedDomains?: null | string[];
         };
+        UpdateOrganizationStorageLimitRequest: {
+            /** Format: int64 */
+            limitBytes?: null | number;
+        };
         UpdateProjectRequest: {
             name?: null | string;
             isArchived?: null | boolean;
@@ -6241,6 +6804,17 @@ export interface components {
             /** Format: int32 */
             version: number;
             body?: null | string;
+        };
+        UpdateStorageLimitsRequest: {
+            /** Format: int64 */
+            totalBytes?: null | number;
+            /** Format: int64 */
+            defaultOrgBytes?: null | number;
+            /**
+             * Format: int32
+             * @default 80
+             */
+            warnPercent?: number;
         };
         UpdateTrackerRequest: {
             name?: null | string;
@@ -6389,6 +6963,19 @@ export type SignInProvider = components['schemas']['SignInProvider'];
 export type SignInProviderResponse = components['schemas']['SignInProviderResponse'];
 export type SignInProviderSource = components['schemas']['SignInProviderSource'];
 export type SignInProvidersResponse = components['schemas']['SignInProvidersResponse'];
+export type StorageCategoryResponse = components['schemas']['StorageCategoryResponse'];
+export type StorageDeleteRequest = components['schemas']['StorageDeleteRequest'];
+export type StorageDeletedResponse = components['schemas']['StorageDeletedResponse'];
+export type StorageItemResponse = components['schemas']['StorageItemResponse'];
+export type StorageItemsResponse = components['schemas']['StorageItemsResponse'];
+export type StorageLimitsResponse = components['schemas']['StorageLimitsResponse'];
+export type StorageOrganizationResponse = components['schemas']['StorageOrganizationResponse'];
+export type StorageOverviewResponse = components['schemas']['StorageOverviewResponse'];
+export type StoragePreviewRequest = components['schemas']['StoragePreviewRequest'];
+export type StoragePreviewResponse = components['schemas']['StoragePreviewResponse'];
+export type StorageProductResponse = components['schemas']['StorageProductResponse'];
+export type StorageUsageResponse = components['schemas']['StorageUsageResponse'];
+export type StorageWarningResponse = components['schemas']['StorageWarningResponse'];
 export type TaskMentionResponse = components['schemas']['TaskMentionResponse'];
 export type TaskSummaryResponse = components['schemas']['TaskSummaryResponse'];
 export type TeamMemberResponse = components['schemas']['TeamMemberResponse'];
@@ -6411,8 +6998,10 @@ export type UpdateKanbanSettingsRequest = components['schemas']['UpdateKanbanSet
 export type UpdateMeRequest = components['schemas']['UpdateMeRequest'];
 export type UpdateNetworkAccessRequest = components['schemas']['UpdateNetworkAccessRequest'];
 export type UpdateOrganizationRequest = components['schemas']['UpdateOrganizationRequest'];
+export type UpdateOrganizationStorageLimitRequest = components['schemas']['UpdateOrganizationStorageLimitRequest'];
 export type UpdateProjectRequest = components['schemas']['UpdateProjectRequest'];
 export type UpdateReplyRequest = components['schemas']['UpdateReplyRequest'];
+export type UpdateStorageLimitsRequest = components['schemas']['UpdateStorageLimitsRequest'];
 export type UpdateTrackerRequest = components['schemas']['UpdateTrackerRequest'];
 export type VersionResponse = components['schemas']['VersionResponse'];
 export type $defs = Record<string, never>;

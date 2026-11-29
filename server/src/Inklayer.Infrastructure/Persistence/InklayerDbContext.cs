@@ -78,6 +78,8 @@ public sealed class InklayerDbContext(DbContextOptions<InklayerDbContext> option
 
     public DbSet<InstanceSetting> InstanceSettings => Set<InstanceSetting>();
 
+    public DbSet<Inklayer.Domain.Storage.StoredObject> StoredObjects => Set<Inklayer.Domain.Storage.StoredObject>();
+
     public DbSet<Doc> Docs => Set<Doc>();
 
     public DbSet<DocFolder> DocFolders => Set<DocFolder>();

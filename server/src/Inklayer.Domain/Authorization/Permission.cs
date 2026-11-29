@@ -19,6 +19,9 @@ public enum Permission
 
     /// <summary>Grant or revoke the Owner role.</summary>
     ManageOwners,
+
+    /// <summary>See what the organisation stores and permanently delete files, old history and trash to free space.</summary>
+    ManageStorage,
 }
 
 public static class PermissionPolicy
@@ -32,6 +35,7 @@ public static class PermissionPolicy
         Permission.ManageProjects => Role.Admin,
         Permission.ManageMembers => Role.Admin,
         Permission.ManageOwners => Role.Owner,
+        Permission.ManageStorage => Role.Admin,
         _ => throw new ArgumentOutOfRangeException(nameof(permission), permission, null),
     };
 

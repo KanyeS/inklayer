@@ -13,6 +13,9 @@ public sealed class Organization
 
     public DateTime CreatedAt { get; init; }
 
+    /// <summary>The most its files and docs may take up, set by an instance administrator; null for the instance's default for organisations.</summary>
+    public long? StorageLimitBytes { get; set; }
+
     public List<OrganizationDomain> Domains { get; init; } = [];
 
     public List<OrganizationMember> Members { get; init; } = [];

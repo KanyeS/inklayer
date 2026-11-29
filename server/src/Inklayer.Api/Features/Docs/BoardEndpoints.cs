@@ -60,14 +60,21 @@ internal static partial class BoardEndpoints
     [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(png|jpg|webp|gif)$")]
     private static partial Regex MediaId();
 
-    private static string MediaKey(Guid boardId, string mediaId) => $"boards/{boardId:N}/{mediaId}";
+    internal static string MediaKey(Guid boardId, string mediaId) => $"boards/{boardId:N}/{mediaId}";
 
     private static async Task<IResult> UploadAsync(
-        Guid boardId, HttpRequest request, AccessService access, InklayerDbContext db, IMediaStore store, CancellationToken ct)
+        Guid boardId, HttpRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, IMediaStore store, Storage.StorageMeter meter,
+        TimeProvider clock, CancellationToken ct)
     {
         if (await BoardAsync(boardId, Permission.Comment, access, db, ct) is { } denied)
         {
             return denied;
+        }
+
+        var orgId = await db.Docs.AsNoTracking().Where(d => d.Id == boardId).Select(d => d.OrganizationId).SingleAsync(ct);
+        if (await meter.RefusalAsync(orgId, request.ContentLength ?? 0, ct) is { } full)
+        {
+            return Storage.StorageEndpoints.Full(full);
         }
 
         var type = request.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? "";
@@ -101,9 +108,21 @@ internal static partial class BoardEndpoints
             return TypedResults.Problem(statusCode: StatusCodes.Status415UnsupportedMediaType, title: "That isn't a valid picture.");
         }
 
+        if (request.ContentLength is null && await meter.RefusalAsync(orgId, buffer.Length, ct) is { } nowFull)
+        {
+            return Storage.StorageEndpoints.Full(nowFull);
+        }
+
         var id = $"{Guid.CreateVersion7()}.{extension}";
         buffer.Position = 0;
         await store.PutAsync(MediaKey(boardId, id), buffer, type, ct);
+        db.StoredObjects.Add(new Domain.Storage.StoredObject
+        {
+            StorageKey = MediaKey(boardId, id), Kind = Domain.Storage.StoredObjectKinds.BoardImage, Size = buffer.Length, ContentType = type,
+            OrganizationId = orgId, DocId = boardId, UploadedByUserId = currentUser.Id, CreatedAt = clock.GetUtcNow().UtcDateTime,
+        });
+        await db.SaveChangesAsync(ct);
+        meter.Added(orgId, buffer.Length);
         return TypedResults.Created($"/api/boards/{boardId}/media/{id}", new BoardMediaResponse(id));
     }
 

@@ -62,11 +62,17 @@ internal static class MediaEndpoints
 
     private static async Task<IResult> PutAsync(
         Guid annotationId, string kind, HttpRequest request, int? width, int? height, AccessService access, CurrentUser currentUser, InklayerDbContext db,
-        IMediaStore store, TimeProvider clock, CancellationToken ct)
+        IMediaStore store, Storage.StorageMeter meter, TimeProvider clock, CancellationToken ct)
     {
         if (await ContextEndpoints.AuthorsCommentAsync(annotationId, access, currentUser, db, ct) is { } denied)
         {
             return denied;
+        }
+
+        var owner = await db.Annotations.AsNoTracking().Where(a => a.Id == annotationId).Select(a => new { a.OrganizationId, a.ProjectId }).SingleAsync(ct);
+        if (await meter.RefusalAsync(owner.OrganizationId, request.ContentLength ?? 0, ct) is { } full)
+        {
+            return Storage.StorageEndpoints.Full(full);
         }
 
         var type = request.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? "";
@@ -109,9 +115,20 @@ internal static class MediaEndpoints
                     return TypedResults.Problem(statusCode: StatusCodes.Status415UnsupportedMediaType, title: kind == MediaKinds.Video ? "That isn't a valid video." : "That isn't a valid image.");
                 }
 
+                if (request.ContentLength is null && await meter.RefusalAsync(owner.OrganizationId, size, ct) is { } nowFull)
+                {
+                    return Storage.StorageEndpoints.Full(nowFull);
+                }
+
                 file.Position = 0;
                 var key = $"{annotationId}/{kind}-{Guid.CreateVersion7()}.{Annotations.PublicMediaEndpoints.Extension(type)}";
                 await store.PutAsync(key, file, type, ct);
+                var now = clock.GetUtcNow().UtcDateTime;
+                db.StoredObjects.Add(new Domain.Storage.StoredObject
+                {
+                    StorageKey = key, Kind = Domain.Storage.StoredObjectKinds.ForComment(kind), Size = size, ContentType = type,
+                    OrganizationId = owner.OrganizationId, ProjectId = owner.ProjectId, AnnotationId = annotationId, UploadedByUserId = currentUser.Id, CreatedAt = now,
+                });
 
                 var media = await db.AnnotationMedia.SingleOrDefaultAsync(m => m.AnnotationId == annotationId && m.Kind == kind, ct);
                 var old = media?.StorageKey;
@@ -126,11 +143,18 @@ internal static class MediaEndpoints
                 media.Size = size;
                 media.Width = Math.Clamp(width ?? 0, 0, 100_000);
                 media.Height = Math.Clamp(height ?? 0, 0, 100_000);
-                media.CreatedAt = clock.GetUtcNow().UtcDateTime;
+                media.CreatedAt = now;
+                if (old is not null)
+                {
+                    await db.StoredObjects.Where(o => o.StorageKey == old).ExecuteDeleteAsync(ct);
+                }
+
                 await db.SaveChangesAsync(ct);
+                meter.Added(owner.OrganizationId, size);
                 if (old is not null)
                 {
                     await store.DeleteAsync(old, ct);
+                    meter.Invalidate();
                 }
             }
 

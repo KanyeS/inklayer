@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createContext, lazy, type ReactNode, Suspense, useContext } from "react";
 import { Layout, Loading, Page, PageTitle } from "./components/Layout";
+import { StorageWarnings } from "./components/StorageWarnings";
 import { ApiError, type Me } from "./lib/api";
 import { queries } from "./lib/queries";
 import { findRoute, match, type Route, usePath } from "./lib/router";
@@ -59,6 +60,9 @@ function SignedInApp({ path }: { path: string }) {
   return (
     <MeContext.Provider value={{ me }}>
       <Layout wide={isWide(path)}>
+        <StorageWarnings
+          enabled={me.isSystemAdmin || me.organizations.some((o) => o.role === "Admin" || o.role === "Owner")}
+        />
         <Suspense fallback={<Loading />}>{pageFor(path, me)}</Suspense>
       </Layout>
     </MeContext.Provider>

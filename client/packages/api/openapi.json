@@ -96,6 +96,29 @@
         }
       }
     },
+    "/api/storage/warnings": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Storage caps that are nearly or fully used, among those the caller looks after (instance administrators: all of them; an organisation\u0027s admins: theirs)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorageWarningResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orgs/{orgId}/members/lookup": {
       "get": {
         "tags": [
@@ -1718,6 +1741,188 @@
         }
       }
     },
+    "/api/admin/storage": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the whole server stores, by kind and by organisation, and its caps",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/storage/items": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The biggest things of a kind (category), largest first, 50 at a time",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageItemsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/storage/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What deleting these would delete and what people would notice. Deletes nothing.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoragePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoragePreviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/storage/delete": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Permanently delete what a preview showed. Refused (409) if anything about it changed since.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageDeletedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/storage/limits": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set the whole server\u0027s cap and the default cap for organisations. Uploads past a cap are refused.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStorageLimitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/storage/orgs/{orgId}/limit": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set an organisation\u0027s own cap, or clear it (null) to use the default for organisations",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationStorageLimitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/admin/sign-in-providers": {
       "get": {
         "tags": [
@@ -2415,6 +2620,166 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/orgs/{orgId}/storage": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "What the organisation stores, by kind and by product, and its cap (Admin and above)",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{orgId}/storage/items": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "The organisation\u0027s biggest things of a kind (category), largest first, 50 at a time",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageItemsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{orgId}/storage/preview": {
+      "post": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "What deleting these would delete and what people would notice. Deletes nothing.",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoragePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoragePreviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{orgId}/storage/delete": {
+      "post": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Permanently delete what a preview showed. Refused (409) if anything about it changed since.",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageDeletedResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -9403,6 +9768,470 @@
           }
         }
       },
+      "StorageCategoryResponse": {
+        "required": [
+          "id",
+          "label",
+          "description",
+          "bytes",
+          "count",
+          "deletable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StorageDeleteRequest": {
+        "required": [
+          "itemIds",
+          "confirmToken"
+        ],
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confirmToken": {
+            "type": "string"
+          }
+        }
+      },
+      "StorageDeletedResponse": {
+        "required": [
+          "deleted",
+          "bytesFreed"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bytesFreed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StorageItemResponse": {
+        "required": [
+          "id",
+          "category",
+          "title",
+          "detail",
+          "size",
+          "at",
+          "organizationId",
+          "organizationName",
+          "by",
+          "annotationId",
+          "docId",
+          "docKind",
+          "projectId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "organizationName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "annotationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "docId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "docKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "StorageItemsResponse": {
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageItemResponse"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextOffset": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "StorageLimitsResponse": {
+        "required": [
+          "totalBytes",
+          "defaultOrgBytes",
+          "warnPercent",
+          "fromAdmin"
+        ],
+        "type": "object",
+        "properties": {
+          "totalBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "defaultOrgBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "warnPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromAdmin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StorageOrganizationResponse": {
+        "required": [
+          "id",
+          "name",
+          "fileBytes",
+          "databaseBytes",
+          "ownLimitBytes",
+          "limitBytes",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fileBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "databaseBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ownLimitBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "limitBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StorageOverviewResponse": {
+        "required": [
+          "usage",
+          "fileBytes",
+          "databaseBytes",
+          "databaseFileBytes",
+          "backend",
+          "categories",
+          "organizations",
+          "products",
+          "limits"
+        ],
+        "type": "object",
+        "properties": {
+          "usage": {
+            "$ref": "#/components/schemas/StorageUsageResponse"
+          },
+          "fileBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "databaseBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "databaseFileBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "backend": {
+            "enum": [
+              "s3",
+              "disk"
+            ],
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageCategoryResponse"
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageOrganizationResponse"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageProductResponse"
+            }
+          },
+          "limits": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageLimitsResponse"
+              }
+            ]
+          }
+        }
+      },
+      "StoragePreviewRequest": {
+        "required": [
+          "itemIds"
+        ],
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "StoragePreviewResponse": {
+        "required": [
+          "bytesFreed",
+          "items",
+          "consequences",
+          "confirmToken"
+        ],
+        "type": "object",
+        "properties": {
+          "bytesFreed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageItemResponse"
+            }
+          },
+          "consequences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confirmToken": {
+            "type": "string"
+          }
+        }
+      },
+      "StorageProductResponse": {
+        "required": [
+          "id",
+          "name",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StorageUsageResponse": {
+        "required": [
+          "usedBytes",
+          "limitBytes",
+          "percent",
+          "warnPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "usedBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limitBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warnPercent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StorageWarningResponse": {
+        "required": [
+          "organizationId",
+          "organizationName",
+          "usedBytes",
+          "limitBytes",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "organizationName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "usedBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limitBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TaskMentionResponse": {
         "required": [
           "docId",
@@ -10212,6 +11041,18 @@
           }
         }
       },
+      "UpdateOrganizationStorageLimitRequest": {
+        "type": "object",
+        "properties": {
+          "limitBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "UpdateProjectRequest": {
         "type": "object",
         "properties": {
@@ -10250,6 +11091,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "UpdateStorageLimitsRequest": {
+        "type": "object",
+        "properties": {
+          "totalBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "defaultOrgBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "warnPercent": {
+            "type": "integer",
+            "format": "int32",
+            "default": 80
           }
         }
       },
@@ -10317,6 +11182,9 @@
     },
     {
       "name": "Access"
+    },
+    {
+      "name": "Storage"
     },
     {
       "name": "Organizations"

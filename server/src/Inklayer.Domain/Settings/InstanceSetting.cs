@@ -15,6 +15,12 @@ public sealed class InstanceSetting
     /// <summary>Tracker OAuth apps administrators added, as JSON. Client secrets are encrypted. Trackers set up in the configuration aren't in it.</summary>
     public const string TrackerApps = "trackers.oauth";
 
+    /// <summary>Storage caps administrators set, as JSON (<c>{"totalBytes":…,"defaultOrgBytes":…}</c>). Missing: the server's configuration.</summary>
+    public const string StorageLimits = "storage.limits";
+
+    /// <summary>Set once every file already in the media store has a <c>StoredObject</c> row.</summary>
+    public const string StorageBackfilled = "storage.backfilled";
+
     public required string Key { get; init; }
 
     public required string Value { get; set; }

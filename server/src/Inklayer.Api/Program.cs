@@ -17,6 +17,7 @@ using Inklayer.Api.Features.Organizations;
 using Inklayer.Api.Features.Presence;
 using Inklayer.Api.Features.Projects;
 using Inklayer.Api.Features.Sharing;
+using Inklayer.Api.Features.Storage;
 using Inklayer.Api.Hosting;
 using Inklayer.Api.Network;
 using Inklayer.Infrastructure;
@@ -37,6 +38,7 @@ try
     builder.Services.AddInklayerNetworkAccess(builder.Configuration);
     builder.Services.AddInklayerFeatureSwitches(builder.Configuration);
     builder.Services.AddInklayerMedia(builder.Configuration);
+    builder.Services.AddInklayerStorage();
     builder.Services.AddInklayerNetworkLookup(builder.Configuration);
     builder.Services.AddInklayerAuth(builder.Configuration, builder.Environment);
     builder.Services.AddInklayerPresence(builder.Configuration);
@@ -76,6 +78,7 @@ try
     app.MapPublicMediaEndpoints();
     Inklayer.Api.Features.Diagrams.DiagramFiles.Map(app);
     app.MapMediaEndpoints();
+    app.MapStorageEndpoints();
     app.MapNotificationEndpoints();
     app.MapIssueEndpoints();
     app.MapTrackerAccountEndpoints();

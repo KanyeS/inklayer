@@ -93,11 +93,18 @@ internal static class ContextEndpoints
     }
 
     private static async Task<IResult> SetScreenshotAsync(
-        Guid annotationId, HttpRequest request, int? width, int? height, AccessService access, CurrentUser currentUser, InklayerDbContext db, TimeProvider clock, CancellationToken ct)
+        Guid annotationId, HttpRequest request, int? width, int? height, AccessService access, CurrentUser currentUser, InklayerDbContext db,
+        Storage.StorageMeter meter, TimeProvider clock, CancellationToken ct)
     {
         if (await AuthorsCommentAsync(annotationId, access, currentUser, db, ct) is { } denied)
         {
             return denied;
+        }
+
+        var orgId = await db.Annotations.AsNoTracking().Where(a => a.Id == annotationId).Select(a => a.OrganizationId).SingleAsync(ct);
+        if (await meter.RefusalAsync(orgId, request.ContentLength ?? AnnotationScreenshot.MaxBytes, ct) is { } full)
+        {
+            return Storage.StorageEndpoints.Full(full);
         }
 
         var type = request.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? "";

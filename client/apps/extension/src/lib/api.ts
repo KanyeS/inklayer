@@ -1,4 +1,4 @@
-import { ApiError, createApi, retryWhenBusy } from "@inklayer/api";
+import { ApiError, createApi, errorMessage, retryWhenBusy } from "@inklayer/api";
 import { getAccessToken, NotSignedInError } from "./auth";
 import { getSettings } from "./settings";
 
@@ -44,7 +44,11 @@ export async function putBytes(path: string, body: Blob): Promise<void> {
   const response = await busyAwareFetch(
     new Request(new URL(path, PLACEHOLDER), { method: "PUT", headers: { "Content-Type": body.type }, body }),
   );
-  if (!response.ok) throw new ApiError(response.status, `Request failed (${response.status})`, null);
+  if (!response.ok) {
+    // The server's reason, such as "Your organisation has used 9.8 GB of its 10 GB of storage…" when a cap is reached.
+    const problem: unknown = await response.json().catch(() => null);
+    throw new ApiError(response.status, errorMessage(response.status, problem), problem);
+  }
 }
 
 /** Fetches binary content (such as a screenshot). Null if there's none (404). */

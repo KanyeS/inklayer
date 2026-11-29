@@ -4,7 +4,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/co
 import { Input } from "@inklayer/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, KeyRound, Link2, Mail, Network, PlugZap, ToggleRight, Users } from "lucide-react";
+import { Building2, HardDrive, KeyRound, Link2, Mail, Network, PlugZap, ToggleRight, Users } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useMe } from "@/App";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -16,6 +16,7 @@ import { NetworkAccessSection } from "@/components/NetworkAccessSection";
 import { type NavGroup, SectionNav } from "@/components/SectionNav";
 import { AdminSharesSection } from "@/components/Shares";
 import { SignInProvidersSection } from "@/components/SignInProvidersSection";
+import { StorageSection } from "@/components/StorageSection";
 import { TrackerAppsSection } from "@/components/TrackerAppsSection";
 import { type AdminUser, api, type Me } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
@@ -51,6 +52,7 @@ function adminGroups(me: Me): NavGroup[] {
           ? [{ id: "tracker-apps", label: "Tracker apps", icon: PlugZap, render: () => <TrackerAppsSection /> }]
           : []),
         { id: "email", label: "Email", icon: Mail, render: () => <EmailSetupSection /> },
+        { id: "storage", label: "Storage", icon: HardDrive, render: () => <StorageSection scope={{}} /> },
       ],
     },
   ];

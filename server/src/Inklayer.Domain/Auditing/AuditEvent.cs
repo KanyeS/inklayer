@@ -62,4 +62,6 @@ public static class AuditActions
     public const string SignInProviderRemoved = "sign_in_provider.removed";
     public const string TrackerAppSaved = "tracker_app.saved";
     public const string TrackerAppRemoved = "tracker_app.removed";
+    public const string StorageDeleted = "storage.deleted";
+    public const string StorageLimitsChanged = "storage.limits_changed";
 }

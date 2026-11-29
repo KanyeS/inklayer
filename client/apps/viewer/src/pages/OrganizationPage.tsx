@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@inklayer/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { BookText } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useMe } from "@/App";
 import { AccessMapButton } from "@/components/access/AccessMap";
 import { TeamsSection } from "@/components/access/TeamsSection";
@@ -24,6 +24,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { IntegrationsSection } from "@/components/IntegrationsSection";
 import { ErrorText, Loading, Page, PageTitle, SectionTitle } from "@/components/Layout";
 import { LinkCards } from "@/components/LinkCards";
+import { StorageSection } from "@/components/StorageSection";
 import { api, atLeast, type Member, ORG_ROLES, type Organization, type Role } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { personTitle } from "@/lib/people";
@@ -31,8 +32,26 @@ import { queries } from "@/lib/queries";
 import { useAction } from "@/lib/query";
 import { Link, navigate } from "@/lib/router";
 
+/** The tab named in the address (`?tab=storage`), so links such as the storage warning open the right one. */
+const tabInUrl = () => new URLSearchParams(window.location.search).get("tab") ?? "projects";
+
+function useUrlTab() {
+  const [tab, setTab] = useState(tabInUrl);
+  useEffect(() => {
+    const onChange = () => setTab(tabInUrl());
+    window.addEventListener("popstate", onChange);
+    window.addEventListener("inklayer:navigate", onChange);
+    return () => {
+      window.removeEventListener("popstate", onChange);
+      window.removeEventListener("inklayer:navigate", onChange);
+    };
+  }, []);
+  return [tab, setTab] as const;
+}
+
 export function OrganizationPage({ orgId }: { orgId: string }) {
   const { me } = useMe();
+  const [tab, setTab] = useUrlTab();
   const org = useQuery(queries.org(orgId));
   const projects = useQuery(queries.orgProjects(orgId));
 
@@ -74,12 +93,13 @@ export function OrganizationPage({ orgId }: { orgId: string }) {
           </Button>
         )}
       </div>
-      <Tabs defaultValue="projects">
+      <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
         <TabsList variant="line" className="mb-4">
           <TabsTrigger value="projects">Products</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="teams">Teams</TabsTrigger>
           {isAdmin && <TabsTrigger value="integrations">Integrations</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="storage">Storage</TabsTrigger>}
           {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
         </TabsList>
         <TabsContent value="projects" className="space-y-4">
@@ -112,6 +132,11 @@ export function OrganizationPage({ orgId }: { orgId: string }) {
         {isAdmin && (
           <TabsContent value="integrations">
             <IntegrationsSection orgId={orgId} />
+          </TabsContent>
+        )}
+        {isAdmin && (
+          <TabsContent value="storage">
+            <StorageSection scope={{ orgId }} />
           </TabsContent>
         )}
         {isAdmin && (
