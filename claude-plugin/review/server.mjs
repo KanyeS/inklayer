@@ -2,9 +2,9 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { createInterface } from "node:readline";
@@ -442,7 +442,7 @@ var ReviewBrowser = class {
 		this.#recording = null;
 		if (!video) throw new Error("The browser didn't record a video.");
 		this.#finished = {
-			path: await video.path(),
+			path: await compressRecording(await video.path()),
 			seconds,
 			poster: recording.poster,
 			...this.#viewport
@@ -574,6 +574,36 @@ async function deleteRecording(recording) {
 		recursive: true,
 		force: true
 	}).catch(() => void 0);
+}
+/**
+* Playwright writes its video at about 3 Mbps and 25 frames a second, and can't be told otherwise. If ffmpeg is installed
+* (on PATH, or INKLAYER_FFMPEG), the video is re-encoded as the extension records: VP9 at 15 frames a second, at most 1080
+* pixels tall, constant quality. A page that mostly sits still comes out about a tenth of the size, text still sharp. The
+* smaller file is kept; without ffmpeg, or if it fails, the original is. Returns the path of the video to use.
+*/
+async function compressRecording(path, ffmpeg = process.env.INKLAYER_FFMPEG || "ffmpeg") {
+	const out = join(dirname(path), "compressed.webm");
+	const args = [
+		"-v",
+		"error",
+		"-y",
+		"-i",
+		path,
+		"-an",
+		"-r",
+		"15",
+		"-vf",
+		"scale=-2:'min(1080,ih)'"
+	];
+	args.push("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "40", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", out);
+	try {
+		await new Promise((resolve, reject) => execFile(ffmpeg, args, { timeout: 12e4 }, (error) => error ? reject(error) : resolve()));
+		if (await fileSize(out) >= await fileSize(path)) throw new Error("not smaller");
+		await rename(out, path);
+	} catch {
+		await rm(out, { force: true }).catch(() => void 0);
+	}
+	return path;
 }
 async function fileSize(path) {
 	return (await stat(path)).size;

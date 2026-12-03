@@ -27,6 +27,7 @@ import { Improver } from "./improve";
 import { COLORS } from "./labels";
 import { NextFrame } from "./next-frame";
 import { panelHost } from "./page-io";
+import { watchPage } from "./page-watch";
 import { PanelMover } from "./panel-mover";
 import { SettleTimer } from "./settle-timer";
 import { ShareFlow } from "./share";
@@ -312,30 +313,20 @@ export class LiveSession {
     this.#syncOverlay();
     this.#render();
 
-    const { signal } = this.#stopping;
-    // Single-page apps change the URL without reloading; some also replace parts of html.
-    const watch = setInterval(() => this.#followAddress(), WATCH_ADDRESS_MS);
-    const refreshIfIdle = () => {
-      if (document.visibilityState === "visible" && !this.#draft && !this.#editing) void this.#load();
-    };
-    const refresh = setInterval(refreshIfIdle, REFRESH_EVERY_MS);
-    document.addEventListener("visibilitychange", refreshIfIdle, { signal });
-
-    // The page's DOM changes: find the annotated elements again, but not on every mutation.
-    const observer = new MutationObserver(() => this.#reanchor.poke());
-    if (document.body) observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        if (e.key === "Escape" && this.#draft) this.#cancelDraft();
+    watchPage(
+      this.#stopping.signal,
+      {
+        tick: () => this.#followAddress(),
+        refresh: () => {
+          if (document.visibilityState === "visible" && !this.#draft && !this.#editing) void this.#load();
+        },
+        mutated: () => this.#reanchor.poke(), // find the annotated elements again, but not on every mutation
+        escape: () => {
+          if (this.#draft) this.#cancelDraft();
+        },
       },
-      { signal },
+      { tickMs: WATCH_ADDRESS_MS, refreshMs: REFRESH_EVERY_MS },
     );
-    signal.addEventListener("abort", () => {
-      clearInterval(watch);
-      clearInterval(refresh);
-      observer.disconnect();
-    });
   }
 
   /** Inklayer was paused: takes the panel, marks and bubbles off the page, and stops following it. */

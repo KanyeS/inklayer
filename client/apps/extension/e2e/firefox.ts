@@ -73,7 +73,11 @@ function startFirefox(profile: string): Promise<{ process: ChildProcess; url: st
     "about:blank",
   ];
   if (process.env.E2E_HEADED !== "1") args.unshift("--headless");
-  const firefox = spawn(process.env.FIREFOX_BIN ?? "firefox", args, { stdio: ["ignore", "pipe", "pipe"] });
+  // Some Firefox versions take the environment variable rather than the flag: give both.
+  const firefox = spawn(process.env.FIREFOX_BIN ?? "firefox", args, {
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
+  });
   return new Promise((resolve, reject) => {
     let output = "";
     const timer = setTimeout(() => reject(new Error(`Firefox didn't start BiDi:\n${output}`)), 30_000);
