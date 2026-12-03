@@ -77,7 +77,6 @@ try
     app.MapAnnotationEndpoints();
     app.MapContextEndpoints();
     app.MapPublicMediaEndpoints();
-    Inklayer.Api.Features.Diagrams.DiagramFiles.Map(app);
     app.MapMediaEndpoints();
     app.MapStorageEndpoints();
     app.MapNotificationEndpoints();

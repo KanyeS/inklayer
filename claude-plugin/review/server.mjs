@@ -920,6 +920,14 @@ function reviewTools(api, browser) {
 		quality: 70,
 		fullPage
 	}));
+	const elementShot = async (target) => {
+		const element = browser.page().locator(target).first();
+		await element.scrollIntoViewIfNeeded({ timeout: 1e4 });
+		return image(await element.screenshot({
+			type: "png",
+			timeout: 1e4
+		}), "image/png");
+	};
 	const where = () => text(`Now on ${browser.page().url()}${browser.recording ? " (recording)" : ""}`);
 	return [
 		{
@@ -977,13 +985,16 @@ function reviewTools(api, browser) {
 		},
 		{
 			name: "screenshot",
-			description: "A screenshot of the open page: the window, or the whole page.",
+			description: "A screenshot of the open page: the window, the whole page, or one element (selector), such as a diagram in an Inklayer doc ([data-diagram=\"2\"]).",
 			inputSchema: {
 				type: "object",
-				properties: { full_page: { type: "boolean" } }
+				properties: {
+					full_page: { type: "boolean" },
+					selector
+				}
 			},
 			readOnly: true,
-			run: async (a) => [where(), await shot(a.full_page === true)]
+			run: async (a) => a.selector ? [where(), await elementShot(String(a.selector))] : [where(), await shot(a.full_page === true)]
 		},
 		{
 			name: "click",

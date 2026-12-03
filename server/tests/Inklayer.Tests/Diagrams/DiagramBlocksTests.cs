@@ -29,53 +29,113 @@ public sealed class DiagramBlocksTests
     }
 }
 
-/// <summary>The server's side of the diagrams service's API, against answers shaped like the real service's.</summary>
-public sealed class DiagramServiceTests
+/// <summary>The diagram check's engine (V8), with small scripts standing in for mermaid's parser.</summary>
+public sealed class DiagramServiceTests : IDisposable
 {
-    private static (Inklayer.Api.Features.Diagrams.DiagramService Service, Infrastructure.FakeOutboundHandler Http) Create(string token = "")
+    // Like the real script: a JSON list of diagrams in, a promise of a JSON list of problems out. LOOP never finishes,
+    // GREEDY fills the heap, and a diagram saying BROKEN can't be drawn on line 2.
+    private const string Script = """
+        globalThis.inklayerCheckDiagrams = async (json) => JSON.stringify(JSON.parse(json).map((s) => {
+          if (s === "LOOP") for (;;) {}
+          if (s === "GREEDY") { const keep = []; for (;;) keep.push(new Array(100000).fill(keep.length)); }
+          return s.includes("BROKEN") ? { line: 2, message: "didn't expect \"BROKEN\" here", detail: "Parse error" } : null;
+        }));
+        """;
+
+    private readonly string dir = Directory.CreateTempSubdirectory("inklayer-diagrams-").FullName;
+
+    private Inklayer.Api.Features.Diagrams.DiagramService Create(string? script = Script, int idleSeconds = 180)
     {
-        var http = new Infrastructure.FakeOutboundHandler();
-        var services = new ServiceCollection();
-        services.AddHttpClient(Inklayer.Api.Features.Diagrams.DiagramService.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => http);
-        var clients = services.BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
-        var options = Microsoft.Extensions.Options.Options.Create(new DiagramOptions { RendererUrl = "http://diagrams:3000", Token = token });
-        return (new Inklayer.Api.Features.Diagrams.DiagramService(clients, options), http);
+        var path = Path.Combine(dir, "diagram-check.js");
+        if (script is not null)
+        {
+            File.WriteAllText(path, script);
+        }
+
+        var options = Microsoft.Extensions.Options.Options.Create(new DiagramOptions
+        {
+            ScriptPath = path, MaxHeapMegabytes = 32, TimeoutSeconds = 2, IdleSeconds = idleSeconds,
+        });
+        return new Inklayer.Api.Features.Diagrams.DiagramService(options, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Inklayer.Api.Features.Diagrams.DiagramService>.Instance);
     }
+
+    public void Dispose() => Directory.Delete(dir, recursive: true);
 
     [Fact]
     public async Task Checks_diagrams_and_reads_problems()
     {
-        var (service, http) = Create("secret");
-        http.Responders["http://diagrams:3000/check"] = (_, _) => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-        {
-            Content = new StringContent("""{"results":[null,{"line":3,"message":"couldn't read this line","detail":"Parse error on line 4"}]}""", System.Text.Encoding.UTF8, "application/json"),
-        };
-        var results = await service.CheckAsync(["graph TD\n A-->B", "flowchart LR\n A --> B{x\n B --> C"], CancellationToken.None);
+        using var service = Create();
+        Assert.True(service.IsAvailable);
+        var results = await service.CheckAsync(["graph TD\n A-->B", "flowchart LR\n BROKEN"], CancellationToken.None);
         Assert.Null(results[0]);
-        Assert.Equal(new DiagramProblem(3, "couldn't read this line", "Parse error on line 4"), results[1]);
-        var (request, body) = Assert.Single(http.Requests);
-        Assert.Equal("Bearer secret", request.Headers.Authorization?.ToString());
-        Assert.Contains("\"theme\":\"light\"", body, StringComparison.Ordinal);
+        Assert.Equal(new DiagramProblem(2, "didn't expect \"BROKEN\" here", "Parse error"), results[1]);
+        Assert.Empty(await service.CheckAsync([], CancellationToken.None));
     }
 
     [Fact]
-    public async Task Draws_pictures_and_says_why_one_cannot_be_drawn()
+    public async Task Gives_up_on_a_check_that_never_ends_or_fills_the_heap_then_starts_afresh()
     {
-        var (service, http) = Create();
-        http.Responders["http://diagrams:3000/render"] = (_, body) => body.Contains("BROKEN", StringComparison.Ordinal)
-            ? new HttpResponseMessage(System.Net.HttpStatusCode.UnprocessableEntity)
-            {
-                Content = new StringContent("""{"line":null,"message":"this diagram has nothing to play","detail":""}""", System.Text.Encoding.UTF8, "application/json"),
-            }
-            : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent([0x47, 0x49, 0x46]) { Headers = { ContentType = new("image/gif") } } };
+        using var service = Create();
+        var stuck = await Assert.ThrowsAsync<DiagramCheckUnavailableException>(() => service.CheckAsync(["LOOP"], CancellationToken.None));
+        Assert.Contains("longer than 2 seconds", stuck.Message, StringComparison.Ordinal);
+        Assert.False(service.IsLoaded);
+        Assert.Null(Assert.Single(await service.CheckAsync(["graph TD"], CancellationToken.None)));
 
-        var picture = await service.RenderAsync("flowchart LR\n A --> B", "gif", "dark", CancellationToken.None);
-        Assert.Equal("image/gif", picture.ContentType);
-        Assert.Equal([0x47, 0x49, 0x46], picture.Bytes);
-        var problem = await Assert.ThrowsAsync<DiagramProblemException>(() => service.RenderAsync("BROKEN", "gif", "light", CancellationToken.None));
-        Assert.Null(problem.Problem.Line);
+        await Assert.ThrowsAsync<DiagramCheckUnavailableException>(() => service.CheckAsync(["GREEDY"], CancellationToken.None));
+        Assert.False(service.IsLoaded);
+        Assert.NotNull(Assert.Single(await service.CheckAsync(["BROKEN"], CancellationToken.None)));
+    }
 
-        http.Responders["http://diagrams:3000/render"] = (_, _) => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable);
-        await Assert.ThrowsAsync<DiagramServiceUnavailableException>(() => service.RenderAsync("graph TD", "png", "light", CancellationToken.None));
+    [Fact]
+    public async Task Is_unavailable_without_its_script_or_with_a_broken_one()
+    {
+        using (var missing = Create(script: null))
+        {
+            Assert.False(missing.IsAvailable);
+            await Assert.ThrowsAsync<DiagramCheckUnavailableException>(() => missing.CheckAsync(["graph TD"], CancellationToken.None));
+        }
+
+        using var broken = Create("this isn't JavaScript (");
+        await Assert.ThrowsAsync<DiagramCheckUnavailableException>(() => broken.CheckAsync(["graph TD"], CancellationToken.None));
+        using var wrong = Create("globalThis.inklayerCheckDiagrams = async () => '[]';");
+        await Assert.ThrowsAsync<DiagramCheckUnavailableException>(() => wrong.CheckAsync(["graph TD"], CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Closes_the_engine_when_idle()
+    {
+        using var service = Create(idleSeconds: 1);
+        await service.CheckAsync(["graph TD"], CancellationToken.None);
+        Assert.True(service.IsLoaded);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (service.IsLoaded && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100);
+        }
+
+        Assert.False(service.IsLoaded);
+        Assert.Null(Assert.Single(await service.CheckAsync(["graph TD"], CancellationToken.None)));
+    }
+
+    /// <summary>The real parser, when it's been built (client/apps/diagrams); CI tests the server before building it.</summary>
+    [Fact]
+    public async Task Mermaids_parser_finds_real_mistakes()
+    {
+        var script = Path.Combine(AppContext.BaseDirectory, "DiagramCheck", "diagram-check.js");
+        if (!File.Exists(script))
+        {
+            return;
+        }
+
+        var options = Microsoft.Extensions.Options.Options.Create(new DiagramOptions { ScriptPath = script });
+        using var service = new Inklayer.Api.Features.Diagrams.DiagramService(options, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Inklayer.Api.Features.Diagrams.DiagramService>.Instance);
+        var results = await service.CheckAsync(
+            ["flowchart LR\n  A --> B", "flowchart LR\n  A[Start --> B", "pie title Pets\n  \"Dogs\": 3", "sequenceDiagram\n  Alice->>: hi", "nonsense"],
+            CancellationToken.None);
+        Assert.Null(results[0]);
+        Assert.Equal(2, results[1]?.Line);
+        Assert.Null(results[2]);
+        Assert.Equal(2, results[3]?.Line);
+        Assert.Equal(1, results[4]?.Line);
     }
 }

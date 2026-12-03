@@ -45,6 +45,8 @@ Thumbs.db
 
 # Built web viewer and overlay (produced by client/ builds)
 server/src/Inklayer.Api/wwwroot/
+# Mermaid's parser for the server's diagram check (client/apps/diagrams)
+server/src/Inklayer.Api/DiagramCheck/
 
 # Load test output
 loadtest/results/

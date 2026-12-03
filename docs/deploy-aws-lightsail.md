@@ -80,7 +80,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The **Release image** workflow pushes `ghcr.io/<owner>/inklayer-server:0.1.0` and `:latest`, for both amd64 and arm64, and the optional diagrams service as `ghcr.io/<owner>/inklayer-diagrams` with the same tags (see [Diagrams](#diagrams-optional)).
+The **Release image** workflow pushes `ghcr.io/<owner>/inklayer-server:0.1.0` and `:latest`, for both amd64 and arm64.
 
 > GitHub creates new container packages as **private**. Either make the package public (GitHub → your profile → Packages → inklayer-server → Package settings → Change visibility), or run `docker login ghcr.io` on the instance with a token that has the `read:packages` scope.
 
@@ -135,33 +135,22 @@ On first start, the services run in this order:
 3. The server creates a new database.
 4. Litestream starts streaming it to S3, and `keys-backup` uploads the new keys to the keys bucket.
 
-## Diagrams (optional)
+## Diagrams
 
-The diagrams service lets AI assistants connected over MCP find out which of a doc's mermaid diagrams can't be drawn
-(`create_doc`, `edit_doc` and `read_doc` say so, with the doc line), and draw diagrams as PNG, animated GIF or SVG
-(`render_diagram`). It runs the viewer's own drawing code in headless Chromium. Without it, everything else works the
-same and `render_diagram` isn't offered.
+AI assistants connected over MCP find out which of a doc's mermaid diagrams can't be drawn: `create_doc`, `edit_doc`
+and `read_doc` say so, with the doc line. The server checks them itself, with mermaid's own parser in an embedded
+JavaScript engine (V8, through ClearScript), so there's nothing extra to run. It reads diagrams without drawing them,
+so it can miss the rare mistake that only drawing would show.
 
-**Memory.** About 80 MB idle and about 250 MB while in use; the browser closes after two quiet minutes
-(`INKLAYER_DIAGRAMS_IDLE_SECONDS`). The 1 GB plan has only about 330 MB to spare with everything else running, which
-leaves the OS very little while it's in use; the 2 GB plan has room. It's capped at 320 MB and
-restarts if it goes over, and the server carries on without diagram checks meanwhile.
+**Memory.** The engine is loaded on the first check and closed after three quiet minutes: about 115 MB while it's
+loaded, nothing otherwise. Its JavaScript heap is capped, and a check that runs too long or uses too much is
+stopped, so the server carries on without diagram checks for that call. To turn it off, add
+`INKLAYER_DIAGRAMS_CHECK=false` to `.env`.
 
-To turn it on, add to `.env` and start it:
-
-```bash
-COMPOSE_PROFILES=diagrams
-INKLAYER_DIAGRAMS_URL=http://diagrams:3000
-INKLAYER_DIAGRAMS_TOKEN=<a long random string>
-INKLAYER_DIAGRAMS_IMAGE=ghcr.io/<owner>/inklayer-diagrams@sha256:<digest>
-```
-
-```bash
-docker compose pull diagrams && docker compose up -d
-```
-
-The image is about 245 MB to download (Playwright's headless Chromium and fonts). Make the `inklayer-diagrams` package public or log in to
-ghcr.io as for the server image.
+**Seeing diagrams.** The server doesn't draw diagrams. `read_doc` and `create_doc` give the doc's address, and
+`?diagram=2` opens it at its second diagram; an assistant with a browser it can take screenshots in, such as the
+Inklayer review plugin's, can look at it there. People download diagrams as PNG, animated GIF or SVG with the buttons
+on each one.
 
 ## Keyless backups (optional)
 

@@ -1,24 +1,20 @@
 import { defineConfig } from "vite";
 
-// Two builds into dist/ (deploy/diagrams.Dockerfile copies it):
-//  - page: the page headless Chromium opens (dist/page/), which draws diagrams with the docs package's own code, in the
-//    app's theme and font, so what the service says matches what people see.
-//  - default: the HTTP service itself (dist/server.mjs), for Node. Playwright stays an ordinary dependency.
-export default defineConfig(({ mode }) =>
-  mode === "page"
-    ? {
-        root: "src/page",
-        base: "/page/",
-        build: { outDir: "../../dist/page", emptyOutDir: true, target: "chrome120" },
-      }
-    : {
-        build: {
-          outDir: "dist",
-          emptyOutDir: false,
-          target: "node22",
-          ssr: "src/main.ts",
-          rollupOptions: { output: { entryFileNames: "server.mjs" } },
-        },
-        ssr: { external: ["playwright-core"] },
-      },
-);
+// One self-contained script (no imports, no modules) for the server's embedded V8 engine, written next to the server's
+// code like the viewer's wwwroot (git-ignored; deploy/Dockerfile builds it). It defines
+// globalThis.inklayerCheckDiagrams: see src/check.ts and server/.../Features/Diagrams/DiagramService.cs.
+export default defineConfig({
+  define: { "process.env.NODE_ENV": JSON.stringify("production") },
+  build: {
+    outDir: "../../../server/src/Inklayer.Api/DiagramCheck",
+    emptyOutDir: true,
+    target: "es2022",
+    minify: true,
+    lib: {
+      entry: "src/check.ts",
+      formats: ["iife"],
+      name: "inklayerDiagramCheck",
+      fileName: () => "diagram-check.js",
+    },
+  },
+});

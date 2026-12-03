@@ -19,10 +19,17 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="MaxMind.Db" />
+    <PackageReference Include="Microsoft.ClearScript.V8" />
+    <PackageReference Include="Microsoft.ClearScript.V8.Native.linux-x64" />
+    <PackageReference Include="Microsoft.ClearScript.V8.Native.linux-arm64" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Mermaid's parser for the diagram check (client/apps/diagrams builds it here; git-ignored). Without it, diagrams aren't checked. -->
+    <None Include="DiagramCheck\diagram-check.js" Condition="Exists('DiagramCheck\diagram-check.js')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Inklayer.Tests" />

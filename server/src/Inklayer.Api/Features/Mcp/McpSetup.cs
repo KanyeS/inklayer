@@ -30,9 +30,7 @@ internal static class McpSetup
                 {
                     var result = await next(context, ct);
                     var off = await OffToolsAsync(context.Services!, ct);
-                    // Drawing diagrams needs the diagrams service.
-                    var drawing = context.Services!.GetRequiredService<Features.Diagrams.IDiagramService>().IsConfigured;
-                    result.Tools = [.. result.Tools.Where(t => !off.ContainsKey(t.Name) && (drawing || t.Name != "render_diagram"))];
+                    result.Tools = [.. result.Tools.Where(t => !off.ContainsKey(t.Name))];
                     return result;
                 });
                 filters.AddCallToolFilter(next => async (context, ct) =>

@@ -1,13 +1,15 @@
 # syntax=docker/dockerfile:1
 # Build context: repository root.  docker build -f deploy/Dockerfile -t inklayer-server .
 
-# Web viewer: static files that end up in the server's wwwroot.
+# Web viewer: static files that end up in the server's wwwroot. Also mermaid's parser as one script
+# (DiagramCheck/diagram-check.js), which the server runs in its embedded V8 engine to check docs' diagrams.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS client
 WORKDIR /src/client
 COPY client/ ./
 RUN npm install -g --no-audit --no-fund "pnpm@$(node -p 'require("./package.json").engines.pnpm')" \
  && pnpm install --frozen-lockfile \
- && pnpm --filter @inklayer/viewer build
+ && pnpm --filter @inklayer/viewer build \
+ && pnpm --filter @inklayer/diagrams build
 
 # The SDK stage runs on the build machine's own architecture and cross-compiles for the
 # target (amd64/arm64). Multi-arch images build fast, with no QEMU emulation.
@@ -27,6 +29,7 @@ RUN dotnet restore server/src/Inklayer.Api/Inklayer.Api.csproj -a $TARGETARCH
 COPY .editorconfig ./
 COPY server/src/ server/src/
 COPY --from=client /src/server/src/Inklayer.Api/wwwroot server/src/Inklayer.Api/wwwroot
+COPY --from=client /src/server/src/Inklayer.Api/DiagramCheck server/src/Inklayer.Api/DiagramCheck
 RUN dotnet publish server/src/Inklayer.Api/Inklayer.Api.csproj \
       -c Release --no-restore -a $TARGETARCH --no-self-contained -o /app \
       -p:Version=${VERSION} -p:InformationalVersion=${VERSION}

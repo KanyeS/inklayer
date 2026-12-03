@@ -70,9 +70,8 @@ services:
       Inklayer__Features__Boards: ${INKLAYER_FEATURE_BOARDS:-true}
       Inklayer__Features__Sites: ${INKLAYER_FEATURE_SITES:-true}
       Inklayer__Sites__WebRiskApiKey: ${INKLAYER_SITES_WEB_RISK_API_KEY:-}
-      # The diagrams service (profile "diagrams", below): http://diagrams:3000 when it runs; empty leaves it off.
-      Inklayer__Diagrams__RendererUrl: ${INKLAYER_DIAGRAMS_URL:-}
-      Inklayer__Diagrams__Token: ${INKLAYER_DIAGRAMS_TOKEN:-}
+      # Checks docs' mermaid diagrams for AI assistants, in the server (about 115 MB for a few minutes after it's used).
+      Inklayer__Diagrams__Enabled: ${INKLAYER_DIAGRAMS_CHECK:-true}
       # Links in emails and Slack posts from background work (requests use their own address).
       Inklayer__PublicUrl: ${INKLAYER_PUBLIC_URL:-}
       # Notification emails (optional; e.g. Amazon SES's SMTP interface).
@@ -89,24 +88,6 @@ services:
       - inklayer-data:/data
       # Certificates the server signs in with (AZURE_DEVOPS_CERTIFICATE_PATH=/certs/...). Readable by uid 1654.
       - ./certs:/certs:ro
-
-  # Optional: checks and draws docs' mermaid diagrams for AI assistants (MCP: diagram problems on doc tools, and
-  # render_diagram), in headless Chromium. Turn it on with COMPOSE_PROFILES=diagrams and INKLAYER_DIAGRAMS_URL=http://diagrams:3000.
-  # About 80 MB idle and 250 MB while in use (the browser closes after a couple of quiet minutes). Not published: only
-  # the server talks to it.
-  diagrams:
-    image: ${INKLAYER_DIAGRAMS_IMAGE:-inklayer-diagrams:local}
-    build:
-      context: ..
-      dockerfile: deploy/diagrams.Dockerfile
-    profiles: ["diagrams"]
-    restart: unless-stopped
-    environment:
-      DIAGRAMS_TOKEN: ${INKLAYER_DIAGRAMS_TOKEN:-}
-      DIAGRAMS_IDLE_SECONDS: ${INKLAYER_DIAGRAMS_IDLE_SECONDS:-120}
-    expose:
-      - "3000"
-    mem_limit: 320m
 
 volumes:
   inklayer-data:

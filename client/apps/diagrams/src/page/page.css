@@ -1,7 +1,0 @@
-/* As in the viewer: the diagrams' font is the page's. */
-body {
-  margin: 0;
-  font-family: "Outfit Variable", system-ui, sans-serif;
-  background: var(--background);
-  color: var(--foreground);
-}

@@ -37,19 +37,16 @@ importers:
 
   apps/diagrams:
     dependencies:
-      playwright-core:
-        specifier: 1.65.1
-        version: 1.65.1
+      dompurify:
+        specifier: 3.4.18
+        version: 3.4.18
+      mermaid:
+        specifier: 12.3.0
+        version: 12.3.0
     devDependencies:
-      '@fontsource-variable/outfit':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@inklayer/docs':
         specifier: workspace:*
         version: link:../../packages/docs
-      '@inklayer/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
 
   apps/extension:
     dependencies:

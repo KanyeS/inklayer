@@ -300,17 +300,18 @@ public sealed partial class McpTests(InklayerApiFactory factory)
     }
 
     [Fact]
-    public async Task Doc_tools_say_which_diagrams_cannot_be_drawn_and_render_diagram_draws_them()
+    public async Task Doc_tools_say_which_diagrams_cannot_be_drawn_and_where_to_see_them()
     {
         var (admin, orgId, commenter) = await MemberAsync("Commenter");
         await using var mcp = await ConnectAsync((await SignInAppAsync(commenter)).AccessToken);
-        Assert.Contains((await mcp.ListToolsAsync()), t => t.Name == "render_diagram");
 
         // Line 6 of the doc is line 2 of its second diagram.
         const string Markdown = "# Flow\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n```mermaid\nflowchart LR\n  BROKEN\n```\n";
         using var created = JsonDocument.Parse(Text(await mcp.CallToolAsync("create_doc",
             new Dictionary<string, object?> { ["orgId"] = orgId, ["title"] = "Flow", ["content"] = Markdown })));
         var docId = created.RootElement.GetProperty("id").GetGuid();
+        // The doc's page, where people (and a browser the assistant drives) see the diagrams drawn.
+        Assert.Equal($"http://localhost/orgs/{orgId}/docs/{docId}", created.RootElement.GetProperty("url").GetString());
         var problem = Assert.Single(created.RootElement.GetProperty("diagramProblems").EnumerateArray());
         Assert.Equal(2, problem.GetProperty("diagram").GetInt32());
         Assert.Equal(10, problem.GetProperty("line").GetInt32());
@@ -318,6 +319,7 @@ public sealed partial class McpTests(InklayerApiFactory factory)
         using (var read = JsonDocument.Parse(Text(await mcp.CallToolAsync("read_doc", new Dictionary<string, object?> { ["docId"] = docId }))))
         {
             Assert.Equal(10, Assert.Single(read.RootElement.GetProperty("diagramProblems").EnumerateArray()).GetProperty("line").GetInt32());
+            Assert.Equal($"http://localhost/orgs/{orgId}/docs/{docId}", read.RootElement.GetProperty("url").GetString());
         }
 
         var fixedIt = Text(await mcp.CallToolAsync("edit_doc", new Dictionary<string, object?> { ["docId"] = docId, ["mode"] = "replace_text", ["find"] = "BROKEN", ["text"] = "C --> D" }));
@@ -329,34 +331,6 @@ public sealed partial class McpTests(InklayerApiFactory factory)
             Assert.Single(clean.RootElement.GetProperty("diagramProblems").EnumerateArray());
         }
 
-        // A doc's diagram, as a GIF in the dark theme: the picture, and an address to download it from.
-        var drawn = await mcp.CallToolAsync("render_diagram", new Dictionary<string, object?> { ["docId"] = docId, ["diagram"] = 2, ["format"] = "gif", ["theme"] = "dark" });
-        Assert.NotEqual(true, drawn.IsError);
-        Assert.Equal("image/gif", Assert.Single(drawn.Content.OfType<ImageContentBlock>()).MimeType);
-        var address = Regex.Match(Text(drawn), @"http://localhost(/diagram-files/[\w-]+\.gif)").Groups[1].Value;
-        using (var anonymous = factory.CreateClient())
-        {
-            using var file = await anonymous.GetAsync(new Uri(address, UriKind.Relative));
-            Assert.Equal(HttpStatusCode.OK, file.StatusCode);
-            Assert.Equal("gif:dark:flowchart LR\n  C --> D\n", await file.Content.ReadAsStringAsync());
-            Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(new Uri("/diagram-files/nope.gif", UriKind.Relative))).StatusCode);
-        }
-
-        // Diagrams that can't be drawn, unclear requests, and other people's docs are refused.
-        var failed = await mcp.CallToolAsync("render_diagram", new Dictionary<string, object?> { ["source"] = "flowchart LR\nBROKEN" });
-        Assert.True(failed.IsError);
-        Assert.Contains("line 2 of the diagram", Text(failed), StringComparison.Ordinal);
-        Assert.True((await mcp.CallToolAsync("render_diagram", new Dictionary<string, object?> { ["docId"] = docId })).IsError);
-        Assert.True((await mcp.CallToolAsync("render_diagram", new Dictionary<string, object?> { ["source"] = "graph TD", ["format"] = "bmp" })).IsError);
-        // Someone in another organisation (the server admin from MemberAsync could see it).
-        var (otherAdmin, _, otherMember) = await MemberAsync("Commenter");
-        await using (var outsider = await ConnectAsync((await SignInAppAsync(otherMember)).AccessToken))
-        {
-            Assert.True((await outsider.CallToolAsync("render_diagram", new Dictionary<string, object?> { ["docId"] = docId, ["diagram"] = 1 })).IsError);
-        }
-
-        otherAdmin.Dispose();
-        otherMember.Dispose();
         admin.Dispose();
         commenter.Dispose();
     }

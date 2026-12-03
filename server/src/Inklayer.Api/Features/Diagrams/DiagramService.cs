@@ -1,30 +1,39 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Serialization;
+using System.Text.Json;
+using Microsoft.ClearScript;
+using Microsoft.ClearScript.JavaScript;
+using Microsoft.ClearScript.V8;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace Inklayer.Api.Features.Diagrams;
 
 /// <summary>
-/// <c>Inklayer:Diagrams</c>: the diagrams service (client/apps/diagrams, the <c>diagrams</c> service in docker-compose),
-/// which checks and draws mermaid diagrams in headless Chromium with the viewer's own code. Optional: without it, docs'
-/// diagrams aren't checked for AI assistants and render_diagram is unavailable.
+/// <c>Inklayer:Diagrams</c>: the diagram check, which tells AI assistants which of a doc's mermaid diagrams can't be
+/// drawn. It runs mermaid's own parser (client/apps/diagrams, built to <c>DiagramCheck/diagram-check.js</c>) in an
+/// embedded V8 engine (ClearScript), started on the first check and closed again when idle.
 /// </summary>
 public sealed class DiagramOptions
 {
     public const string SectionName = "Inklayer:Diagrams";
 
-    /// <summary>The service's address, e.g. <c>http://diagrams:3000</c>. Empty: off.</summary>
-    public string RendererUrl { get; set; } = "";
+    /// <summary>False turns the check off (it needs about 115 MB while it's in use).</summary>
+    public bool Enabled { get; set; } = true;
 
-    /// <summary>Sent as a bearer token, if the service wants one (its DIAGRAMS_TOKEN).</summary>
-    public string Token { get; set; } = "";
+    /// <summary>The parser script. Empty: <c>DiagramCheck/diagram-check.js</c> next to the server.</summary>
+    public string ScriptPath { get; set; } = "";
 
-    public bool IsConfigured => Uri.TryCreate(RendererUrl, UriKind.Absolute, out _);
+    /// <summary>The engine's JavaScript heap, in MB; past it, the check fails and the engine starts afresh next time.</summary>
+    public int MaxHeapMegabytes { get; set; } = 128;
+
+    /// <summary>How long one check may take, in seconds.</summary>
+    public int TimeoutSeconds { get; set; } = 10;
+
+    /// <summary>How long the engine stays loaded after the last check, in seconds.</summary>
+    public int IdleSeconds { get; set; } = 180;
+
+    public string Script => ScriptPath.Length > 0 ? ScriptPath : Path.Combine(AppContext.BaseDirectory, "DiagramCheck", "diagram-check.js");
 }
 
 /// <summary>Why a diagram can't be drawn.</summary>
@@ -34,117 +43,203 @@ public sealed record DiagramProblem(int? Line, string Message, string Detail);
 /// <summary>A diagram in a doc that can't be drawn: which one, the doc line that's wrong, and what's wrong.</summary>
 public sealed record DocDiagramProblem(int Diagram, int Line, string Message);
 
-/// <summary>What checking a doc's diagrams found. <see cref="Checked"/> is false when the service couldn't be asked.</summary>
+/// <summary>What checking a doc's diagrams found. <see cref="Checked"/> is false when they couldn't be checked.</summary>
 public sealed record DiagramReport(bool Checked, IReadOnlyList<DocDiagramProblem> Problems)
 {
     public static readonly DiagramReport NotChecked = new(false, []);
 }
 
-/// <summary>A drawn diagram.</summary>
-public sealed record DiagramPicture(byte[] Bytes, string ContentType);
+/// <summary>The diagram check is off, missing, or failed.</summary>
+public sealed class DiagramCheckUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>The diagram can't be drawn (or, for a GIF, has nothing to animate).</summary>
-public sealed class DiagramProblemException(DiagramProblem problem) : Exception(problem.Message)
-{
-    public DiagramProblem Problem { get; } = problem;
-}
-
-/// <summary>The diagrams service isn't set up, or didn't answer.</summary>
-public sealed class DiagramServiceUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
-
-/// <summary>Checks and draws diagrams with the diagrams service. Replaced in tests.</summary>
+/// <summary>Checks diagrams with mermaid's parser. Replaced in tests.</summary>
 public interface IDiagramService
 {
-    bool IsConfigured { get; }
+    bool IsAvailable { get; }
 
-    /// <summary>Each diagram's problem, or null if it draws. Throws <see cref="DiagramServiceUnavailableException"/>.</summary>
+    /// <summary>Each diagram's problem, or null if it can be drawn. Throws <see cref="DiagramCheckUnavailableException"/>.</summary>
     Task<IReadOnlyList<DiagramProblem?>> CheckAsync(IReadOnlyList<string> sources, CancellationToken ct);
-
-    /// <summary>The picture (png, gif or svg, light or dark). Throws <see cref="DiagramProblemException"/> or <see cref="DiagramServiceUnavailableException"/>.</summary>
-    Task<DiagramPicture> RenderAsync(string source, string format, string theme, CancellationToken ct);
 }
 
-internal sealed class DiagramService(IHttpClientFactory clients, IOptions<DiagramOptions> options) : IDiagramService
+/// <summary>
+/// Mermaid's parser in V8, one check at a time. The script defines <c>inklayerCheckDiagrams(json)</c>: a JSON list of
+/// diagrams' text in, a promise of a JSON list of problems (or nulls) out. The engine has no host objects, a capped
+/// heap and a time limit; after an error it's thrown away and started afresh on the next check.
+/// </summary>
+internal sealed partial class DiagramService(IOptions<DiagramOptions> options, TimeProvider clock, ILogger<DiagramService> logger)
+    : IDiagramService, IDisposable
 {
-    public const string HttpClientName = "diagrams";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public bool IsConfigured => options.Value.IsConfigured;
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private V8ScriptEngine? engine;
+    private ITimer? idle;
+    private long checks;
+    private bool disposed;
+
+    public bool IsAvailable => options.Value.Enabled && File.Exists(options.Value.Script);
+
+    /// <summary>Whether the engine is loaded right now (for tests).</summary>
+    internal bool IsLoaded => engine is not null;
 
     public static void Configure(IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<DiagramOptions>(configuration.GetSection(DiagramOptions.SectionName));
-        // GIFs of long diagrams take a few seconds; the first request after a quiet spell starts the browser.
-        services.AddHttpClient(HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
         services.AddSingleton<IDiagramService, DiagramService>();
         services.AddSingleton<DiagramChecker>();
-        services.AddSingleton<DiagramFiles>();
     }
 
     public async Task<IReadOnlyList<DiagramProblem?>> CheckAsync(IReadOnlyList<string> sources, CancellationToken ct)
     {
-        using var response = await SendAsync("check", new { diagrams = sources, theme = "light" }, ct);
-        if (!response.IsSuccessStatusCode)
+        if (!IsAvailable)
         {
-            throw new DiagramServiceUnavailableException($"the diagram service answered {(int)response.StatusCode}");
+            throw new DiagramCheckUnavailableException("the diagram check isn't set up on this server");
         }
 
-        var body = await response.Content.ReadFromJsonAsync<CheckResponse>(ct);
-        return body?.Results is { } results && results.Count == sources.Count
-            ? results
-            : throw new DiagramServiceUnavailableException("the diagram service gave an answer it shouldn't");
-    }
-
-    public async Task<DiagramPicture> RenderAsync(string source, string format, string theme, CancellationToken ct)
-    {
-        using var response = await SendAsync("render", new { source, format, theme }, ct);
-        if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
+        if (sources.Count == 0)
         {
-            var problem = await response.Content.ReadFromJsonAsync<DiagramProblem>(ct);
-            throw new DiagramProblemException(problem ?? new DiagramProblem(null, "This diagram can't be drawn.", ""));
+            return [];
         }
 
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new DiagramServiceUnavailableException($"the diagram service answered {(int)response.StatusCode}");
-        }
-
-        var bytes = await response.Content.ReadAsByteArrayAsync(ct);
-        return new DiagramPicture(bytes, response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
-    }
-
-    private async Task<HttpResponseMessage> SendAsync(string path, object body, CancellationToken ct)
-    {
-        var settings = options.Value;
-        if (!settings.IsConfigured)
-        {
-            throw new DiagramServiceUnavailableException("diagrams aren't set up on this server (Inklayer:Diagrams:RendererUrl)");
-        }
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(settings.RendererUrl.TrimEnd('/') + "/"), path))
-        {
-            Content = JsonContent.Create(body),
-        };
-        if (settings.Token.Length > 0)
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.Token);
-        }
-
+        await gate.WaitAsync(ct);
         try
         {
-            return await clients.CreateClient(HttpClientName).SendAsync(request, ct);
+            ObjectDisposedException.ThrowIf(disposed, this);
+            idle?.Dispose();
+            idle = null;
+            var settings = options.Value;
+            var v8 = engine ??= Start(settings);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
+            // Stops script that's running (a parser stuck in a loop); WaitAsync below gives up on a promise that never settles.
+            using var interrupt = timeout.Token.Register(v8.Interrupt);
+            try
+            {
+                var promise = v8.Invoke("inklayerCheckDiagrams", JsonSerializer.Serialize(sources, Json));
+                var answer = await promise.ToTask().WaitAsync(timeout.Token);
+                var results = answer is string json ? JsonSerializer.Deserialize<List<DiagramProblem?>>(json, Json) : null;
+                return results is not null && results.Count == sources.Count
+                    ? results
+                    : throw new DiagramCheckUnavailableException("the diagram check gave an answer it shouldn't");
+            }
+            catch (Exception e) when (e is ScriptEngineException or ScriptInterruptedException or OperationCanceledException or JsonException)
+            {
+                Stop();
+                if (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+
+                throw new DiagramCheckUnavailableException(
+                    e is OperationCanceledException or ScriptInterruptedException ? $"checking took longer than {settings.TimeoutSeconds} seconds" : "the diagram check failed",
+                    e);
+            }
+            catch (DiagramCheckUnavailableException)
+            {
+                Stop();
+                throw;
+            }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        finally
         {
-            throw new DiagramServiceUnavailableException("the diagram service didn't answer", e);
+            if (engine is not null && !disposed)
+            {
+                var check = ++checks;
+                idle = clock.CreateTimer(_ => _ = CloseWhenIdleAsync(check), null, TimeSpan.FromSeconds(options.Value.IdleSeconds), Timeout.InfiniteTimeSpan);
+            }
+
+            gate.Release();
         }
     }
 
-    private sealed record CheckResponse([property: JsonPropertyName("results")] List<DiagramProblem?> Results);
+    private V8ScriptEngine Start(DiagramOptions settings)
+    {
+        string script;
+        try
+        {
+            script = File.ReadAllText(settings.Script);
+        }
+        catch (IOException e)
+        {
+            throw new DiagramCheckUnavailableException("the diagram check's script couldn't be read", e);
+        }
+
+        var heap = (ulong)Math.Max(16, settings.MaxHeapMegabytes) * 1024 * 1024;
+        // Ours is checked every 50 ms, and going over it fails the check (ScriptEngineException). V8's own limit, which
+        // would stop the whole server, is far enough above it that a fast-growing heap can't reach it between samples.
+        var constraints = new V8RuntimeConstraints { MaxOldSpaceSize = (int)(heap * 2 / (1024 * 1024)) + 256 };
+        var created = new V8ScriptEngine("diagrams", constraints, V8ScriptEngineFlags.None)
+        {
+            MaxRuntimeHeapSize = checked((UIntPtr)heap),
+            RuntimeHeapSizeSampleInterval = TimeSpan.FromMilliseconds(50),
+        };
+        try
+        {
+            var started = clock.GetTimestamp();
+            created.Execute("diagram-check.js", script);
+            var milliseconds = (long)clock.GetElapsedTime(started).TotalMilliseconds;
+            LogStarted(logger, milliseconds);
+            return created;
+        }
+        catch (Exception e) when (e is ScriptEngineException or ScriptInterruptedException)
+        {
+            created.Dispose();
+            throw new DiagramCheckUnavailableException("the diagram check's script didn't load", e);
+        }
+    }
+
+    private void Stop()
+    {
+        engine?.Dispose();
+        engine = null;
+    }
+
+    /// <summary>Closes the engine if no check has come since <paramref name="check"/>.</summary>
+    private async Task CloseWhenIdleAsync(long check)
+    {
+        await gate.WaitAsync();
+        try
+        {
+            if (check == checks && engine is not null && !disposed)
+            {
+                idle?.Dispose();
+                idle = null;
+                Stop();
+                LogStopped(logger);
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public void Dispose()
+    {
+        gate.Wait();
+        try
+        {
+            disposed = true;
+            idle?.Dispose();
+            idle = null;
+            Stop();
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Diagram check: loaded mermaid's parser in {Milliseconds} ms")]
+    private static partial void LogStarted(ILogger logger, long milliseconds);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Diagram check: closed after being idle")]
+    private static partial void LogStopped(ILogger logger);
 }
 
 /// <summary>
 /// Checks a doc's diagrams, for AI assistants' doc tools: problems with the doc lines they're on. Answers are kept a while
-/// by each diagram's text, so reading or editing a doc again doesn't redraw diagrams that haven't changed.
+/// by each diagram's text, so reading or editing a doc again doesn't check diagrams that haven't changed again.
 /// </summary>
 internal sealed partial class DiagramChecker(IDiagramService diagrams, IMemoryCache cache, ILogger<DiagramChecker> logger)
 {
@@ -158,7 +253,7 @@ internal sealed partial class DiagramChecker(IDiagramService diagrams, IMemoryCa
             return new DiagramReport(true, []);
         }
 
-        if (!diagrams.IsConfigured)
+        if (!diagrams.IsAvailable)
         {
             return DiagramReport.NotChecked;
         }
@@ -181,7 +276,7 @@ internal sealed partial class DiagramChecker(IDiagramService diagrams, IMemoryCa
         {
             try
             {
-                // The service takes a limited number at once.
+                // A limited number at a time, so one call never holds the engine long.
                 foreach (var batch in unknown.Chunk(40))
                 {
                     var results = await diagrams.CheckAsync([.. batch.Select(i => blocks[i].Source)], ct);
@@ -192,7 +287,7 @@ internal sealed partial class DiagramChecker(IDiagramService diagrams, IMemoryCa
                     }
                 }
             }
-            catch (DiagramServiceUnavailableException e)
+            catch (DiagramCheckUnavailableException e)
             {
                 LogUnavailable(logger, e, e.Message);
                 return DiagramReport.NotChecked;

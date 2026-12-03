@@ -105,9 +105,8 @@ services:
       Inklayer__Features__Boards: ${INKLAYER_FEATURE_BOARDS:-true}
       Inklayer__Features__Sites: ${INKLAYER_FEATURE_SITES:-true}
       Inklayer__Sites__WebRiskApiKey: ${INKLAYER_SITES_WEB_RISK_API_KEY:-}
-      # The diagrams service (profile "diagrams", below): http://diagrams:3000 when it runs; empty leaves it off.
-      Inklayer__Diagrams__RendererUrl: ${INKLAYER_DIAGRAMS_URL:-}
-      Inklayer__Diagrams__Token: ${INKLAYER_DIAGRAMS_TOKEN:-}
+      # Checks docs' mermaid diagrams for AI assistants, in the server (about 115 MB for a few minutes after it's used).
+      Inklayer__Diagrams__Enabled: ${INKLAYER_DIAGRAMS_CHECK:-true}
       # Links in emails and Slack posts from background work (requests use their own address).
       Inklayer__PublicUrl: https://${INKLAYER_DOMAIN}
       # Notification emails (optional; e.g. Amazon SES's SMTP interface).
@@ -181,24 +180,6 @@ services:
     depends_on:
       volume-init:
         condition: service_completed_successfully
-
-  # Optional: checks and draws docs' mermaid diagrams for AI assistants (MCP: diagram problems on doc tools, and
-  # render_diagram), in headless Chromium. Off unless COMPOSE_PROFILES=diagrams, with INKLAYER_DIAGRAMS_URL=http://diagrams:3000.
-  # Memory: about 80 MB idle, about 250 MB for the few minutes after someone uses it (the browser closes when idle).
-  # The 1 GB plan has about 330 MB to spare, which leaves the OS little: prefer the 2 GB plan; see docs/deploy-aws-lightsail.md.
-  diagrams:
-    image: ${INKLAYER_DIAGRAMS_IMAGE:-ghcr.io/kanyes/inklayer-diagrams:latest}
-    profiles: ["diagrams"]
-    restart: unless-stopped
-    environment:
-      DIAGRAMS_TOKEN: ${INKLAYER_DIAGRAMS_TOKEN:-}
-      DIAGRAMS_IDLE_SECONDS: ${INKLAYER_DIAGRAMS_IDLE_SECONDS:-120}
-    expose:
-      - "3000"
-    mem_limit: 320m
-    # Past its limit it's killed and restarts (the server carries on without diagram checks meanwhile).
-    memswap_limit: 320m
-    logging: *logging
 
   caddy:
     image: caddy:2-alpine
