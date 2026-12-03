@@ -25,15 +25,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # build-mode none: analysed from source, no build needed.
-        language: [csharp, javascript-typescript, actions]
+        # C# is built for real: without a build, source-generated code (minimal-API
+        # request delegates, JSON and regex generators) is missing and CodeQL resolves
+        # too few calls and types. The others are analysed from source.
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
     steps:
       - uses: actions/checkout@v7
+      - if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: server/global.json
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
+          build-mode: ${{ matrix.build-mode }}
           queries: security-extended
+      - if: matrix.language == 'csharp'
+        name: Build server
+        run: dotnet build server/Inklayer.slnx -c Release
       - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
