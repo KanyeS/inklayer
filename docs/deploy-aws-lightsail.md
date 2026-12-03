@@ -247,7 +247,7 @@ Without a keys bucket, you can copy `/data/keys` somewhere safe yourself instead
 free -m
 docker stats --no-stream
 ```
-The server is capped at a 256 MB heap and a 448 MB container limit, which leaves the 1 GB plan about 200 MB for everything else. The server isn't allowed to swap (`memswap_limit`): under extreme load it's killed and restarts in about 10 seconds, rather than stalling for minutes while it swaps. If `docker compose ps` shows the server restarting with exit code 137 (killed for running out of memory), or swap use stays high, move to a larger plan: stop the stack (`docker compose stop`), take an instance snapshot, create a new instance from it on the larger plan, and move the static IP over.
+The server is capped at a 256 MB heap and a 576 MB container limit (the 128 MB above the heap is for the diagram check's engine), which leaves the 1 GB plan about 70 MB for everything else when the server is at its cap; it normally runs far below it. The server isn't allowed to swap (`memswap_limit`): under extreme load it's killed and restarts in about 10 seconds, rather than stalling for minutes while it swaps. If `docker compose ps` shows the server restarting with exit code 137 (killed for running out of memory), or swap use stays high, move to a larger plan: stop the stack (`docker compose stop`), take an instance snapshot, create a new instance from it on the larger plan, and move the static IP over.
 
 ### Disk
 Inklayer stores only its database, which stays small. Check with `df -h /`; Docker images are the main use of disk, and `docker image prune` clears old ones.

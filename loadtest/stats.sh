@@ -7,7 +7,7 @@ container="${1:?container name}"
 interval="${2:-3}"
 
 while docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null | grep -q true; do
-  # e.g. "12.34%,180.5MiB / 448MiB"
+  # e.g. "12.34%,180.5MiB / 576MiB"
   line="$(docker stats --no-stream --format '{{.CPUPerc}},{{.MemUsage}}' "$container" 2>/dev/null || true)"
   if [[ -n "$line" ]]; then
     cpu="${line%%\%*}"

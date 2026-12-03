@@ -12,6 +12,10 @@
 //            visit, then the page and all its files at once; on repeat visits content-named files come from the browser's
 //            cache and the rest are revalidated), and people uploading new versions as large zips (unpacked, checked and
 //            stored by the server). SITES=off leaves it out.
+//   diagrams - an AI assistant editing docs with mermaid diagrams over MCP (edit_doc): the server checks every new
+//            diagram with mermaid's parser in its embedded V8 engine (about 110 MB while loaded). Each diagram is new
+//            text, so its cache never answers; some are broken (the answer must name exactly those) and some are large.
+//            DIAGRAMS=off leaves it out.
 //
 // PROFILE picks the shape (see docs/load-testing.md):
 //   ci       - fixed, modest load for ~2 minutes with pass/fail thresholds. Catches regressions on every push.
@@ -21,7 +25,7 @@ import http from 'k6/http';
 import { check, fail, sleep } from 'k6';
 import { WebSocket } from 'k6/websockets';
 import { Counter, Trend } from 'k6/metrics';
-import { randomBytes } from 'k6/crypto';
+import { randomBytes, sha256 } from 'k6/crypto';
 import encoding from 'k6/encoding';
 
 const BASE_URL = (__ENV.BASE_URL || 'https://inklayer.internal').replace(/\/$/, '');
@@ -51,6 +55,13 @@ const SITES = (__ENV.SITES || 'on') !== 'off';
 const SITE_UPLOAD_BYTES = int('SITE_UPLOAD_MB', 40) * MB;
 // Of site visits, this share are repeat visits (warning accepted, files cached).
 const SITE_REPEAT_SHARE = parseFloat(__ENV.SITE_REPEAT_SHARE || '0.7');
+const DIAGRAMS = (__ENV.DIAGRAMS || 'on') !== 'off';
+// Each edit replaces a doc's text with this many diagrams, of which these shares are broken and large.
+const DIAGRAMS_PER_EDIT = int('DIAGRAMS_PER_EDIT', 3);
+const BROKEN_DIAGRAM_SHARE = parseFloat(__ENV.BROKEN_DIAGRAM_SHARE || '0.2');
+const BIG_DIAGRAM_SHARE = parseFloat(__ENV.BIG_DIAGRAM_SHARE || '0.1');
+const BIG_DIAGRAM_NODES = int('BIG_DIAGRAM_NODES', 300);
+const DIAGRAM_DOCS = 5;
 
 const liveErrors = new Counter('live_errors');
 const liveMessages = new Counter('live_messages');
@@ -58,6 +69,9 @@ const liveMessages = new Counter('live_messages');
 const docSave = new Trend('doc_save_duration', true);
 const docSnapshot = new Trend('doc_snapshot_duration', true);
 const docErrors = new Counter('doc_errors');
+// Edits whose answer named the wrong diagrams as broken: a broken one missed (the check failed or was skipped) or a
+// good one reported.
+const diagramMisses = new Counter('diagram_misses');
 
 function int(name, fallback) {
   const v = parseInt(__ENV[name] || '', 10);
@@ -84,7 +98,13 @@ function ciScenarios() {
       views: { executor: 'constant-arrival-rate', rate: int('SITE_VIEWS_PER_SEC', 5), timeUnit: '1s', duration, preAllocatedVUs: 10, maxVUs: 100 },
       uploads: { executor: 'constant-arrival-rate', rate: int('SITE_UPLOADS_PER_MIN', 2), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
     }),
+    ...diagramScenarios({ executor: 'constant-arrival-rate', rate: int('DIAGRAM_EDITS_PER_MIN', 30), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 20 }),
   };
+}
+
+// The diagram scenario, unless DIAGRAMS=off. Rates are edits per minute; each edit checks DIAGRAMS_PER_EDIT diagrams.
+function diagramScenarios(shape) {
+  return DIAGRAMS ? { diagrams: { exec: 'diagramEdit', ...shape } } : {};
 }
 
 // The hosted-site scenarios, unless SITES=off. A view is a page and its files (about a dozen requests on a first visit).
@@ -119,6 +139,7 @@ function capacityScenarios() {
   const maxIssues = int('MAX_ISSUES_PER_MIN', 30);
   const maxSiteViews = int('MAX_SITE_VIEWS_PER_SEC', 50);
   const maxSiteUploads = int('MAX_SITE_UPLOADS_PER_MIN', 10);
+  const maxDiagramEdits = int('MAX_DIAGRAM_EDITS_PER_MIN', 300);
   const stages = (max) => {
     const out = [];
     for (let i = 1; i <= steps; i++) {
@@ -141,6 +162,7 @@ function capacityScenarios() {
       views: { executor: 'ramping-arrival-rate', startRate: 1, timeUnit: '1s', preAllocatedVUs: 20, maxVUs: 1000, stages: stages(maxSiteViews) },
       uploads: { executor: 'ramping-arrival-rate', startRate: 1, timeUnit: '1m', preAllocatedVUs: 2, maxVUs: 40, stages: stages(maxSiteUploads) },
     }),
+    ...diagramScenarios({ executor: 'ramping-arrival-rate', startRate: 1, timeUnit: '1m', preAllocatedVUs: 2, maxVUs: 100, stages: stages(maxDiagramEdits) }),
   };
 }
 
@@ -160,6 +182,7 @@ function soakScenarios() {
       views: { executor: 'constant-arrival-rate', rate: int('SITE_VIEWS_PER_SEC', 3), timeUnit: '1s', duration, preAllocatedVUs: 10, maxVUs: 100 },
       uploads: { executor: 'constant-arrival-rate', rate: int('SITE_UPLOADS_PER_MIN', 1), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
     }),
+    ...diagramScenarios({ executor: 'constant-arrival-rate', rate: int('DIAGRAM_EDITS_PER_MIN', 10), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 20 }),
   };
 }
 
@@ -190,6 +213,12 @@ const ciThresholds = {
     // Tens of megabytes unpacked, scanned and stored: generous, it's failures (running out of memory) that matter.
     'http_req_duration{kind:site_upload}': [`p(95)<${int('SITE_UPLOAD_P95_MS', 60000)}`],
   } : {}),
+  ...(DIAGRAMS ? {
+    'http_req_failed{kind:diagram}': ['rate<0.01'],
+    // Saving the doc and checking its diagrams (the first check also loads mermaid into the engine).
+    'http_req_duration{kind:diagram}': [`p(95)<${int('DIAGRAM_P95_MS', 1500)}`],
+    diagram_misses: ['count<1'],
+  } : {}),
 };
 
 export const options = {
@@ -200,6 +229,7 @@ export const options = {
     doc_save_duration: ['p(95)<100000'],
     ...(MEDIA ? { 'http_req_duration{kind:media}': ['p(95)<1000000'] } : {}),
     ...(SITES ? { 'http_req_duration{kind:site}': ['p(95)<100000'], 'http_req_duration{kind:site_upload}': ['p(95)<1000000'] } : {}),
+    ...(DIAGRAMS ? { 'http_req_duration{kind:diagram}': ['p(95)<100000'] } : {}),
   },
   setupTimeout: '5m',
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
@@ -330,7 +360,20 @@ export function setup() {
     sites = { viewedId: viewed.id, url: described.json().url, uploadId: uploaded.id };
   }
 
-  return { cookie, orgId: org.id, projectId: project.id, commentIds, docIds, media, sites };
+  let diagrams = null;
+  if (DIAGRAMS) {
+    // An AI assistant connected the way Claude connects: its own OAuth sign-in, then MCP with the token it gets.
+    const token = mcpSignIn(cookie);
+    const docIds = [];
+    for (let i = 0; i < DIAGRAM_DOCS; i++) {
+      const { result } = mcp(token, 'create_doc', { orgId: org.id, folder: 'Architecture', title: `Diagrams ${i}` }, 'setup', 'create_doc');
+      if (!result || result.isError) fail(`create_doc over MCP failed: ${JSON.stringify(result)}`);
+      docIds.push(JSON.parse(result.content[0].text).id);
+    }
+    diagrams = { token, docIds };
+  }
+
+  return { cookie, orgId: org.id, projectId: project.id, commentIds, docIds, media, sites, diagrams };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -855,4 +898,112 @@ export function siteView(data) {
     check(res, { 'site file: 200 or 304': (r) => r.status === 200 || r.status === 304 });
     if (res.status === 200 && res.headers.Etag) siteTags[wanted[i].path] = res.headers.Etag;
   });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Diagrams: an AI assistant editing docs over MCP
+// ---------------------------------------------------------------------------------------------------------------
+
+const MCP_REDIRECT = 'http://127.0.0.1:33418/callback';
+
+// The OAuth sign-in an MCP client does: register itself, send the person (with their session) to the consent page,
+// allow it, and trade the code for a token (PKCE, no client secret). The redirect is never followed: the code is read
+// from it.
+function mcpSignIn(cookie) {
+  const tags = { kind: 'setup' };
+  const registered = http.post(`${BASE_URL}/connect/register`, JSON.stringify({
+    client_name: 'Load test assistant', redirect_uris: [MCP_REDIRECT], token_endpoint_auth_method: 'none',
+  }), { headers: { 'Content-Type': 'application/json' }, tags });
+  if (registered.status !== 201) fail(`Registering the MCP client answered ${registered.status}: ${registered.body}`);
+  const clientId = registered.json().client_id;
+
+  const verifier = encoding.b64encode(randomBytes(32), 'rawurl');
+  const query = [
+    ['client_id', clientId], ['redirect_uri', MCP_REDIRECT], ['response_type', 'code'], ['scope', 'mcp offline_access'],
+    ['code_challenge', sha256(verifier, 'base64rawurl')], ['code_challenge_method', 'S256'], ['state', 'load'],
+    ['resource', `${BASE_URL}/api/mcp`],
+  ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  let answer = http.get(`${BASE_URL}/connect/authorize?${query}`, { headers: { Cookie: cookie }, redirects: 0, tags });
+  if (answer.status === 200) {
+    // The consent page: its hidden fields, and Allow.
+    const form = { consent: 'allow' };
+    for (const m of answer.body.matchAll(/<input type="hidden" name="([^"]*)" value="([^"]*)">/g)) form[unescapeHtml(m[1])] = unescapeHtml(m[2]);
+    answer = http.post(`${BASE_URL}/connect/authorize`, form, { headers: { Cookie: cookie }, redirects: 0, tags });
+  }
+  const code = /[?&]code=([^&]+)/.exec(answer.headers.Location || '');
+  if (!code) fail(`Allowing the MCP client answered ${answer.status} (${answer.headers.Location || 'no redirect'}): ${answer.body}`);
+
+  const token = http.post(`${BASE_URL}/connect/token`, {
+    grant_type: 'authorization_code', code: decodeURIComponent(code[1]), redirect_uri: MCP_REDIRECT, client_id: clientId, code_verifier: verifier,
+  }, { tags });
+  if (token.status !== 200) fail(`The MCP token request answered ${token.status}: ${token.body}`);
+  return token.json().access_token;
+}
+
+function unescapeHtml(text) {
+  return text.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#43;/g, '+').replace(/&amp;/g, '&');
+}
+
+let rpcId = 0;
+
+// One MCP tool call (streamable HTTP, stateless). The answer comes as JSON or as an event stream with one message.
+function mcp(token, tool, args, kind, name) {
+  const res = http.post(`${BASE_URL}/api/mcp`, JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name: tool, arguments: args } }), {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+    tags: { kind, name },
+  });
+  let message = null;
+  if (res.status === 200 && res.body) {
+    const data = res.body.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim());
+    try {
+      message = JSON.parse(data.length ? data[data.length - 1] : res.body);
+    } catch (_) {
+      message = null;
+    }
+  }
+  return { res, result: message && message.result };
+}
+
+// A diagram nobody has written before (its ids are new), so the server's cache can't answer for it.
+function diagram(broken, big) {
+  const id = `${__VU}x${__ITER}x${Math.floor(Math.random() * 1e9)}`;
+  if (big) {
+    const lines = ['flowchart LR'];
+    for (let i = 0; i < BIG_DIAGRAM_NODES; i++) lines.push(`  n${id}_${i}[Step ${i}] -->|then| n${id}_${i + 1}{Check ${i}}`);
+    if (broken) lines.push(`  n${id}_end[Not closed --> n${id}_0`);
+    return lines.join('\n');
+  }
+  switch (Math.floor(Math.random() * 3)) {
+    case 0:
+      return broken
+        ? `sequenceDiagram\n  Client${id}->>: request\n  Server-->>Client${id}: response`
+        : `sequenceDiagram\n  Client${id}->>Server: request\n  Server-->>Client${id}: response`;
+    case 1:
+      return broken
+        ? `erDiagram\n  ORDER${id} ||--o{ LINE : contains\n  LINE {\n    string sku\n`
+        : `erDiagram\n  ORDER${id} ||--o{ LINE : contains\n  LINE {\n    string sku\n  }`;
+    default:
+      return broken
+        ? `flowchart TD\n  A${id}[Cart] --> B${id}{Paid?\n  B${id} -->|yes| C${id}[Ship]`
+        : `flowchart TD\n  A${id}[Cart] --> B${id}{Paid?}\n  B${id} -->|yes| C${id}[Ship]`;
+  }
+}
+
+// Replaces a doc with new diagrams and checks the answer names exactly the broken ones.
+export function diagramEdit(data) {
+  const broken = new Set();
+  const parts = ['# Checkout architecture', ''];
+  for (let i = 1; i <= DIAGRAMS_PER_EDIT; i++) {
+    const isBroken = Math.random() < BROKEN_DIAGRAM_SHARE;
+    if (isBroken) broken.add(i);
+    parts.push(`Step ${i}:`, '', '```mermaid', diagram(isBroken, Math.random() < BIG_DIAGRAM_SHARE), '```', '');
+  }
+  const { res, result } = mcp(data.diagrams.token, 'edit_doc', { docId: pick(data.diagrams.docIds), mode: 'replace_all', text: parts.join('\n') }, 'diagram', 'edit_doc');
+  const ok = check(res, { 'edit_doc: saved': () => res.status === 200 && result && !result.isError });
+  if (!ok) return;
+  const answer = result.content.map((c) => c.text || '').join('');
+  const reported = new Set([...answer.matchAll(/^- Diagram (\d+), doc line/gm)].map((m) => Number(m[1])));
+  const right = reported.size === broken.size && [...broken].every((n) => reported.has(n));
+  if (!right) diagramMisses.add(1);
+  check(right, { 'edit_doc: names exactly the broken diagrams': (r) => r });
 }

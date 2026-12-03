@@ -5,7 +5,7 @@ There are two load tests. Both use the same [k6](https://k6.io) script, [`loadte
 | | **Load test** (every push to main) | **Load test (Lightsail)** (on demand) |
 |---|---|---|
 | Question | Did this change make the server slower or less stable? | How much can the production box really take? |
-| Where | On the GitHub runner, with the box's limits: 2 CPUs, 448 MB, a 256 MB heap | Two throwaway Lightsail instances: the server on the production plan, k6 on another |
+| Where | On the GitHub runner, with the box's limits: 2 CPUs, 576 MB, a 256 MB heap | Two throwaway Lightsail instances: the server on the production plan, k6 on another |
 | Load | Fixed and modest for 2 minutes: 40 reads/s, 5 comment writes/s, 40 live connections, 5 people typing in docs, 4 people playing recordings, 6 recorded comments and 4 issues with attachments a minute, 5 hosted-site visits/s and 2 site uploads of 40 MB a minute | Steps up until it breaks (`capacity`), or holds one rate for an hour or more (`soak`) |
 | Result | Pass/fail on response times and errors, with a table in the run summary | A table per step and the capacity figure, CPU credits, server CPU and memory |
 | Cost | Free, about 6 minutes | A few cents, about 20–30 minutes (longer for soak) |
@@ -14,7 +14,7 @@ Neither touches production: each run gets a fresh, empty database, no Litestream
 
 ## What the test does
 
-Six kinds of traffic run side by side, so the summary shows each one's limits separately:
+Seven kinds of traffic run side by side, so the summary shows each one's limits separately:
 
 - **Reads:** what opening pages and docs costs. Comment lists for a page (most of the traffic), single comments, `/api/me`, the doc tree, a doc and doc search. A tenth of the reads load one busy page covered in 60 freehand drawings of 20 KB each. Its comment list carries every drawing's points (about 1.2 MB), so it's the heaviest read: before drawings were passed through as stored, 15 people loading a page with 100 drawings at once ran the server out of memory.
 - **Writes:** posting comments and replies. SQLite allows one writer at a time, so this is where queueing and `SQLITE_BUSY` errors appear first.
@@ -22,8 +22,9 @@ Six kinds of traffic run side by side, so the summary shows each one's limits se
 - **Doc editing:** people typing in docs through the docs hub, as the viewer's editor does. While typing, an edit is saved every 250 ms (its own database transaction) and carets are relayed about every 120 ms. After each pause (8 s typing, 6 s pause) the tab saves a snapshot: the merged state plus the markdown, which the server indexes for search and adds to history. Editors share 5 docs, so several people are in each one, their edits are relayed to each other and their snapshots race. The server never reads the edit bytes, so the test sends random bytes of a realistic size through the same storage path. In real use this is usually the heaviest writer: one person typing makes about 4 writes a second.
 - **Media:** the large files. People make comments with a screenshot, a full-page screenshot, a recording (20 MB by default, `VIDEO_MB`) and its still. Others play the recordings the way a video player does: `Range: bytes=0-` (the whole file), sometimes followed by a seek. Others make issues from those comments, which sends all the files to a tracker. The tracker is a fake GitLab in the stack ([`loadtest/fake-gitlab.py`](../loadtest/fake-gitlab.py)) behind its own Caddy at `https://gitlab.internal`. It reads every upload to the end and throws it away. The server trusts only that Caddy's certificate authority, so it can't reach anything else. Memory runs out here first: before the fix in this change, two people playing one 40 MB recording made the server run out of memory, and the `ci` profile's media load got it killed in under 30 seconds. `MEDIA=off` leaves this traffic out.
 - **Hosted sites:** prototype sites uploaded to Inklayer. Visitors open one the way a browser does. A first visit (a new browser, 30% of visits by default, `SITE_REPEAT_SHARE`) gets the warning page, accepts it, then loads the page and its 11 files at once (a typical 2 MB Vite build). A repeat visit loads the page, skips the content-named files under `assets/` (a browser keeps those for a year) and revalidates the rest, which the server answers with 304 without reading the store. Uploaders send new versions to a second site as zips of 40 MB (`SITE_UPLOAD_MB`): the same build with a bigger bundle and large video files, which the server unpacks, checks and stores. k6 can't make zips, so the script writes them itself, uncompressed. The stack can't reach GitHub, so the server skips its check for vulnerable libraries; real uploads also spend that CPU. `SITES=off` leaves this traffic out.
+- **Diagrams:** an AI assistant editing docs over MCP. Each `edit_doc` replaces a doc with 3 mermaid diagrams (`DIAGRAMS_PER_EDIT`), which the server checks with mermaid's parser in its embedded V8 engine. Every diagram is new text, so the server's cache never answers. A fifth are broken (`BROKEN_DIAGRAM_SHARE`) and a tenth are large flowcharts of 300 steps (`BIG_DIAGRAM_SHARE`, `BIG_DIAGRAM_NODES`). Each answer must name exactly the broken ones: `diagram_misses` counts those that don't, which is how a check that failed or was skipped shows up. The engine holds about 110 MB while it's loaded, outside the .NET heap: before the container limit was raised from 448 to 576 MB, the `ci` profile with this traffic peaked at 441 MiB, against 326 MiB without it. `DIAGRAMS=off` leaves this traffic out.
 
-Before the test starts, k6 signs in, creates an organisation, a project, comments across 25 pages and 40 docs, and two hosted sites (one uploaded and described, for visitors).
+Before the test starts, k6 signs in, creates an organisation, a project, comments across 25 pages and 40 docs, and two hosted sites (one uploaded and described, for visitors). For the diagram traffic it also connects as an AI assistant would: it registers an MCP client, allows it on the consent page with its session, trades the code for a token (PKCE), and creates 5 docs over MCP.
 
 **Signing in:** the stack includes a stand-in OpenID Connect provider ([mock-oauth2-server](https://github.com/navikt/mock-oauth2-server)) that signs in one load-test user without a login form. k6 goes through the server's normal OIDC sign-in, so the server has no test-only way in. Caddy runs in front with production's own [`Caddyfile`](../deploy/lightsail/Caddyfile), as on the real box. The sign-in cookies are HTTPS-only, so this is needed as well as realistic.
 
@@ -72,7 +73,7 @@ An example (made-up numbers):
 
 - A step holds (✅) while read p95 ≤ 500 ms, write p95 ≤ 1 s, doc save p95 ≤ 1 s, media p95 ≤ 20 s, hosted-site p95 ≤ 500 ms, site upload p95 ≤ 60 s, errors ≤ 1% and no live or docs connection failed. `Media/min` counts media requests: uploads, plays, seeks and issues. `Site requests/s` counts every request a visit makes (the warning, the page and its files; a first visit is about 14, a repeat visit 4). The **capacity** is the busiest step that held, with every step before it holding too.
 - **Server CPU** is out of 200% (2 vCPUs). At 200%, the CPU is the limit.
-- **Server memory** near 448 MiB means the container is at its cap: expect slow garbage collection and then an out-of-memory restart (the summary's last line says whether it was restarted).
+- **Server memory** near 576 MiB means the container is at its cap: expect slow garbage collection and then an out-of-memory restart (the summary's last line says whether it was restarted).
 - **CPU credits** (`BurstCapacityPercentage`): at 100% the box hasn't touched its reserve. Near 0% it's down to its baseline speed, and results from then on are what it can sustain. A `capacity` run is usually too short to drain them: that's what `soak` is for.
 - To turn the numbers into people (estimates from the client's timers): an active person makes about 5–12 reads a minute (page loads, the extension's 60 s refresh, the viewer's 15–30 s refreshes on docs), a comment or reply every few minutes, and about 4 doc saves a second while typing. So 15 active people are about 1.5–3 reads/s with bursts of 10–20, under 0.1 comment writes/s, and 4 doc saves/s per person typing at that moment. Leave plenty of headroom; real traffic comes in bursts.
 
@@ -139,3 +140,8 @@ Pass these to k6 with `-e NAME=value`, or put them in `loadtest/k6.env`.
 | `MAX_SITE_VIEWS_PER_SEC`, `MAX_SITE_UPLOADS_PER_MIN` | capacity | 50, 10 |
 | `SITE_UPLOAD_MB`, `SITE_REPEAT_SHARE` | all | 40 (at most 100), 0.7 (the share of visits that are repeat visits) |
 | `SITE_P95_MS`, `SITE_UPLOAD_P95_MS` | ci | 500, 60000 |
+| `DIAGRAMS` | all | `on` (`off` leaves out the AI assistant's doc edits with diagrams) |
+| `DIAGRAM_EDITS_PER_MIN` | ci, soak | ci 30, soak 10 |
+| `MAX_DIAGRAM_EDITS_PER_MIN` | capacity | 300 |
+| `DIAGRAMS_PER_EDIT`, `BROKEN_DIAGRAM_SHARE`, `BIG_DIAGRAM_SHARE`, `BIG_DIAGRAM_NODES` | all | 3, 0.2, 0.1, 300 |
+| `DIAGRAM_P95_MS` | ci | 1500 |
