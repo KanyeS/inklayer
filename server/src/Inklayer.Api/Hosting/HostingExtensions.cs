@@ -41,6 +41,7 @@ internal static partial class HostingExtensions
         app.UseForwardedHeaders();
         app.UseUntrustedProxyWarning();
         app.UseInklayerNetworkAccess();
+        Features.Sites.SiteIsolation.UseSiteIsolation(app);
         app.UseInklayerFeatureSwitches();
         app.UseInklayerShareHeaders();
         app.UseExceptionHandler();

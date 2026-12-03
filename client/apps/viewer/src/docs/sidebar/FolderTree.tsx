@@ -7,6 +7,7 @@ import {
   FilePlus2,
   Folder,
   FolderPlus,
+  Globe,
   LayoutDashboard,
   Pencil,
   SquareKanban,
@@ -97,7 +98,7 @@ function FolderRow({
   onImport,
 }: FolderTreeProps & { folder: FolderNode; isOpen: boolean }) {
   const { me } = useMe();
-  const createHere = (kind: "doc" | "board" | "kanban" | "folder") => {
+  const createHere = (kind: "doc" | "board" | "kanban" | "site" | "folder") => {
     setDraft({ kind, parent: folder.path });
     if (!isOpen) toggle(folder.path);
   };
@@ -136,6 +137,11 @@ function FolderRow({
           {me.features.kanban && (
             <IconButton small title="New kanban here" onClick={() => createHere("kanban")}>
               <SquareKanban />
+            </IconButton>
+          )}
+          {me.features.sites && (
+            <IconButton small title="New hosted site here" onClick={() => createHere("site")}>
+              <Globe />
             </IconButton>
           )}
           <IconButton small title="New folder here" onClick={() => createHere("folder")}>
@@ -208,7 +214,7 @@ export function DraftInput({
   onSubmit,
   onCancel,
 }: {
-  kind: "doc" | "board" | "kanban" | "folder";
+  kind: "doc" | "board" | "kanban" | "site" | "folder";
   depth: number;
   initial?: string;
   onSubmit: (value: string) => void;
@@ -243,10 +249,11 @@ export function DraftInput({
   );
 }
 
-const DRAFT_LABELS: Record<"doc" | "board" | "kanban" | "folder", { placeholder: string; label: string }> = {
+const DRAFT_LABELS: Record<"doc" | "board" | "kanban" | "site" | "folder", { placeholder: string; label: string }> = {
   doc: { placeholder: "Doc title", label: "New doc title" },
   board: { placeholder: "Board title", label: "New board title" },
   kanban: { placeholder: "Kanban title", label: "New kanban title" },
+  site: { placeholder: "Site title", label: "New hosted site title" },
   folder: { placeholder: "Folder name", label: "Folder name" },
 };
 

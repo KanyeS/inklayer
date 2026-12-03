@@ -155,6 +155,11 @@ internal sealed partial class DocsHub(
             throw new HubException("Kanban boards are turned off on this server.");
         }
 
+        if (DocKinds.HasNoText(kind))
+        {
+            throw new HubException("A hosted site has nothing to edit here: upload a new version instead.");
+        }
+
         // Join first, so no update made while this one loads is missed; seeing one twice does no harm.
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(docId));
         var canEdit = access.Role.Grants(Permission.Comment);

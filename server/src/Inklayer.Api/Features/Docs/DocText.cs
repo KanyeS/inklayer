@@ -31,7 +31,7 @@ internal sealed class DocText(
             return null;
         }
 
-        if (DocKinds.HasCards(doc.Kind))
+        if (DocKinds.HasCards(doc.Kind) || DocKinds.HasNoText(doc.Kind))
         {
             return doc.Content;
         }
@@ -110,6 +110,11 @@ internal sealed class DocText(
             if (stored is null)
             {
                 return null;
+            }
+
+            if (stored.Kind != kind && DocKinds.HasNoText(stored.Kind))
+            {
+                throw new InvalidOperationException("That's a hosted site: it has no text to edit. Upload a new version instead.");
             }
 
             if (stored.Kind != kind)

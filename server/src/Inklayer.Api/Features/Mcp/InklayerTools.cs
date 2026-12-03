@@ -49,6 +49,10 @@ internal static class InklayerTools
           which diagrams can't be drawn and on which doc line (diagramProblems): fix those before you finish. render_diagram
           shows you a diagram as people see it (PNG), or makes a PNG, animated GIF or SVG file to download. For things people
           will rearrange (brainstorms, maps of work), make a board instead of a diagram.
+        - Hosted sites (kind "site") live among the docs too: built prototypes (static files) uploaded as a zip and served
+          sandboxed, so people comment on them with the extension like any page. To publish one: create_site (or reuse one from
+          list_sites, so the address and its comments stay), get_site_upload_url, then from the person's terminal build it, zip
+          the build folder's contents and run the curl command it gives. Report what the checks found and the site's address.
         - You act as the signed-in person: you can do what their role allows (Viewers read; Commenters and above reply,
           resolve and edit docs). Start with whoami to see their organisations.
         """;
@@ -311,6 +315,11 @@ internal static class InklayerTools
         if (kind == DocKinds.Kanban)
         {
             throw new McpException("That's a kanban, not a doc: change its tasks with create_task and update_task (and list them with list_tasks).");
+        }
+
+        if (kind == DocKinds.Site)
+        {
+            throw new McpException("That's a hosted site, not a doc: it has no text to edit. New versions are uploaded in Inklayer.");
         }
 
         var result = await docText.EditAsync(docId, currentUser.Id!.Value, before => mode switch

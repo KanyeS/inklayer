@@ -31,6 +31,7 @@ export const DEFAULT_ICONS = {
   doc: "file-text",
   board: "layout-dashboard",
   kanban: "square-kanban",
+  site: "globe",
   comment: "message-square",
   tag: "hash",
 } as const;
@@ -125,13 +126,21 @@ export function DocIcon({
   icon?: string | null;
   color?: string | null;
   className?: string;
-  /** Boards and kanbans get their own default icons. */
+  /** Boards, kanbans and hosted sites get their own default icons. */
   kind?: string | null;
 }) {
   const library = useIcons();
   const node =
     library?.get(icon) ??
-    library?.get(kind === "board" ? DEFAULT_ICONS.board : kind === "kanban" ? DEFAULT_ICONS.kanban : DEFAULT_ICONS.doc);
+    library?.get(
+      kind === "board"
+        ? DEFAULT_ICONS.board
+        : kind === "kanban"
+          ? DEFAULT_ICONS.kanban
+          : kind === "site"
+            ? DEFAULT_ICONS.site
+            : DEFAULT_ICONS.doc,
+    );
   const style = color ? { color } : undefined;
   if (!node) return <FileText className={className} style={style} />;
   return <IconSvg node={node} className={className} style={style} />;

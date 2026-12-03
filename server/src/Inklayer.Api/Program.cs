@@ -47,6 +47,7 @@ try
     builder.Services.AddInklayerIssues();
     builder.Services.AddInklayerKanban();
     builder.Services.AddInklayerSharing(builder.Configuration);
+    Inklayer.Api.Features.Sites.SiteSetup.AddInklayerSites(builder.Services, builder.Configuration);
     Inklayer.Api.Features.Docs.LinkPreviewer.Configure(builder.Services);
     Inklayer.Api.Features.Diagrams.DiagramService.Configure(builder.Services, builder.Configuration);
     builder.Services.AddValidation();
@@ -90,6 +91,7 @@ try
     app.MapBoardEndpoints();
     app.MapKanbanEndpoints();
     app.MapKanbanTrackerEndpoints();
+    Inklayer.Api.Features.Sites.SiteEndpoints.MapSiteEndpoints(app);
     app.MapInklayerMcp();
     app.MapActivityEndpoints();
     app.MapViewerFallback();

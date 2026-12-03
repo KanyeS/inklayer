@@ -83,6 +83,7 @@ internal static class StorageCategories
     public const string Trash = "trash";
     public const string Unattached = "unattached";
     public const string Docs = "docs";
+    public const string Sites = "sites";
 
     public static string[] FileKinds(string category) => category switch
     {
@@ -90,6 +91,7 @@ internal static class StorageCategories
         Captures => [StoredObjectKinds.CommentFullPage, StoredObjectKinds.CommentThumbnail],
         BoardImages => [StoredObjectKinds.BoardImage],
         Unattached => [StoredObjectKinds.Unattached],
+        Sites => [StoredObjectKinds.SiteFile],
         _ => [],
     };
 
@@ -98,6 +100,7 @@ internal static class StorageCategories
         StoredObjectKinds.CommentVideo => Videos,
         StoredObjectKinds.BoardImage => BoardImages,
         StoredObjectKinds.Unattached => Unattached,
+        StoredObjectKinds.SiteFile => Sites,
         _ => Captures,
     };
 }
@@ -175,6 +178,8 @@ internal sealed partial class StorageCleanup(
                 FileBytes(StorageCategories.Unattached), FileCount(StorageCategories.Unattached), true));
         }
 
+        list.Add(new(StorageCategories.Sites, "Hosted sites", "The files of uploaded sites (the live version and up to two before it). Delete a site to free this.",
+            FileBytes(StorageCategories.Sites), FileCount(StorageCategories.Sites), false));
         list.Add(new(StorageCategories.Docs, "Docs", "Docs and boards as they are now. Delete docs themselves to free this.", docBytes, docCount, false));
         return list;
     }
@@ -681,9 +686,9 @@ internal sealed partial class StorageCleanup(
             var history = revisions.GetValueOrDefault(d.Id);
             var files = docFiles.GetValueOrDefault(d.Id);
             var size = d.Bytes + (history?.Bytes ?? 0) + updates.GetValueOrDefault(d.Id) + (files?.Bytes ?? 0);
-            var what = d.Kind switch { DocKinds.Board => "Board", DocKinds.Kanban => "Kanban", _ => "Doc" };
+            var what = d.Kind switch { DocKinds.Board => "Board", DocKinds.Kanban => "Kanban", DocKinds.Site => "Hosted site", _ => "Doc" };
             var detail = $"{what}{(d.Folder.Length > 0 ? $" in {d.Folder}" : "")}"
-                + (history is { Count: > 0 } ? $" · {history.Count} versions" : "") + (files is { Count: > 0 } ? $" · {files.Count} pictures" : "");
+                + (history is { Count: > 0 } ? $" · {history.Count} versions" : "") + (files is { Count: > 0 } ? $" · {files.Count} {(d.Kind == DocKinds.Site ? "files" : "pictures")}" : "");
             return new StorageItemResponse($"trash-doc:{d.Id}", StorageCategories.Trash, d.Title, detail, size, d.DeletedAt,
                 d.OrganizationId, orgNames.GetValueOrDefault(d.OrganizationId), people.GetValueOrDefault(d.UpdatedByUserId), null, d.Id, d.Kind, null);
         }).Concat(comments.Select(c =>

@@ -68,6 +68,8 @@ services:
       Inklayer__Features__IssueTrackers: ${INKLAYER_FEATURE_ISSUE_TRACKERS:-true}
       Inklayer__Features__Sharing: ${INKLAYER_FEATURE_SHARING:-true}
       Inklayer__Features__Boards: ${INKLAYER_FEATURE_BOARDS:-true}
+      Inklayer__Features__Sites: ${INKLAYER_FEATURE_SITES:-true}
+      Inklayer__Sites__WebRiskApiKey: ${INKLAYER_SITES_WEB_RISK_API_KEY:-}
       # The diagrams service (profile "diagrams", below): http://diagrams:3000 when it runs; empty leaves it off.
       Inklayer__Diagrams__RendererUrl: ${INKLAYER_DIAGRAMS_URL:-}
       Inklayer__Diagrams__Token: ${INKLAYER_DIAGRAMS_TOKEN:-}

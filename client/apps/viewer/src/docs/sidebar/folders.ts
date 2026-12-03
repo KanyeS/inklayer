@@ -14,7 +14,7 @@ export interface FolderNode {
 
 /** What's being typed in the sidebar: a new doc or folder (in `parent`), or a folder's new name. */
 export type Draft =
-  | { kind: "doc" | "board" | "kanban" | "folder"; parent: string }
+  | { kind: "doc" | "board" | "kanban" | "site" | "folder"; parent: string }
   | { kind: "rename"; path: string }
   | null;
 

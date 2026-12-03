@@ -829,6 +829,40 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.ToTable("DocUpdates");
                 });
 
+            modelBuilder.Entity("Inklayer.Domain.Docs.HostedSite", b =>
+                {
+                    b.Property<Guid>("DocId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LastVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LiveVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("DocId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("HostedSites");
+                });
+
             modelBuilder.Entity("Inklayer.Domain.Docs.KanbanBoard", b =>
                 {
                     b.Property<Guid>("DocId")
@@ -1015,6 +1049,56 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.HasIndex("Tag");
 
                     b.ToTable("KanbanTaskTags");
+                });
+
+            modelBuilder.Entity("Inklayer.Domain.Docs.SiteVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DocId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Entry")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalHosts")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FileCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Findings")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ScanStatus")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("SiteVersions");
                 });
 
             modelBuilder.Entity("Inklayer.Domain.Issues.AnnotationIssue", b =>
@@ -2254,6 +2338,15 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Inklayer.Domain.Docs.HostedSite", b =>
+                {
+                    b.HasOne("Inklayer.Domain.Docs.Doc", null)
+                        .WithOne()
+                        .HasForeignKey("Inklayer.Domain.Docs.HostedSite", "DocId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Inklayer.Domain.Docs.KanbanBoard", b =>
                 {
                     b.HasOne("Inklayer.Domain.Docs.Doc", null)
@@ -2291,6 +2384,15 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.HasOne("Inklayer.Domain.Docs.KanbanTask", null)
                         .WithMany("Tags")
                         .HasForeignKey("DocId", "TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Inklayer.Domain.Docs.SiteVersion", b =>
+                {
+                    b.HasOne("Inklayer.Domain.Docs.Doc", null)
+                        .WithMany()
+                        .HasForeignKey("DocId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

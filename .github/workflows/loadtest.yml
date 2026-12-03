@@ -2,7 +2,7 @@ name: Load test
 
 # Every push to main: builds the server image, runs it on this runner with the production box's limits
 # (2 CPUs, 448 MB, 256 MB heap, behind production's Caddyfile) and puts a fixed, modest load on it for 2 minutes.
-# Fails when reads, writes, doc editing, media or live connections get slower or start failing: a regression check, not a capacity figure.
+# Fails when reads, writes, doc editing, media, hosted sites or live connections get slower or start failing: a regression check, not a capacity figure.
 # For the real limits of the Lightsail box, run "Load test (Lightsail)". See docs/load-testing.md.
 on:
   push:

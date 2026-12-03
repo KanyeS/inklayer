@@ -2,7 +2,7 @@ import { Button } from "@inklayer/ui/components/button";
 import { cn } from "@inklayer/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useMe } from "@/App";
 import { ErrorText, Loading } from "@/components/Layout";
 import { queries } from "@/lib/queries";
@@ -17,8 +17,9 @@ import { Sidebar } from "./sidebar/Sidebar";
 // The board canvas (and its drawing library) loads only when a board is opened; a kanban's columns likewise.
 const BoardView = lazy(() => import("../boards/BoardView").then((m) => ({ default: m.BoardView })));
 const KanbanView = lazy(() => import("../kanban/KanbanView").then((m) => ({ default: m.KanbanView })));
+const SiteView = lazy(() => import("../sites/SiteView").then((m) => ({ default: m.SiteView })));
 
-/** What a doc in the tree (or shared with the organisation) is: a doc, a board or a kanban. */
+/** What a doc in the tree (or shared with the organisation) is: a doc, a board, a kanban or a hosted site. */
 function kindOf(tree: DocTree, docId: string): string | undefined {
   return tree.docs.find((d) => d.id === docId)?.kind ?? tree.shared?.find((d) => d.id === docId)?.kind;
 }
@@ -62,6 +63,7 @@ export function DocsPage({ orgId, docId, deleted }: { orgId: string; docId?: str
       </div>
     );
 
+  const kind = docId ? kindOf(tree.data, docId) : undefined;
   return (
     <div className="docs-layout">
       <Sidebar
@@ -76,34 +78,18 @@ export function DocsPage({ orgId, docId, deleted }: { orgId: string; docId?: str
       />
       {deleted ? (
         <DeletedDocs orgId={orgId} canEdit={tree.data.canEdit} />
-      ) : docId && kindOf(tree.data, docId) === "kanban" ? (
-        me.features.kanban ? (
-          <Suspense
-            fallback={
-              <div className="p-6 xl:col-span-2">
-                <Loading />
-              </div>
-            }
-          >
-            <KanbanView key={docId} orgId={orgId} docId={docId} tree={tree.data} />
-          </Suspense>
-        ) : (
-          <p className="p-6 text-muted-foreground xl:col-span-2">Kanban boards are turned off on this server.</p>
-        )
-      ) : docId && kindOf(tree.data, docId) === "board" ? (
-        me.features.boards ? (
-          <Suspense
-            fallback={
-              <div className="p-6 xl:col-span-2">
-                <Loading />
-              </div>
-            }
-          >
-            <BoardView key={docId} orgId={orgId} docId={docId} tree={tree.data} />
-          </Suspense>
-        ) : (
-          <p className="p-6 text-muted-foreground xl:col-span-2">Boards are turned off on this server.</p>
-        )
+      ) : docId && kind === "kanban" ? (
+        <OwnView on={me.features.kanban} off="Kanban boards are turned off on this server.">
+          <KanbanView key={docId} orgId={orgId} docId={docId} tree={tree.data} />
+        </OwnView>
+      ) : docId && kind === "site" ? (
+        <OwnView on={me.features.sites} off="Hosted sites are turned off on this server.">
+          <SiteView key={docId} orgId={orgId} docId={docId} />
+        </OwnView>
+      ) : docId && kind === "board" ? (
+        <OwnView on={me.features.boards} off="Boards are turned off on this server.">
+          <BoardView key={docId} orgId={orgId} docId={docId} tree={tree.data} />
+        </OwnView>
       ) : docId ? (
         <DocView key={docId} orgId={orgId} docId={docId} tree={tree.data} onTag={setTag} />
       ) : (
@@ -111,6 +97,22 @@ export function DocsPage({ orgId, docId, deleted }: { orgId: string; docId?: str
       )}
       <QuickSwitcher orgId={orgId} tree={tree.data} open={switcherOpen} onOpenChange={setSwitcherOpen} onTag={setTag} />
     </div>
+  );
+}
+
+/** A kind of doc with a view of its own, loaded when one is opened; or why it can't open while its feature is off. */
+function OwnView({ on, off, children }: { on: boolean | undefined; off: string; children: ReactNode }) {
+  if (!on) return <p className="p-6 text-muted-foreground xl:col-span-2">{off}</p>;
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 xl:col-span-2">
+          <Loading />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
   );
 }
 

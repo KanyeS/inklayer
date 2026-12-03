@@ -8,6 +8,10 @@
 //   media  - screenshots and recordings: uploading them with a comment, playing recordings the way a video player
 //            asks (Range: bytes=0-, then seeks), and making issues that carry them to a tracker (a fake GitLab).
 //            Large bodies: this is where memory runs out first. MEDIA=off leaves it out.
+//   sites  - hosted prototype sites: people opening one the way a browser does (the warning and accepting it on a first
+//            visit, then the page and all its files at once; on repeat visits content-named files come from the browser's
+//            cache and the rest are revalidated), and people uploading new versions as large zips (unpacked, checked and
+//            stored by the server). SITES=off leaves it out.
 //
 // PROFILE picks the shape (see docs/load-testing.md):
 //   ci       - fixed, modest load for ~2 minutes with pass/fail thresholds. Catches regressions on every push.
@@ -42,6 +46,11 @@ const FULLPAGE_BYTES = int('FULLPAGE_MB', 4) * MB;
 const SCREENSHOT_BYTES = int('SCREENSHOT_KB', 300) * 1024;
 const SEED_MEDIA_COMMENTS = int('SEED_MEDIA_COMMENTS', 4);
 const FAKE_GITLAB = __ENV.FAKE_GITLAB || 'https://gitlab.internal';
+const SITES = (__ENV.SITES || 'on') !== 'off';
+// A large prototype upload: a build with big media files in it. The server takes at most 100 MB zipped.
+const SITE_UPLOAD_BYTES = int('SITE_UPLOAD_MB', 40) * MB;
+// Of site visits, this share are repeat visits (warning accepted, files cached).
+const SITE_REPEAT_SHARE = parseFloat(__ENV.SITE_REPEAT_SHARE || '0.7');
 
 const liveErrors = new Counter('live_errors');
 const liveMessages = new Counter('live_messages');
@@ -71,6 +80,19 @@ function ciScenarios() {
       plays: { executor: 'constant-vus', vus: int('PLAYERS', 4), duration },
       issues: { executor: 'constant-arrival-rate', rate: int('ISSUES_PER_MIN', 4), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
     }),
+    ...siteScenarios({
+      views: { executor: 'constant-arrival-rate', rate: int('SITE_VIEWS_PER_SEC', 5), timeUnit: '1s', duration, preAllocatedVUs: 10, maxVUs: 100 },
+      uploads: { executor: 'constant-arrival-rate', rate: int('SITE_UPLOADS_PER_MIN', 2), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
+    }),
+  };
+}
+
+// The hosted-site scenarios, unless SITES=off. A view is a page and its files (about a dozen requests on a first visit).
+function siteScenarios({ views, uploads }) {
+  if (!SITES) return {};
+  return {
+    site_views: { exec: 'siteView', ...views },
+    site_uploads: { exec: 'siteUpload', ...uploads },
   };
 }
 
@@ -95,6 +117,8 @@ function capacityScenarios() {
   const maxUploads = int('MAX_UPLOADS_PER_MIN', 30);
   const maxPlayers = int('MAX_PLAYERS', 30);
   const maxIssues = int('MAX_ISSUES_PER_MIN', 30);
+  const maxSiteViews = int('MAX_SITE_VIEWS_PER_SEC', 50);
+  const maxSiteUploads = int('MAX_SITE_UPLOADS_PER_MIN', 10);
   const stages = (max) => {
     const out = [];
     for (let i = 1; i <= steps; i++) {
@@ -113,6 +137,10 @@ function capacityScenarios() {
       plays: { executor: 'ramping-vus', startVUs: 0, stages: stages(maxPlayers) },
       issues: { executor: 'ramping-arrival-rate', startRate: 1, timeUnit: '1m', preAllocatedVUs: 2, maxVUs: 40, stages: stages(maxIssues) },
     }),
+    ...siteScenarios({
+      views: { executor: 'ramping-arrival-rate', startRate: 1, timeUnit: '1s', preAllocatedVUs: 20, maxVUs: 1000, stages: stages(maxSiteViews) },
+      uploads: { executor: 'ramping-arrival-rate', startRate: 1, timeUnit: '1m', preAllocatedVUs: 2, maxVUs: 40, stages: stages(maxSiteUploads) },
+    }),
   };
 }
 
@@ -127,6 +155,10 @@ function soakScenarios() {
       uploads: { executor: 'constant-arrival-rate', rate: int('UPLOADS_PER_MIN', 3), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
       plays: { executor: 'constant-vus', vus: int('PLAYERS', 3), duration },
       issues: { executor: 'constant-arrival-rate', rate: int('ISSUES_PER_MIN', 2), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
+    }),
+    ...siteScenarios({
+      views: { executor: 'constant-arrival-rate', rate: int('SITE_VIEWS_PER_SEC', 3), timeUnit: '1s', duration, preAllocatedVUs: 10, maxVUs: 100 },
+      uploads: { executor: 'constant-arrival-rate', rate: int('SITE_UPLOADS_PER_MIN', 1), timeUnit: '1m', duration, preAllocatedVUs: 2, maxVUs: 10 },
     }),
   };
 }
@@ -151,6 +183,13 @@ const ciThresholds = {
     // Whole recordings and uploads of tens of megabytes: generous, it's the failures that matter.
     'http_req_duration{kind:media}': [`p(95)<${int('MEDIA_P95_MS', 10000)}`],
   } : {}),
+  ...(SITES ? {
+    'http_req_failed{kind:site}': ['rate<0.01'],
+    'http_req_duration{kind:site}': [`p(95)<${int('SITE_P95_MS', 500)}`],
+    'http_req_failed{kind:site_upload}': ['rate<0.01'],
+    // Tens of megabytes unpacked, scanned and stored: generous, it's failures (running out of memory) that matter.
+    'http_req_duration{kind:site_upload}': [`p(95)<${int('SITE_UPLOAD_P95_MS', 60000)}`],
+  } : {}),
 };
 
 export const options = {
@@ -160,6 +199,7 @@ export const options = {
     'http_req_duration{kind:write}': ['p(95)<100000'],
     doc_save_duration: ['p(95)<100000'],
     ...(MEDIA ? { 'http_req_duration{kind:media}': ['p(95)<1000000'] } : {}),
+    ...(SITES ? { 'http_req_duration{kind:site}': ['p(95)<100000'], 'http_req_duration{kind:site_upload}': ['p(95)<1000000'] } : {}),
   },
   setupTimeout: '5m',
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
@@ -278,7 +318,19 @@ export function setup() {
     media = { trackerId: tracker.id, commentIds: media.commentIds };
   }
 
-  return { cookie, orgId: org.id, projectId: project.id, commentIds, docIds, media };
+  let sites = null;
+  if (SITES) {
+    // One site people visit (it never changes during the run), and one that takes the uploads.
+    const viewed = post(`/api/orgs/${org.id}/docs`, { folder: 'Prototypes', title: 'Checkout prototype', kind: 'site' });
+    const uploaded = post(`/api/orgs/${org.id}/docs`, { folder: 'Prototypes', title: 'Upload target', kind: 'site' });
+    uploadSite({ cookie }, viewed.id, zip(viewBuild()), 'setup');
+    const described = http.put(`${BASE_URL}/api/docs/${viewed.id}/site/description`,
+      JSON.stringify({ description: 'The new checkout flow, for the design review.' }), { headers, tags: { kind: 'setup' } });
+    if (described.status !== 200) fail(`Describing the site answered ${described.status}: ${described.body}`);
+    sites = { viewedId: viewed.id, url: described.json().url, uploadId: uploaded.id };
+  }
+
+  return { cookie, orgId: org.id, projectId: project.id, commentIds, docIds, media, sites };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -610,4 +662,197 @@ export function mediaIssue(data) {
     headers: headersFor(data), tags: { kind: 'media', name: 'issue with files' }, timeout: '180s',
   });
   check(res, { 'issue with files: 201': (r) => r.status === 201 });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Hosted sites
+// ---------------------------------------------------------------------------------------------------------------
+
+// k6 can't make zips: this writes one with every file stored as is (no compression), which the server reads like any.
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let c = -1;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+
+function ascii(text) {
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i) & 0x7f;
+  return bytes;
+}
+
+// [[path, Uint8Array], ...] -> the zip, as an ArrayBuffer.
+function zip(entries) {
+  const files = entries.map(([path, data]) => ({ name: ascii(path), data, crc: crc32(data) }));
+  let size = 22;
+  for (const f of files) size += 30 + 46 + 2 * f.name.length + f.data.length;
+  const out = new Uint8Array(size);
+  const view = new DataView(out.buffer);
+  let at = 0;
+  const header = (signature, f) => {
+    view.setUint32(at, signature, true);
+    view.setUint16(at + 4, 20, true); // version
+    if (signature === 0x02014b50) {
+      at += 2; // the central directory has "version made by" first
+      view.setUint16(at + 4, 20, true); // version needed
+    }
+    view.setUint16(at + 6, 0, true); // flags
+    view.setUint16(at + 8, 0, true); // stored, no compression
+    view.setUint32(at + 10, 0x00210000, true); // time and date: 1980-01-01
+    view.setUint32(at + 14, f.crc, true);
+    view.setUint32(at + 18, f.data.length, true);
+    view.setUint32(at + 22, f.data.length, true);
+    view.setUint16(at + 26, f.name.length, true);
+    view.setUint16(at + 28, 0, true); // extra
+  };
+  for (const f of files) {
+    f.offset = at;
+    header(0x04034b50, f);
+    out.set(f.name, at + 30);
+    out.set(f.data, at + 30 + f.name.length);
+    at += 30 + f.name.length + f.data.length;
+  }
+  const directory = at;
+  for (const f of files) {
+    const start = at;
+    header(0x02014b50, f);
+    at = start;
+    view.setUint16(at + 32, 0, true); // comment
+    view.setUint16(at + 34, 0, true); // disk
+    view.setUint16(at + 36, 0, true); // internal attributes
+    view.setUint32(at + 38, 0, true); // external attributes
+    view.setUint32(at + 42, f.offset, true);
+    out.set(f.name, at + 46);
+    at += 46 + f.name.length;
+  }
+  view.setUint32(at, 0x06054b50, true);
+  view.setUint16(at + 8, files.length, true);
+  view.setUint16(at + 10, files.length, true);
+  view.setUint32(at + 12, at - directory, true);
+  view.setUint32(at + 16, directory, true);
+  return out.buffer;
+}
+
+// Text of the given size: minified-looking JavaScript or CSS (the server scans text files, so it must be text).
+function text(size, line) {
+  const chunk = ascii(line);
+  const out = new Uint8Array(size);
+  for (let i = 0; i < size; i += chunk.length) out.set(chunk.subarray(0, Math.min(chunk.length, size - i)), i);
+  return out;
+}
+
+function binary(size, signature) {
+  return new Uint8Array(file(`site-${size}`, size, signature));
+}
+
+const JS_LINE = 'function t(e){return e&&e.__esModule?e.default:e}var n=t(require("react"));fetch("https://api.example.org/v1/items").then(r=>r.json());\n';
+const CSS_LINE = '.card{display:flex;gap:12px;padding:16px;border-radius:12px;background:url(hero-Cd5eFg6h.png)}\n';
+
+// The site people visit: a Vite build of a typical prototype (about 2 MB). `hashed` files are named by their content,
+// so a browser keeps them; the rest it revalidates.
+const VIEW_FILES = [
+  { path: 'assets/index-Ab3dEf7h.js', hashed: true, size: 600 * 1024, js: true },
+  { path: 'assets/vendor-Kp9qRs2t.js', hashed: true, size: 400 * 1024, js: true },
+  { path: 'assets/index-Mn4vWx8y.css', hashed: true, size: 60 * 1024, css: true },
+  { path: 'assets/hero-Cd5eFg6h.png', hashed: true, size: 300 * 1024 },
+  { path: 'assets/photo-1-Zz1aBc2d.jpg', hashed: true, size: 150 * 1024 },
+  { path: 'assets/photo-2-Yy2bCd3e.jpg', hashed: true, size: 150 * 1024 },
+  { path: 'assets/photo-3-Xx3cDe4f.jpg', hashed: true, size: 150 * 1024 },
+  { path: 'assets/photo-4-Ww4dEf5g.jpg', hashed: true, size: 150 * 1024 },
+  { path: 'favicon.svg', hashed: false, size: 2 * 1024 },
+  { path: 'logo.png', hashed: false, size: 20 * 1024 },
+  { path: 'data/products.json', hashed: false, size: 50 * 1024, json: true },
+];
+
+const INDEX_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Checkout prototype</title>'
+  + '<link rel="icon" href="/favicon.svg"><script type="module" crossorigin src="/assets/index-Ab3dEf7h.js"></script>'
+  + '<link rel="modulepreload" crossorigin href="/assets/vendor-Kp9qRs2t.js"><link rel="stylesheet" href="/assets/index-Mn4vWx8y.css">'
+  + '</head><body><div id="root"></div></body></html>';
+
+function viewFiles() {
+  return [['index.html', ascii(INDEX_HTML)]].concat(VIEW_FILES.map((f) => [f.path,
+    f.js ? text(f.size, JS_LINE) : f.css ? text(f.size, CSS_LINE) : f.json ? text(f.size, '{"id":1,"name":"Lamp","price":49},\n')
+      : binary(f.size, f.path.endsWith('.svg') ? ascii('<svg') : PNG)]));
+}
+
+function viewBuild() {
+  return viewFiles();
+}
+
+// An upload: the same build with a bigger bundle and big media files, up to SITE_UPLOAD_MB. Made once per VU.
+let uploadZip = null;
+function uploadBuild() {
+  if (!uploadZip) {
+    const entries = viewFiles().concat([['assets/app-Qq7rSt8u.js', text(3 * MB, JS_LINE)]]);
+    let left = SITE_UPLOAD_BYTES - entries.reduce((n, [, data]) => n + data.length, 0);
+    for (let i = 0; left > 0; i++) {
+      const size = Math.min(left, 15 * MB); // the server takes at most 20 MB a file
+      entries.push([`assets/clip-${i}-Rr${i}sTu9v.mp4`, binary(size, WEBM)]);
+      left -= size;
+    }
+    uploadZip = zip(entries);
+  }
+  return uploadZip;
+}
+
+function uploadSite(data, siteId, body, kind) {
+  const res = http.post(`${BASE_URL}/api/docs/${siteId}/site`, body, {
+    headers: { Cookie: data.cookie, 'Content-Type': 'application/zip', 'X-Inklayer-Csrf': '1' },
+    tags: { kind, name: 'upload site' }, timeout: '300s',
+  });
+  if (!check(res, { 'upload site: 201': (r) => r.status === 201 }) && kind === 'setup') {
+    fail(`Uploading a site answered ${res.status}: ${res.body}`);
+  }
+}
+
+export function siteUpload(data) {
+  uploadSite(data, data.sites.uploadId, uploadBuild(), 'site_upload');
+}
+
+const ORIGIN = BASE_URL.match(/^https?:\/\/[^/]+/)[0];
+let siteJar = null;
+let siteTags = {};
+
+// Someone opening the site. A first visit is a new browser: the warning, accepting it, then the page and every file.
+// A repeat visit: the page, then only the files the browser doesn't keep for good, asking whether they changed.
+export function siteView(data) {
+  const first = siteJar === null || Math.random() >= SITE_REPEAT_SHARE;
+  if (first) {
+    siteJar = new http.CookieJar();
+    for (const pair of data.cookie.split('; ')) {
+      const i = pair.indexOf('=');
+      siteJar.set(BASE_URL, pair.slice(0, i), pair.slice(i + 1));
+    }
+    siteTags = {};
+  }
+  const url = `${BASE_URL}${data.sites.url}`;
+  const params = (name, extra) => Object.assign({ jar: siteJar, tags: { kind: 'site', name } }, extra || {});
+
+  if (first) {
+    const warning = http.get(url, params('site warning'));
+    check(warning, { 'site warning: shown': (r) => r.status === 200 && r.body.includes("You're leaving Inklayer") });
+    const accept = http.post(`${url}__inklayer-accept`, { return: data.sites.url }, params('site accept', { headers: { Origin: ORIGIN }, redirects: 0 }));
+    check(accept, { 'site accept: 302': (r) => r.status === 302 });
+  }
+
+  const page = http.get(url, params('site page'));
+  check(page, { 'site page: 200': (r) => r.status === 200 && r.body.includes('id="root"') });
+
+  const wanted = VIEW_FILES.filter((f) => first || !f.hashed);
+  const responses = http.batch(wanted.map((f) => ['GET', `${url}${f.path}`, null,
+    params('site file', { headers: siteTags[f.path] ? { 'If-None-Match': siteTags[f.path] } : {}, responseType: 'none' })]));
+  responses.forEach((res, i) => {
+    check(res, { 'site file: 200 or 304': (r) => r.status === 200 || r.status === 304 });
+    if (res.status === 200 && res.headers.Etag) siteTags[wanted[i].path] = res.headers.Etag;
+  });
 }

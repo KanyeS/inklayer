@@ -98,6 +98,10 @@ public sealed class InklayerDbContext(DbContextOptions<InklayerDbContext> option
 
     public DbSet<KanbanBoard> KanbanBoards => Set<KanbanBoard>();
 
+    public DbSet<HostedSite> HostedSites => Set<HostedSite>();
+
+    public DbSet<SiteVersion> SiteVersions => Set<SiteVersion>();
+
     public DbSet<KanbanTask> KanbanTasks => Set<KanbanTask>();
 
     public DbSet<KanbanTaskAssignee> KanbanTaskAssignees => Set<KanbanTaskAssignee>();

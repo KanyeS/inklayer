@@ -5,7 +5,13 @@ import type { AddressInfo } from "node:net";
  * A site of the test's own, for runs that mustn't depend on the internet (CI). Served on 127.0.0.1, an origin of its
  * own apart from the fake Inklayer server (on localhost). It acts like a small single-page app: it builds its page with
  * script after load and swaps "pages" with history.pushState, as busy sites do.
+ *
+ * `sandboxed` serves it the way Inklayer serves hosted prototype sites: with a CSP sandbox and no allow-same-origin,
+ * so the page runs in an opaque origin.
  */
+
+/** The sandbox Inklayer puts hosted sites in (see the server's SiteFiles). */
+export const SITE_SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads";
 
 const PAGE = `<!DOCTYPE html>
 <html lang="en">
@@ -37,6 +43,11 @@ const PAGE = `<!DOCTYPE html>
 
 export class TestSite {
   #server: Server | null = null;
+  readonly #sandboxed: boolean;
+
+  constructor(options: { sandboxed?: boolean } = {}) {
+    this.#sandboxed = options.sandboxed ?? false;
+  }
 
   get url(): string {
     return `http://127.0.0.1:${(this.#server!.address() as AddressInfo).port}/`;
@@ -44,7 +55,10 @@ export class TestSite {
 
   start(): Promise<void> {
     this.#server = createServer((_req, res) => {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        ...(this.#sandboxed ? { "Content-Security-Policy": SITE_SANDBOX } : {}),
+      });
       res.end(PAGE);
     });
     return new Promise((resolve) => this.#server!.listen(0, "127.0.0.1", () => resolve()));

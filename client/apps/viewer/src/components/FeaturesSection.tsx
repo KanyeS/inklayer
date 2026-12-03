@@ -19,6 +19,7 @@ const ENV_NAMES: Record<FeatureSetting["feature"], string> = {
   sharing: "INKLAYER_FEATURE_SHARING",
   boards: "INKLAYER_FEATURE_BOARDS",
   kanban: "INKLAYER_FEATURE_KANBAN",
+  sites: "INKLAYER_FEATURE_SITES",
 };
 
 /** Instance admins turn major features on or off for everyone. Changes apply straight away. */

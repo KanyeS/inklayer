@@ -17,6 +17,7 @@ import { SignInPage } from "./pages/SignInPage";
 // The docs app (editor, live editing, graph) loads only when someone opens docs.
 const DocsPage = lazy(() => import("./docs/DocsPage").then((m) => ({ default: m.DocsPage })));
 const GraphPage = lazy(() => import("./docs/GraphPage").then((m) => ({ default: m.GraphPage })));
+const SitesPage = lazy(() => import("./sites/SitesPage").then((m) => ({ default: m.SitesPage })));
 // Share links: for guests, with nothing of the signed-in app.
 const SharePage = lazy(() => import("./pages/SharePage").then((m) => ({ default: m.SharePage })));
 
@@ -74,6 +75,7 @@ type Params = Record<string, string>;
 /** Every signed-in page, by address. Docs pages are shown only while docs are turned on. */
 function routes(me: Me): Route<(params: Params) => ReactNode>[] {
   const docsOn = () => me.features.docs;
+  const sitesOn = () => !!me.features.sites;
   const param = (p: Params, name: string) => p[name] ?? "";
   return [
     { pattern: "/", page: () => <HomePage /> },
@@ -82,6 +84,8 @@ function routes(me: Me): Route<(params: Params) => ReactNode>[] {
     { pattern: "/settings", page: () => <SettingsPage /> },
     { pattern: "/settings/:section", page: (p) => <SettingsPage section={param(p, "section")} /> },
     { pattern: "/pages", page: () => <PagesPage /> },
+    // Not /sites: that's where the sites themselves are served.
+    { pattern: "/hosted-sites", enabled: sitesOn, page: () => <SitesPage /> },
     { pattern: "/orgs/:orgId", page: (p) => <OrganizationPage orgId={param(p, "orgId")} /> },
     { pattern: "/orgs/:orgId/docs", enabled: docsOn, page: (p) => <DocsPage orgId={param(p, "orgId")} /> },
     {

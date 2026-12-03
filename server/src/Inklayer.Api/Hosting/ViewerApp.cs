@@ -6,7 +6,7 @@ namespace Inklayer.Api.Hosting;
 /// </summary>
 internal static class ViewerApp
 {
-    private static readonly string[] ServerPrefixes = ["/api", "/auth", "/connect", "/health", "/openapi"];
+    private static readonly string[] ServerPrefixes = ["/api", "/auth", "/connect", "/health", "/openapi", "/sites"];
 
     public static WebApplication UseViewerApp(this WebApplication app)
     {

@@ -18,7 +18,7 @@ public sealed record DocActor(Guid Id, string DisplayName, string? FullName = nu
 /// <param name="Kind">A markdown doc, a board of cards, or a kanban of tasks.</param>
 public sealed record DocSummaryResponse(
     Guid Id, string Folder, string Title, DateTime UpdatedAt, IReadOnlyList<string> Tags, string? Icon = null, string? Color = null,
-    [property: AllowedValues("doc", "board", "kanban")] string Kind = DocKinds.Doc);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc);
 
 /// <param name="Folders">Every folder, including ones that only exist because a doc is in them, sorted.</param>
 /// <param name="Tags">Every #tag in use, with how many docs have it and its icon and colour.</param>
@@ -44,7 +44,7 @@ public sealed record DocResponse(
     bool CanEdit, IReadOnlyList<string> Tags, IReadOnlyList<DocSummaryResponse> Backlinks, IReadOnlyList<DocCommentLinkResponse> CommentBacklinks,
     IReadOnlyList<DocLinkResponse> Links, IReadOnlyList<Guid> CommentLinks, IReadOnlyList<Notifications.PersonResponse>? People = null,
     string? Icon = null, string? Color = null, bool CanManage = false, DocOrganizationResponse? SharedFrom = null, IReadOnlyList<DocOrgShareResponse>? SharedWith = null,
-    [property: AllowedValues("doc", "board", "kanban")] string Kind = DocKinds.Doc);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc);
 
 /// <param name="Id">The organisation.</param>
 public sealed record DocOrganizationResponse(Guid Id, string Name);
@@ -57,12 +57,12 @@ public sealed record DocOrgShareResponse(Guid OrganizationId, string Name, bool 
 /// <param name="CanEdit">Whether the caller can edit its text.</param>
 public sealed record SharedDocResponse(
     Guid Id, string Title, DateTime UpdatedAt, DocOrganizationResponse From, bool CanEdit, string? Icon = null, string? Color = null,
-    [property: AllowedValues("doc", "board", "kanban")] string Kind = DocKinds.Doc);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc);
 
 /// <param name="RelinkDocs">After a rename or move: docs whose text links the old name. The client that renamed rewrites those links.</param>
 public sealed record DocChangedResponse(DocResponse Doc, IReadOnlyList<Guid> RelinkDocs);
 
-/// <param name="Kind">"doc" (the default), "board" or "kanban".</param>
+/// <param name="Kind">"doc" (the default), "board", "kanban" or "site".</param>
 /// <param name="KeyPrefix">For a kanban: the prefix of its task keys (<c>WEB</c> for <c>WEB-12</c>); made from the title if left out.</param>
 public sealed record CreateDocRequest(string? Folder, string Title, string? Kind = null, string? KeyPrefix = null);
 
@@ -97,9 +97,10 @@ public sealed record DocTagCountResponse(string Tag, int Count, string? Icon = n
 
 /// <param name="Board">For a doc node: whether it's a board.</param>
 /// <param name="Kanban">For a doc node: whether it's a kanban.</param>
+/// <param name="Site">For a doc node: whether it's a hosted site. Comments left on the site are linked to it.</param>
 public sealed record DocGraphNode(
     string Id, [property: AllowedValues("doc", "comment")] string Kind, string Label, Guid? DocId, Guid? AnnotationId, string? Folder, string? Icon = null,
-    string? Color = null, bool Board = false, bool Kanban = false);
+    string? Color = null, bool Board = false, bool Kanban = false, bool Site = false);
 
 public sealed record DocGraphEdge(string Source, string Target);
 
@@ -182,7 +183,7 @@ internal static class DocEndpoints
         var kind = string.IsNullOrEmpty(request.Kind) ? DocKinds.Doc : request.Kind;
         if (!DocKinds.IsValid(kind))
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["kind"] = ["A doc's kind is \"doc\", \"board\" or \"kanban\"."] });
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["kind"] = ["A doc's kind is \"doc\", \"board\", \"kanban\" or \"site\"."] });
         }
 
         if (kind == DocKinds.Board && !await features.IsEnabledAsync(Feature.Boards, ct))
@@ -193,6 +194,11 @@ internal static class DocEndpoints
         if (kind == DocKinds.Kanban && !await features.IsEnabledAsync(Feature.Kanban, ct))
         {
             return FeatureSwitchExtensions.TurnedOff(Feature.Kanban);
+        }
+
+        if (kind == DocKinds.Site && !await features.IsEnabledAsync(Feature.Sites, ct))
+        {
+            return FeatureSwitchExtensions.TurnedOff(Feature.Sites);
         }
 
         var prefix = request.KeyPrefix?.Trim().ToUpperInvariant();
@@ -224,6 +230,12 @@ internal static class DocEndpoints
             doc.Content = "## To do\n\n## In progress\n\n## Done\n";
         }
 
+        var site = kind == DocKinds.Site ? new HostedSite { DocId = doc.Id, OrganizationId = orgId, Slug = HostedSite.NewSlug() } : null;
+        if (site is not null)
+        {
+            doc.Content = Sites.SiteEndpoints.Summary(site, null);
+        }
+
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         db.Docs.Add(doc);
         db.DocRevisions.Add(Revision(doc, DocActions.Created, userId, now));
@@ -234,6 +246,11 @@ internal static class DocEndpoints
                 DocId = doc.Id, OrganizationId = orgId,
                 KeyPrefix = prefix is { Length: > 0 } ? prefix : await Kanban.KanbanEndpoints.FreePrefixAsync(db, orgId, KanbanBoard.PrefixFrom(title), ct),
             });
+        }
+
+        if (site is not null)
+        {
+            db.HostedSites.Add(site);
         }
 
         await db.SaveChangesAsync(ct);
@@ -744,6 +761,9 @@ internal static class DocEndpoints
         return TypedResults.Ok(new DocTagCountResponse(name!, count, icon, color));
     }
 
+    /// <summary>The most comments shown around one hosted site in the graph (the newest).</summary>
+    internal const int MaxSiteComments = 200;
+
     private static async Task<IResult> GraphAsync(Guid orgId, AccessService access, CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)
     {
         var check = await access.CheckOrganizationAsync(orgId, Permission.View, ct);
@@ -759,12 +779,29 @@ internal static class DocEndpoints
         // Comments only appear if the caller can see them.
         var visibleProjects = (await LiveEndpoints.VisibleProjectsAsync(currentUser, db, ct) ?? []).Select(v => v.Project.Id).ToHashSet();
         var commentIds = links.Select(l => l.SourceAnnotationId ?? l.TargetAnnotationId).OfType<Guid>().Distinct().ToList();
+
+        // Hosted sites link to the comments left on their pages (comments are kept by page address, which has the site's slug).
+        var siteDocs = docs.Where(d => d.Kind == DocKinds.Site).Select(d => d.Id).ToList();
+        var sites = siteDocs.Count == 0 ? [] : await db.HostedSites.AsNoTracking().Where(s => siteDocs.Contains(s.DocId)).Select(s => new { s.DocId, s.Slug }).ToListAsync(ct);
+        var siteComments = new List<(Guid DocId, Guid AnnotationId)>();
+        foreach (var site in sites)
+        {
+            var path = "/sites/" + site.Slug;
+            siteComments.AddRange((await db.Annotations.AsNoTracking()
+                .Where(a => a.OrganizationId == orgId && a.DeletedAt == null && a.PageUrl.Contains(path) && visibleProjects.Contains(a.ProjectId))
+                .OrderByDescending(a => a.CreatedAt).Take(MaxSiteComments).Select(a => new { a.Id, a.PageUrl }).ToListAsync(ct))
+                .Where(a => Sites.SiteEndpoints.SlugInUrl().Match(a.PageUrl) is { Success: true } m && m.Groups[1].Value == site.Slug)
+                .Select(a => (site.DocId, a.Id)));
+        }
+
+        commentIds = [.. commentIds.Union(siteComments.Select(c => c.AnnotationId))];
         var comments = await db.Annotations.AsNoTracking()
             .Where(a => commentIds.Contains(a.Id) && a.DeletedAt == null && a.OrganizationId == orgId)
             .Select(a => new { a.Id, a.Body, a.ProjectId }).ToListAsync(ct);
         comments = [.. comments.Where(c => visibleProjects.Contains(c.ProjectId))];
 
-        var nodes = docs.Select(d => new DocGraphNode($"d:{d.Id}", "doc", d.Title, d.Id, null, d.Folder, d.Icon, d.Color, d.Kind == DocKinds.Board, d.Kind == DocKinds.Kanban))
+        var nodes = docs.Select(d => new DocGraphNode(
+                $"d:{d.Id}", "doc", d.Title, d.Id, null, d.Folder, d.Icon, d.Color, d.Kind == DocKinds.Board, d.Kind == DocKinds.Kanban, d.Kind == DocKinds.Site))
             .Concat(comments.Select(c => new DocGraphNode($"c:{c.Id}", "comment", Preview(c.Body, 60), null, c.Id, null)))
             .ToList();
         var ids = nodes.Select(n => n.Id).ToHashSet(StringComparer.Ordinal);
@@ -772,6 +809,7 @@ internal static class DocEndpoints
             .Select(l => new DocGraphEdge(
                 l.SourceDocId is { } sd ? $"d:{sd}" : $"c:{l.SourceAnnotationId}",
                 l.TargetDocId is { } td ? $"d:{td}" : l.TargetAnnotationId is { } ta ? $"c:{ta}" : ""))
+            .Concat(siteComments.Select(c => new DocGraphEdge($"d:{c.DocId}", $"c:{c.AnnotationId}")))
             .Where(e => ids.Contains(e.Source) && ids.Contains(e.Target) && e.Source != e.Target)
             .Distinct()
             .ToList();

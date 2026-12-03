@@ -52,6 +52,9 @@ public sealed class InklayerApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public FakeDiagramService Diagrams { get; } = new();
 
+    /// <summary>What the stand-in for Google Web Risk says is dangerous, by host.</summary>
+    public FakeSiteThreatLookup SiteThreats { get; } = new();
+
     public Task InitializeAsync() => Task.CompletedTask;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -64,6 +67,7 @@ public sealed class InklayerApiFactory : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("Inklayer:Auth:AuthRequestsPerMinute", "100000");
         builder.UseSetting("Inklayer:Sharing:PublicRequestsPerMinute", "100000");
         builder.UseSetting("Inklayer:IpData:Enabled", "false");
+        builder.UseSetting("Inklayer:Sites:RetireRepositoryUrl", ""); // tests give the scanner a database of their own
 
         // Two providers, so sign-in shows a chooser. Google's metadata is only fetched on a challenge, which tests don't follow.
         builder.UseSetting("Inklayer:Auth:Google:ClientId", "google-client");
@@ -105,6 +109,7 @@ public sealed class InklayerApiFactory : WebApplicationFactory<Program>, IAsyncL
             services.AddSingleton<Microsoft.Extensions.Options.IConfigureOptions<OpenIdConnectOptions>>(new FakeOidcBackchannel(Oidc));
             services.AddSingleton<Inklayer.Api.Features.Notifications.IEmailSender>(Emails);
             services.AddSingleton<Inklayer.Api.Features.Diagrams.IDiagramService>(Diagrams);
+            services.AddSingleton<Inklayer.Api.Features.Sites.ISiteThreatLookup>(SiteThreats);
             services.AddSingleton<Inklayer.Api.Features.Annotations.INetworkLookup, FakeNetworkLookup>();
             services.AddHttpClient(Inklayer.Api.Features.Notifications.NotificationDispatcher.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Outbound).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });

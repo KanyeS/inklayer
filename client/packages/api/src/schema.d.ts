@@ -280,6 +280,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every hosted site the caller can see, in every organisation, with its description and comments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostedSiteSummaryResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sites/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Inklayer-Upload-Token header: the built site as a zip, sent as the body */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteUploadResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteUploadResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activity": {
         parameters: {
             query?: never;
@@ -5337,6 +5418,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/docs/{docId}/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A hosted site's address and versions, with what the checks at upload found */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    docId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Upload a new version (Commenter and above): the built site as a zip, sent as the body. It goes live unless a check blocks it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    docId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteUploadResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteUploadResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/docs/{docId}/site/versions/{number}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Serve an earlier (or blocked-free) version again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    docId: string;
+                    number: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/docs/{docId}/site/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say what the site is (Commenter and above), for the list of sites */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    docId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SiteDescriptionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5639,7 +5870,7 @@ export interface components {
             folder: string;
             title: string;
             /** @enum {string} */
-            kind: "doc" | "board" | "kanban";
+            kind: "doc" | "board" | "kanban" | "site";
             icon: null | string;
             color: null | string;
             /** Format: date-time */
@@ -5816,6 +6047,8 @@ export interface components {
             board?: boolean;
             /** @default false */
             kanban?: boolean;
+            /** @default false */
+            site?: boolean;
         };
         DocGraphResponse: {
             nodes: components["schemas"]["DocGraphNode"][];
@@ -5873,7 +6106,7 @@ export interface components {
              * @default doc
              * @enum {string}
              */
-            kind?: "doc" | "board" | "kanban";
+            kind?: "doc" | "board" | "kanban" | "site";
         };
         DocRevisionContentResponse: {
             /** Format: uuid */
@@ -5923,7 +6156,7 @@ export interface components {
              * @default doc
              * @enum {string}
              */
-            kind?: "doc" | "board" | "kanban";
+            kind?: "doc" | "board" | "kanban" | "site";
         };
         DocTagCountResponse: {
             tag: string;
@@ -5964,6 +6197,8 @@ export interface components {
             boards?: boolean;
             /** @default false */
             kanban?: boolean;
+            /** @default false */
+            sites?: boolean;
         };
         FolderRequest: {
             path: string;
@@ -5985,6 +6220,35 @@ export interface components {
             name: string;
             email: null | string;
             role: components["schemas"]["Role"];
+        };
+        HostedSiteSummaryResponse: {
+            /** Format: uuid */
+            docId: string;
+            /** Format: uuid */
+            organizationId: string;
+            organizationName: string;
+            title: string;
+            folder: string;
+            description: string;
+            url: string;
+            /** Format: int32 */
+            liveVersion: null | number;
+            scanStatus: null | string;
+            /** Format: int32 */
+            fileCount: number;
+            /** Format: int64 */
+            bytes: number;
+            uploadedBy: null | components["schemas"]["DocActor"];
+            /** Format: date-time */
+            uploadedAt: null | string;
+            /** Format: int32 */
+            openComments: number;
+            /** Format: int32 */
+            resolvedComments: number;
+            /** Format: date-time */
+            lastActivityAt: string;
+            icon?: null | string;
+            color?: null | string;
         };
         InboxResponse: {
             /** Format: int32 */
@@ -6451,7 +6715,7 @@ export interface components {
              * @default doc
              * @enum {string}
              */
-            kind?: "doc" | "board" | "kanban";
+            kind?: "doc" | "board" | "kanban" | "site";
         };
         SignInProvider: {
             id: string;
@@ -6482,6 +6746,45 @@ export interface components {
             providers: components["schemas"]["SignInProviderResponse"][];
             redirectUriPrefix: string;
             yourProviders: string[];
+        };
+        SiteDescriptionRequest: {
+            description?: null | string;
+        };
+        SiteFindingResponse: {
+            /** @enum {string} */
+            severity: "refused" | "blocked" | "warning" | "info";
+            title: string;
+            detail: null | string;
+            link: null | string;
+        };
+        SiteResponse: {
+            url: string;
+            /** Format: int32 */
+            liveVersion: null | number;
+            versions: components["schemas"]["SiteVersionResponse"][];
+            canUpload: boolean;
+            /** @default  */
+            description?: string;
+        };
+        SiteUploadResponse: {
+            version: null | components["schemas"]["SiteVersionResponse"];
+            findings: components["schemas"]["SiteFindingResponse"][];
+        };
+        SiteVersionResponse: {
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            fileCount: number;
+            /** Format: int64 */
+            bytes: number;
+            /** @enum {string} */
+            scanStatus: "clean" | "warnings" | "blocked";
+            findings: components["schemas"]["SiteFindingResponse"][];
+            externalHosts: string[];
+            uploadedBy: components["schemas"]["DocActor"];
+            /** Format: date-time */
+            createdAt: string;
+            live: boolean;
         };
         StorageCategoryResponse: {
             id: string;
@@ -6766,6 +7069,7 @@ export interface components {
             sharing?: null | boolean;
             boards?: null | boolean;
             kanban?: null | boolean;
+            sites?: null | boolean;
         };
         UpdateIntegrationRequest: {
             name?: null | string;
@@ -6905,6 +7209,7 @@ export type FeaturesResponse = components['schemas']['FeaturesResponse'];
 export type FolderRequest = components['schemas']['FolderRequest'];
 export type FoundIssue = components['schemas']['FoundIssue'];
 export type GrantResponse = components['schemas']['GrantResponse'];
+export type HostedSiteSummaryResponse = components['schemas']['HostedSiteSummaryResponse'];
 export type InboxResponse = components['schemas']['InboxResponse'];
 export type IntegrationCreatedResponse = components['schemas']['IntegrationCreatedResponse'];
 export type IntegrationResponse = components['schemas']['IntegrationResponse'];
@@ -6963,6 +7268,11 @@ export type SignInProvider = components['schemas']['SignInProvider'];
 export type SignInProviderResponse = components['schemas']['SignInProviderResponse'];
 export type SignInProviderSource = components['schemas']['SignInProviderSource'];
 export type SignInProvidersResponse = components['schemas']['SignInProvidersResponse'];
+export type SiteDescriptionRequest = components['schemas']['SiteDescriptionRequest'];
+export type SiteFindingResponse = components['schemas']['SiteFindingResponse'];
+export type SiteResponse = components['schemas']['SiteResponse'];
+export type SiteUploadResponse = components['schemas']['SiteUploadResponse'];
+export type SiteVersionResponse = components['schemas']['SiteVersionResponse'];
 export type StorageCategoryResponse = components['schemas']['StorageCategoryResponse'];
 export type StorageDeleteRequest = components['schemas']['StorageDeleteRequest'];
 export type StorageDeletedResponse = components['schemas']['StorageDeletedResponse'];

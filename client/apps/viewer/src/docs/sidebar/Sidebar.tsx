@@ -3,6 +3,7 @@ import {
   Building2,
   FilePlus2,
   FolderPlus,
+  Globe,
   LayoutDashboard,
   Network,
   Search,
@@ -113,7 +114,7 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
     });
 
   const { me } = useMe();
-  const createDoc = async (parent: string, title: string, kind: "doc" | "board" | "kanban" = "doc") => {
+  const createDoc = async (parent: string, title: string, kind: "doc" | "board" | "kanban" | "site" = "doc") => {
     const doc = await docsApi.create(orgId, title, parent, kind);
     navigate(docPath(orgId, doc.id));
   };
@@ -176,6 +177,11 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
               {me.features.kanban && (
                 <IconButton title="New kanban" onClick={() => setDraft({ kind: "kanban", parent: "" })}>
                   <SquareKanban />
+                </IconButton>
+              )}
+              {me.features.sites && (
+                <IconButton title="New hosted site" onClick={() => setDraft({ kind: "site", parent: "" })}>
+                  <Globe />
                 </IconButton>
               )}
               <IconButton title="New folder" onClick={() => setDraft({ kind: "folder", parent: "" })}>

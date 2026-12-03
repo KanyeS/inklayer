@@ -2,7 +2,8 @@ namespace Inklayer.Api.Auth;
 
 /// <summary>
 /// Requires the <see cref="CsrfHeader.Name"/> header on state-changing requests that rely on the session cookie.
-/// Bearer-token requests are exempt, because they can't be forged cross-site.
+/// Bearer-token requests are exempt, because they can't be forged cross-site; so are hosted-site uploads with an upload token
+/// (<see cref="Features.Sites.SiteUploadTokens"/>), which don't use the cookie and carry a header no cross-site form can send.
 /// </summary>
 internal sealed class CsrfMiddleware(RequestDelegate next)
 {
@@ -12,7 +13,8 @@ internal sealed class CsrfMiddleware(RequestDelegate next)
         var isProtectedPath = request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
             || request.Path.StartsWithSegments("/auth/logout", StringComparison.OrdinalIgnoreCase);
         var isSafeMethod = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method);
-        var usesBearer = request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+        var usesBearer = request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            || request.Headers.ContainsKey(Features.Sites.SiteUploadTokens.Header);
 
         if (isProtectedPath && !isSafeMethod && !usesBearer && !request.Headers.ContainsKey(CsrfHeader.Name))
         {

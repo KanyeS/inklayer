@@ -131,6 +131,31 @@ internal sealed class KanbanBoardConfiguration : IEntityTypeConfiguration<Kanban
     }
 }
 
+internal sealed class HostedSiteConfiguration : IEntityTypeConfiguration<HostedSite>
+{
+    public void Configure(EntityTypeBuilder<HostedSite> builder)
+    {
+        builder.HasKey(s => s.DocId);
+        builder.Property(s => s.Slug).HasMaxLength(HostedSite.SlugLength);
+        builder.Property(s => s.Description).HasMaxLength(HostedSite.MaxDescriptionLength);
+        builder.HasIndex(s => s.Slug).IsUnique();
+        builder.HasIndex(s => s.OrganizationId);
+        builder.HasOne<Doc>().WithOne().HasForeignKey<HostedSite>(s => s.DocId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SiteVersionConfiguration : IEntityTypeConfiguration<SiteVersion>
+{
+    public void Configure(EntityTypeBuilder<SiteVersion> builder)
+    {
+        builder.HasKey(v => v.Id);
+        builder.Property(v => v.Entry).HasMaxLength(200);
+        builder.Property(v => v.ScanStatus).HasMaxLength(16);
+        builder.HasIndex(v => new { v.DocId, v.Number }).IsUnique();
+        builder.HasOne<Doc>().WithMany().HasForeignKey(v => v.DocId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class KanbanTaskConfiguration : IEntityTypeConfiguration<KanbanTask>
 {
     public void Configure(EntityTypeBuilder<KanbanTask> builder)

@@ -21,6 +21,7 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
   describe(`${browser}: the launcher on ${realSite ? new URL(realSite).origin : "the test's own site"}`, () => {
     const server = new FakeServer();
     const testSite = new TestSite();
+    const sandboxedSite = new TestSite({ sandboxed: true });
     let site: string;
     let origin: string;
     let driver: Driver;
@@ -56,9 +57,10 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
     before(async () => {
       await server.start();
       if (!realSite) await testSite.start();
+      await sandboxedSite.start();
       site = realSite ?? testSite.url;
       origin = new URL(site).origin;
-      server.originsWithComments = [origin];
+      server.originsWithComments = [origin, new URL(sandboxedSite.url).origin];
       driver = await launch();
       harness = new Harness(driver, server);
       await signIn();
@@ -69,10 +71,19 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
       await driver?.close();
       server.stop();
       testSite.stop();
+      sandboxedSite.stop();
     });
 
     test("shows by itself on a site with comments", async () => {
       const tab = await driver.open(site);
+      await waitForLauncher(tab, true);
+      await tab.close();
+    });
+
+    // Hosted prototype sites run in a CSP sandbox (an opaque origin): the extension must still work on them.
+    test("shows by itself on a sandboxed page, as hosted sites are served", async () => {
+      const tab = await driver.open(sandboxedSite.url);
+      assert.equal(await tab.evaluate("self.origin"), "null", "The page should be in an opaque origin.");
       await waitForLauncher(tab, true);
       await tab.close();
     });
@@ -86,7 +97,7 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
         assert.equal(await launcherShown(tab), false);
         await tab.close();
       } finally {
-        server.originsWithComments = [origin];
+        server.originsWithComments = [origin, new URL(sandboxedSite.url).origin];
         await signIn();
       }
     });

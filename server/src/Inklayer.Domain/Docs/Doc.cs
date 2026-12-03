@@ -112,7 +112,13 @@ public static class DocKinds
     /// <summary>A Jira-style board of tasks in columns (<see cref="KanbanBoard"/>).</summary>
     public const string Kanban = "kanban";
 
-    public static bool IsValid(string? kind) => kind is Doc or Board or Kanban;
+    /// <summary>A built prototype site, uploaded as a zip and served sandboxed for comments (<see cref="HostedSite"/>).</summary>
+    public const string Site = "site";
+
+    public static bool IsValid(string? kind) => kind is Doc or Board or Kanban or Site;
+
+    /// <summary>Kinds whose <see cref="Doc.Content"/> is written by the server, not typed: there's no text to edit live.</summary>
+    public static bool HasNoText(string? kind) => kind is Site;
 
     /// <summary>Kinds whose Yjs document holds maps, not text: any edit is a change, and history keeps the whole state.</summary>
     public static bool HasCards(string? kind) => kind is Board or Kanban;

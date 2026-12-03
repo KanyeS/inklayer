@@ -44,6 +44,9 @@ public static class StoredObjectKinds
     public const string CommentThumbnail = "comment.thumbnail";
     public const string BoardImage = "board.image";
 
+    /// <summary>A file of a hosted site's upload (see <c>HostedSite</c>).</summary>
+    public const string SiteFile = "site.file";
+
     /// <summary>A file in the store that nothing refers to any more (left by an upload that failed half-way, or by older versions).</summary>
     public const string Unattached = "unattached";
 

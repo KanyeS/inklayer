@@ -88,3 +88,14 @@ public sealed class FakeDiagramService : Inklayer.Api.Features.Diagrams.IDiagram
         return at < 0 ? null : new(at + 1, "didn't expect \"BROKEN\" here", "Parse error");
     }
 }
+
+/// <summary>Stands in for Google Web Risk: hosts in <see cref="Dangerous"/> are on its lists.</summary>
+public sealed class FakeSiteThreatLookup : Inklayer.Api.Features.Sites.ISiteThreatLookup
+{
+    public System.Collections.Concurrent.ConcurrentDictionary<string, string> Dangerous { get; } = new(StringComparer.Ordinal);
+
+    public bool Configured { get; set; } = true;
+
+    public Task<IReadOnlyList<(string Host, string Threat)>> SearchAsync(IReadOnlyList<string> hosts, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<(string Host, string Threat)>>([.. hosts.Where(Dangerous.ContainsKey).Select(h => (h, Dangerous[h]))]);
+}

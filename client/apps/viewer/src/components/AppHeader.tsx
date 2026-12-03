@@ -16,6 +16,7 @@ import {
   Check,
   ChevronsUpDown,
   FileText,
+  Globe,
   House,
   LayoutGrid,
   LogOut,
@@ -47,11 +48,13 @@ export function AppHeader({ wide }: { wide?: boolean }) {
       ? "home"
       : path.startsWith("/pages")
         ? "pages"
-        : /^\/orgs\/[^/]+\/(docs|graph)/.test(path)
-          ? "docs"
-          : path.startsWith("/orgs/") || path.startsWith("/projects/")
-            ? "products"
-            : null;
+        : path.startsWith("/hosted-sites")
+          ? "sites"
+          : /^\/orgs\/[^/]+\/(docs|graph)/.test(path)
+            ? "docs"
+            : path.startsWith("/orgs/") || path.startsWith("/projects/")
+              ? "products"
+              : null;
 
   return (
     <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
@@ -66,6 +69,11 @@ export function AppHeader({ wide }: { wide?: boolean }) {
           <NavLink to="/pages" icon={FileText} active={section === "pages"}>
             Pages
           </NavLink>
+          {me.features.sites && (
+            <NavLink to="/hosted-sites" icon={Globe} active={section === "sites"}>
+              Sites
+            </NavLink>
+          )}
         </nav>
         {org && (
           <>

@@ -266,6 +266,59 @@
         }
       }
     },
+    "/api/sites": {
+      "get": {
+        "tags": [
+          "Sites"
+        ],
+        "summary": "Every hosted site the caller can see, in every organisation, with its description and comments",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HostedSiteSummaryResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/uploads": {
+      "post": {
+        "tags": [
+          "Sites"
+        ],
+        "summary": "Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Inklayer-Upload-Token header: the built site as a zip, sent as the body",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteUploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activity": {
       "get": {
         "tags": [
@@ -5244,6 +5297,158 @@
           }
         }
       }
+    },
+    "/api/docs/{docId}/site": {
+      "get": {
+        "tags": [
+          "Sites"
+        ],
+        "summary": "A hosted site\u0027s address and versions, with what the checks at upload found",
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sites"
+        ],
+        "summary": "Upload a new version (Commenter and above): the built site as a zip, sent as the body. It goes live unless a check blocks it.",
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteUploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs/{docId}/site/versions/{number}/live": {
+      "post": {
+        "tags": [
+          "Sites"
+        ],
+        "summary": "Serve an earlier (or blocked-free) version again",
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/docs/{docId}/site/description": {
+      "put": {
+        "tags": [
+          "Sites"
+        ],
+        "summary": "Say what the site is (Commenter and above), for the list of sites",
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteDescriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6507,7 +6712,8 @@
             "enum": [
               "doc",
               "board",
-              "kanban"
+              "kanban",
+              "site"
             ],
             "type": "string"
           },
@@ -7220,6 +7426,10 @@
           "kanban": {
             "type": "boolean",
             "default": false
+          },
+          "site": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -7459,7 +7669,8 @@
             "enum": [
               "doc",
               "board",
-              "kanban"
+              "kanban",
+              "site"
             ],
             "type": "string",
             "default": "doc"
@@ -7623,7 +7834,8 @@
             "enum": [
               "doc",
               "board",
-              "kanban"
+              "kanban",
+              "site"
             ],
             "type": "string",
             "default": "doc"
@@ -7793,6 +8005,10 @@
           "kanban": {
             "type": "boolean",
             "default": false
+          },
+          "sites": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -7871,6 +8087,114 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "HostedSiteSummaryResponse": {
+        "required": [
+          "docId",
+          "organizationId",
+          "organizationName",
+          "title",
+          "folder",
+          "description",
+          "url",
+          "liveVersion",
+          "scanStatus",
+          "fileCount",
+          "bytes",
+          "uploadedBy",
+          "uploadedAt",
+          "openComments",
+          "resolvedComments",
+          "lastActivityAt"
+        ],
+        "type": "object",
+        "properties": {
+          "docId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "liveVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "scanStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fileCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uploadedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocActor"
+              }
+            ]
+          },
+          "uploadedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "openComments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resolvedComments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9644,7 +9968,8 @@
             "enum": [
               "doc",
               "board",
-              "kanban"
+              "kanban",
+              "site"
             ],
             "type": "string",
             "default": "doc"
@@ -9765,6 +10090,169 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SiteDescriptionRequest": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SiteFindingResponse": {
+        "required": [
+          "severity",
+          "title",
+          "detail",
+          "link"
+        ],
+        "type": "object",
+        "properties": {
+          "severity": {
+            "enum": [
+              "refused",
+              "blocked",
+              "warning",
+              "info"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SiteResponse": {
+        "required": [
+          "url",
+          "liveVersion",
+          "versions",
+          "canUpload"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "liveVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteVersionResponse"
+            }
+          },
+          "canUpload": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      },
+      "SiteUploadResponse": {
+        "required": [
+          "version",
+          "findings"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SiteVersionResponse"
+              }
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFindingResponse"
+            }
+          }
+        }
+      },
+      "SiteVersionResponse": {
+        "required": [
+          "number",
+          "fileCount",
+          "bytes",
+          "scanStatus",
+          "findings",
+          "externalHosts",
+          "uploadedBy",
+          "createdAt",
+          "live"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scanStatus": {
+            "enum": [
+              "clean",
+              "warnings",
+              "blocked"
+            ],
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteFindingResponse"
+            }
+          },
+          "externalHosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uploadedBy": {
+            "$ref": "#/components/schemas/DocActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "live": {
+            "type": "boolean"
           }
         }
       },
@@ -10921,6 +11409,12 @@
               "null",
               "boolean"
             ]
+          },
+          "sites": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -11197,6 +11691,9 @@
     },
     {
       "name": "Sharing"
+    },
+    {
+      "name": "Sites"
     },
     {
       "name": "Activity"
