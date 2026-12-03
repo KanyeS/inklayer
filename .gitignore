@@ -11,6 +11,7 @@ TestResults/
 node_modules/
 dist/
 dist-firefox/
+e2e-work/
 .vite/
 *.tsbuildinfo
 coverage/
