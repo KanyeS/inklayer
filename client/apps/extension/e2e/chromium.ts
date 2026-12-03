@@ -3,7 +3,11 @@ import path from "node:path";
 import { type BrowserContext, chromium, type Page } from "playwright-core";
 import { asJson, type Driver, inTime, NAVIGATION_TIMEOUT_MS, type Tab, withSiteAccess, workDir } from "./driver.ts";
 
-/** Chromium through Playwright, with the Chrome build (dist/) loaded unpacked. */
+/**
+ * Playwright's own Chromium, which is Google's Chrome for Testing: Chrome's engine and version, built for automation, so
+ * it still loads an unpacked extension from the command line. The Chrome build (dist/) is loaded that way. For Google
+ * Chrome as people install it, see chrome.ts.
+ */
 
 function tab(page: Page): Tab {
   return {
@@ -13,6 +17,28 @@ function tab(page: Page): Tab {
     },
     screenshot: () => page.screenshot(),
     close: () => page.close(),
+  };
+}
+
+/**
+ * A driver for a browser context that has the extension loaded: opens its popup page, for the tests' requests.
+ * `close` shuts the browser down and removes what it used.
+ */
+export async function chromiumDriver(
+  context: BrowserContext,
+  extensionId: string,
+  close: () => Promise<void>,
+): Promise<Driver> {
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  return {
+    open: async (url) => {
+      const page = await context.newPage();
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS }).catch(() => undefined);
+      return tab(page);
+    },
+    extension: () => tab(popup),
+    close,
   };
 }
 
@@ -26,20 +52,9 @@ export async function launchChromium(): Promise<Driver> {
     viewport: { width: 1280, height: 800 },
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-  const popup = await context.newPage();
-  await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
-
-  return {
-    open: async (url) => {
-      const page = await context.newPage();
-      await page.goto(url, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS }).catch(() => undefined);
-      return tab(page);
-    },
-    extension: () => tab(popup),
-    close: async () => {
-      await context.close();
-      await rm(profile, { recursive: true, force: true });
-      await rm(extension, { recursive: true, force: true });
-    },
-  };
+  return chromiumDriver(context, new URL(worker.url()).host, async () => {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+    await rm(extension, { recursive: true, force: true });
+  });
 }

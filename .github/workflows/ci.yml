@@ -101,9 +101,10 @@ jobs:
       - run: npm install -g "pnpm@$(node -p 'require("./package.json").engines.pnpm')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @inklayer/extension build
-      # The full Chromium (the headless shell can't run extensions). Firefox comes with the runner.
+      # Playwright's Chrome for Testing (the headless shell can't run extensions). Google Chrome and Firefox come with
+      # the runner.
       - run: pnpm --filter @inklayer/extension exec playwright-core install --with-deps chromium
-      - run: firefox --version
+      - run: google-chrome --version && firefox --version
       # On a page the test serves itself: no internet needed. The real-site sweep (e2e:sites) stays a manual run.
       - run: pnpm --filter @inklayer/extension e2e
       - name: Keep failure screenshots
