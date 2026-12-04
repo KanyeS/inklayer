@@ -19,6 +19,8 @@ internal sealed class AnnotationConfiguration : IEntityTypeConfiguration<Annotat
         builder.Property(a => a.PageUrl).HasMaxLength(LivePageUrl.MaxLength);
         builder.HasIndex(a => new { a.ProjectId, a.PageUrl, a.CreatedAt });
         builder.HasOne<Project>().WithMany().HasForeignKey(a => a.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        // A feature that's deleted leaves its comments in the product, with no feature.
+        builder.HasOne<ProductFeature>().WithMany().HasForeignKey(a => a.FeatureId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

@@ -2,6 +2,7 @@ import type {
   ActivityItemResponse,
   ActivityResponse,
   DocSummaryResponse,
+  FeatureMatchResponse,
   LivePageAnnotationsResponse,
   LiveProjectResponse,
   PullRequestPageResponse,
@@ -41,6 +42,8 @@ export interface LiveInit {
   lastProjectId: string | null;
   /** The products whose comments this site shows (the user's last pick here); empty for all products. */
   siteProjectIds?: string[];
+  /** The product (one they can comment in) and feature whose page addresses match this page, if any. */
+  match?: FeatureMatchResponse | null;
   /** The Inklayer server, for links to docs and comments. */
   serverUrl: string;
   /** Which major features are on for this server. */
@@ -71,7 +74,10 @@ export type LiveRequest =
       viewportWidth: number;
       includeQuery: boolean;
       includeHash: boolean;
+      /** The feature picked; left out to let the server pick by the page's address. */
+      featureId?: string;
     }
+  | { type: "live.features"; projectId: string }
   | { type: "live.update"; id: string; version: number; status?: "Open" | "Resolved"; body?: string }
   | { type: "live.delete"; id: string; version: number }
   | { type: "live.activity"; thisSite: boolean; kind?: ActivityItem["kind"]; before?: string }

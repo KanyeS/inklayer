@@ -39,6 +39,8 @@ internal static class InklayerTools
           Each organisation has spaces: General (everyone in it) and one per product (only people with access to that product).
           Docs, boards, kanbans and sites go in General unless you pass productId; put product-specific work in its product's
           space. [[Title]] links prefer a doc in the same space, then General, then other products.
+        - Products have features (list_features): named parts with the page addresses that belong to them. Comments and
+          docs in a product can be in one of its features; put product docs in the feature they're about (featureId).
         - Boards (kind "board" in list_docs) live among the docs: canvases of cards (docs, notes, links, columns) with arrows.
           Read them with read_board and change them with edit_board, not read_doc/edit_doc.
         - Kanbans (kind "kanban") live among the docs too: Jira-style columns of tasks with keys like WEB-12, assignees, due
@@ -73,6 +75,21 @@ internal static class InklayerTools
     public static async Task<string> ListProjects(
         [Description("Organisation id (from whoami)")] Guid orgId, AccessService access, InklayerDbContext db, CancellationToken ct) =>
         ToolResults.ToJson(ToolResults.Value<object>(await ProjectEndpoints.ListAsync(orgId, false, access, db, ct)));
+
+    [McpServerTool(Name = "list_features", ReadOnly = true), Description(
+        "A product's features: named parts of it (Checkout in Shop), each with the page addresses that belong to it (urlPatterns, * for any " +
+        "characters) and its open comments and docs. New comments go in the feature whose patterns match their page.")]
+    public static async Task<string> ListFeatures([Description("Product (project) id")] Guid projectId, AccessService access, InklayerDbContext db, CancellationToken ct) =>
+        ToolResults.ToJson(ToolResults.Value<object>(await ProductFeatureEndpoints.ListAsync(projectId, access, db, ct)));
+
+    [McpServerTool(Name = "set_comment_feature", Idempotent = true, OpenWorld = false), Description("Put a comment in one of its product's features (list_features), or in none.")]
+    public static async Task<string> SetCommentFeature(
+        [Description("Comment id")] Guid commentId, AccessService access, InklayerDbContext db, CancellationToken ct,
+        [Description("Feature id; omit for none")] Guid? featureId = null)
+    {
+        ToolResults.Value<object>(await ProductFeatureEndpoints.SetCommentFeatureAsync(commentId, new SetCommentFeatureRequest(featureId), access, db, ct));
+        return ToolResults.ToJson(new { CommentId = commentId, FeatureId = featureId });
+    }
 
     [McpServerTool(Name = "list_pages", ReadOnly = true), Description("Web pages in a project that have comments, with open and resolved counts, most recently active first.")]
     public static async Task<string> ListPages([Description("Project id")] Guid projectId, AccessService access, InklayerDbContext db, CancellationToken ct) =>
@@ -289,9 +306,10 @@ internal static class InklayerTools
         AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, DocText text, TimeProvider clock, FeatureSwitches features,
         DiagramChecker diagrams, IHttpContextAccessor http, CancellationToken ct,
         [Description("Folder path, e.g. Research/Interviews; empty for the top level")] string? folder = null, [Description("Markdown to start with")] string? content = null,
-        [Description("Product id (from list_projects) whose space it goes in, so only people with access to that product see it; omit for the organisation's General space")] Guid? productId = null)
+        [Description("Product id (from list_projects) whose space it goes in, so only people with access to that product see it; omit for the organisation's General space")] Guid? productId = null,
+        [Description("With productId: the feature of that product it's about (from list_features)")] Guid? featureId = null)
     {
-        var created = ToolResults.Value<DocSummaryResponse>(await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title, ProjectId: productId), access, currentUser, db, indexer, clock, features, ct));
+        var created = ToolResults.Value<DocSummaryResponse>(await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title, ProjectId: productId, FeatureId: featureId), access, currentUser, db, indexer, clock, features, ct));
         var url = DocUrl(http, orgId, created.Id);
         if (string.IsNullOrEmpty(content))
         {

@@ -25,6 +25,81 @@
         }
       }
     },
+    "/api/orgs/{orgId}/features/match": {
+      "get": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "The product and feature whose URL patterns best match ?url=, among products the caller can comment in; 204 if none",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureMatchResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/annotations/{annotationId}/feature": {
+      "put": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Put a comment in a feature of its product, or in none (Commenter and above)",
+        "parameters": [
+          {
+            "name": "annotationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCommentFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/orgs/{orgId}/access-map/{principalType}/{principalId}": {
       "get": {
         "tags": [
@@ -1049,6 +1124,142 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/features": {
+      "get": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "The product\u0027s features, by name",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Add a feature (Managers)",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/features/{featureId}": {
+      "patch": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Rename a feature or change its patterns (Managers)",
+        "parameters": [
+          {
+            "name": "featureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Delete a feature; its comments and docs stay in the product, with no feature (Managers)",
+        "parameters": [
+          {
+            "name": "featureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -6328,6 +6539,13 @@
           },
           "via": {
             "type": "string"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6558,6 +6776,13 @@
           },
           "via": {
             "type": "string"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6937,6 +7162,48 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateFeatureRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "urlPatterns": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoPaths": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRestricted": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -7097,6 +7364,13 @@
           "includeHash": {
             "type": "boolean",
             "default": false
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7750,6 +8024,19 @@
               "null",
               "string"
             ]
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "featureName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7871,6 +8158,22 @@
           }
         }
       },
+      "DocSpaceFeatureResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "DocSpaceResponse": {
         "required": [
           "projectId",
@@ -7897,6 +8200,15 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "features": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocSpaceFeatureResponse"
             }
           }
         }
@@ -7954,6 +8266,13 @@
             "default": "doc"
           },
           "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "featureId": {
             "type": [
               "null",
               "string"
@@ -8057,6 +8376,85 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeatureMatchResponse": {
+        "required": [
+          "projectId",
+          "projectName",
+          "featureId",
+          "featureName"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "featureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "featureName": {
+            "type": "string"
+          }
+        }
+      },
+      "FeatureResponse": {
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "urlPatterns",
+          "repoPaths",
+          "isRestricted",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "urlPatterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRestricted": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openComments": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "docs": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -9179,6 +9577,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9953,6 +10358,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SetCommentFeatureRequest": {
+        "type": "object",
+        "properties": {
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -11540,6 +11957,43 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "UpdateFeatureRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "urlPatterns": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoPaths": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRestricted": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

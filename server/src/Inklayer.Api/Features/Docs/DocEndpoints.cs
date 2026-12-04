@@ -17,16 +17,21 @@ public sealed record DocActor(Guid Id, string DisplayName, string? FullName = nu
 /// <param name="Color">The icon's colour, <c>#rrggbb</c>, or null for the theme's.</param>
 /// <param name="Kind">A markdown doc, a board of cards, or a kanban of tasks.</param>
 /// <param name="ProjectId">The product whose space it's in, or null for General.</param>
+/// <param name="FeatureId">The feature of that product it's about, or null.</param>
 public sealed record DocSummaryResponse(
     Guid Id, string Folder, string Title, DateTime UpdatedAt, IReadOnlyList<string> Tags, string? Icon = null, string? Color = null,
-    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc, Guid? ProjectId = null);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc, Guid? ProjectId = null, Guid? FeatureId = null);
+
+/// <summary>A product's feature, as a doc space lists it.</summary>
+public sealed record DocSpaceFeatureResponse(Guid Id, string Name);
 
 /// <summary>A space the caller can see: General, or a product's.</summary>
 /// <param name="ProjectId">The product, or null for General.</param>
 /// <param name="Name">The product's name, or "General".</param>
 /// <param name="CanEdit">Whether the caller can add, rename, move and delete docs and folders here.</param>
 /// <param name="Folders">Its folders, including ones that only exist because a doc is in them, sorted.</param>
-public sealed record DocSpaceResponse(Guid? ProjectId, string Name, bool CanEdit, IReadOnlyList<string> Folders);
+/// <param name="Features">For a product: its features, by name, for putting docs in them.</param>
+public sealed record DocSpaceResponse(Guid? ProjectId, string Name, bool CanEdit, IReadOnlyList<string> Folders, IReadOnlyList<DocSpaceFeatureResponse>? Features = null);
 
 /// <param name="Folders">General's folders, including ones that only exist because a doc is in them, sorted.</param>
 /// <param name="Docs">Every doc the caller can see, in every space; each says its space.</param>
@@ -52,12 +57,15 @@ public sealed record DocCommentLinkResponse(Guid AnnotationId, Guid ProjectId, s
 /// <param name="CommentLinks">Comments this doc links to (ids only; <c>GET /api/annotations/{id}</c> has the details).</param>
 /// <param name="ProjectId">The product whose space it's in, or null for General.</param>
 /// <param name="ProjectName">That product's name; null for General.</param>
+/// <param name="FeatureId">The feature of that product it's about, or null.</param>
+/// <param name="FeatureName">That feature's name.</param>
 public sealed record DocResponse(
     Guid Id, Guid OrganizationId, string Folder, string Title, int Version, DateTime CreatedAt, DateTime UpdatedAt, DocActor? UpdatedBy,
     bool CanEdit, IReadOnlyList<string> Tags, IReadOnlyList<DocSummaryResponse> Backlinks, IReadOnlyList<DocCommentLinkResponse> CommentBacklinks,
     IReadOnlyList<DocLinkResponse> Links, IReadOnlyList<Guid> CommentLinks, IReadOnlyList<Notifications.PersonResponse>? People = null,
     string? Icon = null, string? Color = null, bool CanManage = false, DocOrganizationResponse? SharedFrom = null, IReadOnlyList<DocOrgShareResponse>? SharedWith = null,
-    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc, Guid? ProjectId = null, string? ProjectName = null);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc, Guid? ProjectId = null, string? ProjectName = null,
+    Guid? FeatureId = null, string? FeatureName = null);
 
 /// <param name="Id">The organisation.</param>
 public sealed record DocOrganizationResponse(Guid Id, string Name);
@@ -78,11 +86,13 @@ public sealed record DocChangedResponse(DocResponse Doc, IReadOnlyList<Guid> Rel
 /// <param name="Kind">"doc" (the default), "board", "kanban" or "site".</param>
 /// <param name="KeyPrefix">For a kanban: the prefix of its task keys (<c>WEB</c> for <c>WEB-12</c>); made from the title if left out.</param>
 /// <param name="ProjectId">The product whose space it goes in; null or left out for General.</param>
-public sealed record CreateDocRequest(string? Folder, string Title, string? Kind = null, string? KeyPrefix = null, Guid? ProjectId = null);
+/// <param name="FeatureId">With a product: the feature of it the doc is about.</param>
+public sealed record CreateDocRequest(string? Folder, string Title, string? Kind = null, string? KeyPrefix = null, Guid? ProjectId = null, Guid? FeatureId = null);
 
-/// <summary>Moves a doc to another space, keeping its folder and title.</summary>
+/// <summary>Moves a doc to another space, keeping its folder and title, and/or puts it in a feature of its product.</summary>
 /// <param name="ProjectId">The product to move it to, or null for General.</param>
-public sealed record MoveDocSpaceRequest(int Version, Guid? ProjectId);
+/// <param name="FeatureId">With a product: the feature of it the doc is about; null for none.</param>
+public sealed record MoveDocSpaceRequest(int Version, Guid? ProjectId, Guid? FeatureId = null);
 
 public sealed record UpdateDocRequest(int Version, string? Title, string? Folder);
 
@@ -179,14 +189,14 @@ internal static class DocEndpoints
 
         var scope = await access.GetDocScopeAsync(orgId, ct);
         var docs = await scope.Filter(db.Docs.AsNoTracking()).Where(d => d.DeletedAt == null)
-            .Select(d => new { d.Id, d.ProjectId, d.Folder, d.Title, d.UpdatedAt, d.Icon, d.Color, d.Kind }).ToListAsync(ct);
+            .Select(d => new { d.Id, d.ProjectId, d.FeatureId, d.Folder, d.Title, d.UpdatedAt, d.Icon, d.Color, d.Kind }).ToListAsync(ct);
         var ids = docs.Select(d => d.Id).ToHashSet();
         var tags = await TagsByDocAsync(db, orgId, ct);
         var spaces = await SpacesAsync(db, scope, ct);
         return TypedResults.Ok(new DocTreeResponse(
             spaces[0].Folders,
             [.. docs.OrderBy(d => d.Folder, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.Title, StringComparer.OrdinalIgnoreCase)
-                .Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, tags.GetValueOrDefault(d.Id, []), d.Icon, d.Color, d.Kind, d.ProjectId))],
+                .Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, tags.GetValueOrDefault(d.Id, []), d.Icon, d.Color, d.Kind, d.ProjectId, d.FeatureId))],
             check.Role.Grants(Permission.Comment),
             await TagCountsAsync(db, orgId, ids, ct),
             await DocOrgShareEndpoints.SharedWithAsync(db, orgId, check.Role, ct),
@@ -201,13 +211,16 @@ internal static class DocEndpoints
             .Select(d => d.ProjectId!.Value).Distinct().ToListAsync(ct);
         var products = await db.Projects.AsNoTracking().Where(p => ids.Contains(p.Id) && (!p.IsArchived || used.Contains(p.Id)))
             .Select(p => new { p.Id, p.Name }).ToListAsync(ct);
+        var features = (await db.ProductFeatures.AsNoTracking().Where(f => ids.Contains(f.ProjectId)).Select(f => new { f.Id, f.ProjectId, f.Name }).ToListAsync(ct))
+            .ToLookup(f => f.ProjectId, f => new DocSpaceFeatureResponse(f.Id, f.Name));
         var spaces = new List<DocSpaceResponse>
         {
             new(null, "General", scope.GeneralRole?.Grants(Permission.Comment) == true, await FoldersAsync(db, scope.OrganizationId, null, ct)),
         };
         foreach (var p in products.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
         {
-            spaces.Add(new(p.Id, p.Name, scope.ProjectRoles[p.Id].Grants(Permission.Comment), await FoldersAsync(db, scope.OrganizationId, p.Id, ct)));
+            spaces.Add(new(p.Id, p.Name, scope.ProjectRoles[p.Id].Grants(Permission.Comment), await FoldersAsync(db, scope.OrganizationId, p.Id, ct),
+                [.. features[p.Id].OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)]));
         }
 
         return spaces;
@@ -268,11 +281,16 @@ internal static class DocEndpoints
             return Taken(folder, title);
         }
 
+        if (await FeatureProblemAsync(db, request.ProjectId, request.FeatureId, ct) is { } badFeature)
+        {
+            return badFeature;
+        }
+
         var userId = currentUser.Id!.Value;
         var now = clock.GetUtcNow().UtcDateTime;
         var doc = new Doc
         {
-            OrganizationId = orgId, ProjectId = request.ProjectId, Kind = kind, CreatedByUserId = userId, CreatedAt = now, UpdatedByUserId = userId, UpdatedAt = now,
+            OrganizationId = orgId, ProjectId = request.ProjectId, FeatureId = request.FeatureId, Kind = kind, CreatedByUserId = userId, CreatedAt = now, UpdatedByUserId = userId, UpdatedAt = now,
         };
         doc.Place(folder, title);
         if (kind == DocKinds.Kanban)
@@ -309,7 +327,7 @@ internal static class DocEndpoints
         await indexer.RelinkAsync(orgId, [doc.PathKey, doc.TitleKey], ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return TypedResults.Created($"/api/docs/{doc.Id}", new DocSummaryResponse(doc.Id, doc.Folder, doc.Title, doc.UpdatedAt, [], Kind: doc.Kind, ProjectId: doc.ProjectId));
+        return TypedResults.Created($"/api/docs/{doc.Id}", new DocSummaryResponse(doc.Id, doc.Folder, doc.Title, doc.UpdatedAt, [], Kind: doc.Kind, ProjectId: doc.ProjectId, FeatureId: doc.FeatureId));
     }
 
     /* ------------------------------------------------------------------ one doc */
@@ -422,8 +440,20 @@ internal static class DocEndpoints
             return Conflict("Someone else renamed or moved this doc. Reload to see the change.");
         }
 
+        if (await FeatureProblemAsync(db, request.ProjectId, request.FeatureId, ct) is { } badFeature)
+        {
+            return badFeature;
+        }
+
         if (doc.ProjectId == request.ProjectId)
         {
+            // Same space: only which feature it's about, a label (no new version).
+            if (doc.FeatureId != request.FeatureId)
+            {
+                await db.Docs.Where(d => d.Id == doc.Id).ExecuteUpdateAsync(u => u.SetProperty(d => d.FeatureId, request.FeatureId), ct);
+                doc.FeatureId = request.FeatureId;
+            }
+
             return TypedResults.Ok(new DocChangedResponse(await ResponseAsync(doc, check.Access!, currentUser, db, ct), []));
         }
 
@@ -442,6 +472,7 @@ internal static class DocEndpoints
         var userId = currentUser.Id!.Value;
         var now = clock.GetUtcNow().UtcDateTime;
         doc.ProjectId = request.ProjectId;
+        doc.FeatureId = request.FeatureId;
         doc.Version++;
         doc.UpdatedAt = now;
         doc.UpdatedByUserId = userId;
@@ -725,7 +756,12 @@ internal static class DocEndpoints
                     .Select(l => l.SourceDocId!.Value).ToListAsync(ct));
                 var oldPathKey = doc.PathKey;
                 doc.Place(renamedFolder(doc.Folder), doc.Title);
-                doc.ProjectId = target;
+                if (across)
+                {
+                    doc.ProjectId = target;
+                    doc.FeatureId = null;
+                }
+
                 moves.Add(new DocMove(doc.Id, oldPathKey, doc.TitleKey, doc.Folder, doc.Title));
                 doc.Version++;
                 doc.UpdatedAt = now;
@@ -1091,8 +1127,16 @@ internal static class DocEndpoints
             access.IsHome ? null : await db.Organizations.AsNoTracking().Where(o => o.Id == doc.OrganizationId).Select(o => new DocOrganizationResponse(o.Id, o.Name)).SingleAsync(ct),
             access.IsHome ? await DocOrgShareEndpoints.SharesAsync(db, doc.Id, ct) : null,
             doc.Kind, doc.ProjectId,
-            doc.ProjectId is { } projectId ? await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.Name).SingleOrDefaultAsync(ct) : null);
+            doc.ProjectId is { } projectId ? await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.Name).SingleOrDefaultAsync(ct) : null,
+            doc.FeatureId,
+            doc.FeatureId is { } featureId ? await db.ProductFeatures.AsNoTracking().Where(f => f.Id == featureId).Select(f => f.Name).SingleOrDefaultAsync(ct) : null);
     }
+
+    /// <summary>Why a doc can't be put in <paramref name="featureId"/>: it must be a feature of the doc's product. Null when it can.</summary>
+    private static async Task<IResult?> FeatureProblemAsync(InklayerDbContext db, Guid? projectId, Guid? featureId, CancellationToken ct) =>
+        featureId is not { } id ? null
+        : projectId is { } p && await db.ProductFeatures.AnyAsync(f => f.Id == id && f.ProjectId == p, ct) ? null
+        : Invalid("featureId", "A doc's feature must be one of its product's.");
 
     /// <summary>The comments, among <paramref name="ids"/>, that the caller can see.</summary>
     internal static async Task<List<DocCommentLinkResponse>> CommentsAsync(IReadOnlyCollection<Guid> ids, CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)

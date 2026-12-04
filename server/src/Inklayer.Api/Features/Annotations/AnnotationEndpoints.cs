@@ -42,7 +42,8 @@ internal static partial class AnnotationEndpoints
     }
 
     /// <summary>Where a new annotation goes: a project, and the page's normalised URL.</summary>
-    internal readonly record struct AnnotationTarget(Guid ProjectId, Guid OrganizationId, string PageUrl);
+    /// <param name="FeatureId">The feature picked for it; when null, the one whose URL patterns best match the page (if any).</param>
+    internal readonly record struct AnnotationTarget(Guid ProjectId, Guid OrganizationId, string PageUrl, Guid? FeatureId = null);
 
     /// <summary>Validates and saves a new annotation. The caller has already checked <see cref="Permission.Comment"/>.</summary>
     internal static async Task<IResult> CreateCoreAsync(
@@ -58,6 +59,12 @@ internal static partial class AnnotationEndpoints
             errors["color"] = ["Must be a hex colour like #f59e0b."];
         }
 
+        var features = await db.ProductFeatures.AsNoTracking().Where(f => f.ProjectId == target.ProjectId).ToListAsync(ct);
+        if (target.FeatureId is { } picked && !features.Any(f => f.Id == picked))
+        {
+            errors["featureId"] = ["That feature isn't in this product."];
+        }
+
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
@@ -69,6 +76,7 @@ internal static partial class AnnotationEndpoints
         {
             PageUrl = target.PageUrl,
             ProjectId = target.ProjectId,
+            FeatureId = target.FeatureId ?? Domain.Projects.FeaturePatterns.Best(features, target.PageUrl)?.Id,
             OrganizationId = target.OrganizationId,
             AuthorUserId = userId,
             Kind = kind,
@@ -261,7 +269,7 @@ internal static partial class AnnotationEndpoints
             (await Issues.IssueService.ForAsync(db, [annotation.Id], ct)).GetValueOrDefault(annotation.Id, []),
             (await Issues.IssueService.CommentsForAsync(db, [annotation.Id], ct)).GetValueOrDefault(annotation.Id, []),
             (await Media.MediaEndpoints.ForAsync(db, [annotation.Id], ct)).GetValueOrDefault(annotation.Id, []))
-        { Via = annotation.Via });
+        { Via = annotation.Via, FeatureId = annotation.FeatureId });
     }
 
     /* ---------------------------------------------------------------- replies */
@@ -551,7 +559,7 @@ internal static partial class AnnotationEndpoints
         a.Id, a.ProjectId, a.PageUrl, a.Kind, a.Status, a.Body, a.Color, new RawJson(a.Anchor), new RawJson(a.Geometry), a.ViewportWidth, a.Version,
         authors.GetValueOrDefault(a.AuthorUserId) ?? new AuthorSummary(a.AuthorUserId, "", null),
         a.CreatedAt, a.UpdatedAt, a.ResolvedAt, a.ResolvedByUserId,
-        CanEdit(a, role, userId), CanEdit(a, role, userId), a.OrganizationId) { Via = a.Via };
+        CanEdit(a, role, userId), CanEdit(a, role, userId), a.OrganizationId) { Via = a.Via, FeatureId = a.FeatureId };
 
     private static JsonElement Parse(string json)
     {

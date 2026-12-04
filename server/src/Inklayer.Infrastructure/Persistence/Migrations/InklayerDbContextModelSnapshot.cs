@@ -46,6 +46,9 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("FeatureId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Geometry")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -93,6 +96,8 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FeatureId");
 
                     b.HasIndex("ProjectId", "PageUrl", "CreatedAt");
 
@@ -527,6 +532,30 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.ToTable("AccessRequests");
                 });
 
+            modelBuilder.Entity("Inklayer.Domain.Authorization.Audience", b =>
+                {
+                    b.Property<string>("ResourceType")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ResourceType", "ResourceId", "TeamId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("TeamId");
+
+                    b.ToTable("Audiences");
+                });
+
             modelBuilder.Entity("Inklayer.Domain.Docs.Doc", b =>
                 {
                     b.Property<Guid>("Id")
@@ -549,6 +578,9 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("FeatureId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Folder")
@@ -609,6 +641,8 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FeatureId");
 
                     b.HasIndex("OrganizationId", "PathKey")
                         .IsUnique()
@@ -1727,6 +1761,48 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.ToTable("TeamMembers");
                 });
 
+            modelBuilder.Entity("Inklayer.Domain.Projects.ProductFeature", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsRestricted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RepoPaths")
+                        .IsRequired()
+                        .HasMaxLength(25050)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UrlPatterns")
+                        .IsRequired()
+                        .HasMaxLength(25050)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProductFeatures");
+                });
+
             modelBuilder.Entity("Inklayer.Domain.Projects.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2192,6 +2268,11 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Inklayer.Domain.Annotations.Annotation", b =>
                 {
+                    b.HasOne("Inklayer.Domain.Projects.ProductFeature", null)
+                        .WithMany()
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Inklayer.Domain.Projects.Project", null)
                         .WithMany()
                         .HasForeignKey("ProjectId")
@@ -2270,8 +2351,22 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Inklayer.Domain.Authorization.Audience", b =>
+                {
+                    b.HasOne("Inklayer.Domain.Organizations.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Inklayer.Domain.Docs.Doc", b =>
                 {
+                    b.HasOne("Inklayer.Domain.Projects.ProductFeature", null)
+                        .WithMany()
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Inklayer.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
@@ -2568,6 +2663,15 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Inklayer.Domain.Projects.ProductFeature", b =>
+                {
+                    b.HasOne("Inklayer.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Inklayer.Domain.Projects.Project", b =>

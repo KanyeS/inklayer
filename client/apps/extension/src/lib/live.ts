@@ -1,4 +1,5 @@
 import outfitLatinUrl from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
+import type { FeatureMatchResponse } from "@inklayer/api";
 import { api } from "./api";
 import { NotSignedInError } from "./auth";
 import { bytesToBase64 } from "./base64";
@@ -257,6 +258,10 @@ const HANDLERS: Handlers = {
     await chrome.storage.local.set({ lastLiveProjectId: projectId });
     return created;
   },
+  "live.features": async (r) =>
+    (await api.get("/api/projects/{projectId}/features", { params: { path: { projectId: r.projectId } } })).map(
+      (f) => ({ id: f.id, name: f.name }),
+    ),
   "live.update": ({ id, version, status, body }) =>
     api.patch("/api/annotations/{annotationId}", {
       params: { path: { annotationId: id } },
@@ -471,9 +476,24 @@ function panelFont(): Promise<string> {
   return panelFontData;
 }
 
+/**
+ * The product and feature whose page addresses match `url`, in the first organisation (of those the user comments in)
+ * that has one. Null when none do, or the server can't say.
+ */
+async function featureMatch(url: string): Promise<FeatureMatchResponse | null> {
+  const orgIds = [...new Set((await projects.get()).filter((p) => p.canComment).map((p) => p.organizationId))];
+  for (const orgId of orgIds) {
+    const found = await api
+      .get("/api/orgs/{orgId}/features/match", { params: { path: { orgId }, query: { url } } })
+      .catch(() => null);
+    if (found) return found;
+  }
+  return null;
+}
+
 /** Everything the panel needs to start on a page: the user's projects, the page's comments, and settings. */
 async function init(url: string): Promise<LiveInit> {
-  const [all, pages, stored, settings, on, pullRequest, claudeImprove] = await Promise.all([
+  const [all, pages, stored, settings, on, pullRequest, claudeImprove, match] = await Promise.all([
     projects.get(),
     pageComments(url),
     chrome.storage.local.get(["lastLiveProjectId", SITE_PRODUCTS_KEY, IMPROVE_HINT_HIDDEN]),
@@ -481,6 +501,7 @@ async function init(url: string): Promise<LiveInit> {
     features.get(),
     pullRequestOf(url),
     helperEnabled(),
+    featureMatch(url),
   ]);
   const last = stored.lastLiveProjectId as string | undefined;
   return {
@@ -488,6 +509,7 @@ async function init(url: string): Promise<LiveInit> {
     pages,
     lastProjectId: last && all.some((p) => p.id === last && p.canComment) ? last : null,
     siteProjectIds: siteProductsFor(stored[SITE_PRODUCTS_KEY], safeOrigin(url), all),
+    match,
     serverUrl: new URL(settings.serverUrl ?? "").origin,
     features: on,
     pullRequest,

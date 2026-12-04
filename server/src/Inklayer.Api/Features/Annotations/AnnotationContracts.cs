@@ -34,7 +34,8 @@ public sealed record CreateLiveAnnotationRequest(
     JsonElement Geometry,
     [property: Range(0, 20000)] int ViewportWidth,
     bool IncludeQuery = false,
-    bool IncludeHash = false);
+    bool IncludeHash = false,
+    Guid? FeatureId = null);
 
 /// <param name="DocLinks">The <c>[[doc]]</c> links in the body, with the doc each one opens (null if it doesn't exist yet).</param>
 /// <param name="MentionedIn">Docs that link this comment.</param>
@@ -53,6 +54,9 @@ public sealed record AnnotationResponse(
 {
     /// <summary>The app that left the comment for its author ("Claude Code"), shown as "via …"; empty if they made it themselves.</summary>
     public string Via { get; init; } = "";
+
+    /// <summary>The feature of the product it's about, or null.</summary>
+    public Guid? FeatureId { get; init; }
 }
 
 /// <summary>A reply in a comment's thread, oldest first.</summary>
@@ -80,6 +84,9 @@ public sealed record AnnotationDetailResponse(
 {
     /// <summary>The app that left the comment for its author ("Claude Code"), shown as "via …"; empty if they made it themselves.</summary>
     public string Via { get; init; } = "";
+
+    /// <summary>The feature of the product it's about, or null.</summary>
+    public Guid? FeatureId { get; init; }
 }
 
 public sealed record AnnotationRevisionResponse(int Version, string Action, AuthorSummary Actor, DateTime OccurredAt, JsonElement State);

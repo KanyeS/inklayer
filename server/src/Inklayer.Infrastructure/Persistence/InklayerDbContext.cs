@@ -34,6 +34,10 @@ public sealed class InklayerDbContext(DbContextOptions<InklayerDbContext> option
 
     public DbSet<Project> Projects => Set<Project>();
 
+    public DbSet<ProductFeature> ProductFeatures => Set<ProductFeature>();
+
+    public DbSet<Audience> Audiences => Set<Audience>();
+
     public DbSet<Team> Teams => Set<Team>();
 
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();

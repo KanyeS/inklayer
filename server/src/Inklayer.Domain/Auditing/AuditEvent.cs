@@ -41,6 +41,9 @@ public static class AuditActions
     public const string InvitationAccepted = "invitation.accepted";
     public const string ProjectCreated = "project.created";
     public const string ProjectUpdated = "project.updated";
+    public const string FeatureCreated = "feature.created";
+    public const string FeatureUpdated = "feature.updated";
+    public const string FeatureDeleted = "feature.deleted";
     public const string TeamCreated = "team.created";
     public const string TeamUpdated = "team.updated";
     public const string TeamDeleted = "team.deleted";

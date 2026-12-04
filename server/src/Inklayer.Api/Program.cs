@@ -69,6 +69,7 @@ try
     app.MapAppsEndpoints();
     app.MapOrganizationEndpoints();
     app.MapProjectEndpoints();
+    app.MapProductFeatureEndpoints();
     app.MapTeamEndpoints();
     app.MapAccessEndpoints();
     app.MapAccessRequestEndpoints();

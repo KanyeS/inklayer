@@ -64,9 +64,12 @@ export const docsApi = {
   doc: (docId: string) => api.get("/api/docs/{docId}", doc(docId)),
   update: (docId: string, body: { version: number; title?: string; folder?: string }) =>
     api.patch("/api/docs/{docId}", { ...doc(docId), body }),
-  /** Moves a doc to another space (a product, or General with null), keeping its folder and title. */
-  moveSpace: (docId: string, version: number, projectId: string | null) =>
-    api.put("/api/docs/{docId}/space", { ...doc(docId), body: { version, projectId } }),
+  /**
+   * Moves a doc to another space (a product, or General with null), keeping its folder and title, and/or puts it in a
+   * feature of that product (null for none).
+   */
+  moveSpace: (docId: string, version: number, projectId: string | null, featureId: string | null = null) =>
+    api.put("/api/docs/{docId}/space", { ...doc(docId), body: { version, projectId, featureId } }),
   delete: (docId: string, version: number) =>
     api.delete("/api/docs/{docId}", { params: { path: { docId }, query: { version } } }),
   /** Brings a deleted doc back where it was, with its text, tags and links. */

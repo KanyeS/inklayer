@@ -17,6 +17,7 @@ import { type FormEvent, useState } from "react";
 import { useMe } from "@/App";
 import { AccessSection } from "@/components/access/AccessSection";
 import { RequestAccess } from "@/components/access/RequestAccess";
+import { FeaturesSection } from "@/components/features/FeaturesSection";
 import { IssueTrackersSection } from "@/components/Issues";
 import { ErrorText, Loading, Page, PageTitle } from "@/components/Layout";
 import { PagesTable } from "@/components/PagesTable";
@@ -72,12 +73,16 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         <Tabs defaultValue={window.location.hash === "#access" ? "access" : "pages"}>
           <TabsList variant="line" className="mb-4">
             <TabsTrigger value="pages">Pages</TabsTrigger>
+            <TabsTrigger value="features">Features</TabsTrigger>
             {canShare && <TabsTrigger value="sharing">Sharing</TabsTrigger>}
             <TabsTrigger value="access">Access</TabsTrigger>
             {isManager && <TabsTrigger value="settings">Settings</TabsTrigger>}
           </TabsList>
           <TabsContent value="pages">
             <Pages project={project.data} />
+          </TabsContent>
+          <TabsContent value="features">
+            <FeaturesSection projectId={project.data.id} canManage={isManager} />
           </TabsContent>
           {canShare && (
             <TabsContent value="sharing">

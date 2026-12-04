@@ -21,6 +21,9 @@ public sealed class Doc
     /// <summary>The product whose space it's in, or null for the organisation's General space. Paths are unique per space.</summary>
     public Guid? ProjectId { get; set; }
 
+    /// <summary>For a doc in a product's space: the feature of that product it's about, or null.</summary>
+    public Guid? FeatureId { get; set; }
+
     /// <summary>What it is: a markdown doc or a board (<see cref="DocKinds"/>). A board's Yjs document holds cards and arrows
     /// instead of text, and its <see cref="Content"/> is a markdown summary its editors write (the docs on it as links, and its notes'
     /// text), so links, backlinks and search work for boards too.</summary>

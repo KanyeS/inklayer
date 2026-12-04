@@ -43,6 +43,9 @@ public sealed class Annotation
 
     public required Guid ProjectId { get; init; }
 
+    /// <summary>The part of the product it's about (<see cref="Projects.ProductFeature"/>), or null for none. Set from the page's address when it's made.</summary>
+    public Guid? FeatureId { get; set; }
+
     public required Guid OrganizationId { get; init; }
 
     public required Guid AuthorUserId { get; init; }

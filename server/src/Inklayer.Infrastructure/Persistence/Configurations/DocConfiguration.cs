@@ -32,6 +32,7 @@ internal sealed class DocConfiguration : IEntityTypeConfiguration<Doc>
         builder.HasOne<Organization>().WithMany().HasForeignKey(d => d.OrganizationId).OnDelete(DeleteBehavior.Cascade);
         // Products are archived, not deleted; they only go with their organisation.
         builder.HasOne<Project>().WithMany().HasForeignKey(d => d.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<ProductFeature>().WithMany().HasForeignKey(d => d.FeatureId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

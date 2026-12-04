@@ -148,7 +148,7 @@ internal static class LiveEndpoints
             return InvalidUrl();
         }
 
-        var target = new AnnotationEndpoints.AnnotationTarget(projectId, project.OrganizationId, key);
+        var target = new AnnotationEndpoints.AnnotationTarget(projectId, project.OrganizationId, key, request.FeatureId);
         return await AnnotationEndpoints.CreateCoreAsync(
             target, request.Kind!.Value, request.Body, request.Color, request.Anchor, request.Geometry, request.ViewportWidth, check.Role, currentUser, db, indexer, notifications, clock, ct);
     }
