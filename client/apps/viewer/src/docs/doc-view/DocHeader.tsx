@@ -1,4 +1,4 @@
-import { initials, safeColor } from "@inklayer/overlay";
+import { initials, safeColor } from "@pinmeld/overlay";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,9 +8,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@inklayer/ui/components/alert-dialog";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
+} from "@pinmeld/ui/components/alert-dialog";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +18,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
-import { cn } from "@inklayer/ui/lib/utils";
+} from "@pinmeld/ui/components/dropdown-menu";
+import { cn } from "@pinmeld/ui/lib/utils";
 import {
   BookOpen,
   Building2,

@@ -1,4 +1,4 @@
-import type { KanbanSettingsResponse, PersonResponse, TaskSummaryResponse } from "@inklayer/api";
+import type { KanbanSettingsResponse, PersonResponse, TaskSummaryResponse } from "@pinmeld/api";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 

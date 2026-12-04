@@ -6,7 +6,7 @@ import { HANDLED_REQUEST_TYPES, handleLive } from "../src/lib/live";
 function browser(o: { on: boolean; permission: boolean; host?: (message: { type: string }) => unknown }) {
   const stored: Record<string, unknown> = {
     claudeImprove: o.on,
-    serverUrl: "https://inklayer.example",
+    serverUrl: "https://pinmeld.example",
     tokens: { accessToken: "a", refreshToken: null, expiresAt: Date.now() + 60_000 },
   };
   const sendNativeMessage = vi.fn(async (_host: string, message: { type: string }) => {

@@ -1,4 +1,4 @@
-import type { Draft } from "@inklayer/overlay";
+import type { Draft } from "@pinmeld/overlay";
 
 /**
  * A tab's recording, kept by the background while the person moves between pages. The recording itself is made
@@ -10,7 +10,7 @@ export interface RecorderState {
   /** Choosing what to share (the browser's prompt is up), recording, or finished with the recording kept. */
   phase: "choosing" | "recording" | "done";
   /**
-   * Where it's recorded: a hidden extension page (Chrome), Inklayer's sidebar (Firefox), or a small window. The sidebar
+   * Where it's recorded: a hidden extension page (Chrome), Pinmeld's sidebar (Firefox), or a small window. The sidebar
    * and the window need a click to start (Firefox only shares from a click in the page that records).
    */
   mode: "hidden" | "sidebar" | "window";

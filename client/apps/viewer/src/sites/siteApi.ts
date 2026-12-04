@@ -4,7 +4,7 @@ import type {
   SiteResponse,
   SiteUploadResponse,
   SiteVersionResponse,
-} from "@inklayer/api";
+} from "@pinmeld/api";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -52,7 +52,7 @@ export async function uploadSite(docId: string, zip: File): Promise<SiteUploadRe
   const response = await fetch(`/api/docs/${docId}/site`, {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/zip", "X-Inklayer-Csrf": "1" },
+    headers: { "Content-Type": "application/zip", "X-Pinmeld-Csrf": "1" },
     body: zip,
   });
   const body = (await response.json().catch(() => null)) as

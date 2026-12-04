@@ -2,7 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** The step-by-step setup guide for integrations, in the repository's docs. */
-const GUIDE = "https://github.com/KanyeS/inklayer/blob/main/docs/integrations.md";
+const GUIDE = "https://github.com/KanyeS/pinmeld/blob/main/docs/integrations.md";
 
 /** Sections of the guide; each is a heading anchor in docs/integrations.md. */
 export type GuideSection =

@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@inklayer/ui/components/tabs";
+import { Button } from "@pinmeld/ui/components/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pinmeld/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { Bot, Check, Copy, ExternalLink } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -13,10 +13,10 @@ import { queries } from "@/lib/queries";
 import { useAction } from "@/lib/query";
 
 /** The server name assistants list the tools under. */
-const NAME = "inklayer";
+const NAME = "pinmeld";
 
 /**
- * Apps such as Claude that the person allowed to use Inklayer as them (through the MCP endpoint), with a way to
+ * Apps such as Claude that the person allowed to use Pinmeld as them (through the MCP endpoint), with a way to
  * disconnect each, and how to add a new one: one assistant at a time, in tabs.
  */
 export function ConnectedApps() {
@@ -33,8 +33,8 @@ export function ConnectedApps() {
       <SectionTitle>AI assistants</SectionTitle>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
         {me.features.mcp
-          ? "AI assistants you've allowed to use Inklayer as you: to read and reply to comments, and read and edit docs, wherever your role allows."
-          : "AI assistants are turned off on this server. Apps you connected before can't use Inklayer while it's off; you can still disconnect them here."}
+          ? "AI assistants you've allowed to use Pinmeld as you: to read and reply to comments, and read and edit docs, wherever your role allows."
+          : "AI assistants are turned off on this server. Apps you connected before can't use Pinmeld while it's off; you can still disconnect them here."}
       </p>
       <ErrorText error={action.error ?? apps.error} />
       {apps.data?.length === 0 && (
@@ -142,12 +142,12 @@ function Step({ text, children }: { text: string; children: ReactNode }) {
 }
 
 /**
- * The review helper (client/apps/review, installed with Inklayer's Claude Code plugin): Claude Code tries pages in a
+ * The review helper (client/apps/review, installed with Pinmeld's Claude Code plugin): Claude Code tries pages in a
  * browser and leaves comments with screenshots and recordings. It signs in as a built-in app, not through MCP, so it's
  * offered whether or not AI assistants are on.
  */
 export function BrowserReviews() {
-  const install = `claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@inklayer --config server_url=${location.origin}`;
+  const install = `claude plugin marketplace add KanyeS/pinmeld && claude plugin install pinmeld@pinmeld --config server_url=${location.origin}`;
   const browser = "npx -y playwright-core@1.65.1 install chromium";
   return (
     <section>
@@ -158,7 +158,7 @@ export function BrowserReviews() {
       </p>
       <ol className="max-w-2xl space-y-4 text-sm">
         <li>
-          <Step text="1. Install Inklayer's Claude Code plugin:">
+          <Step text="1. Install Pinmeld's Claude Code plugin:">
             <CopyField value={install} />
           </Step>
         </li>

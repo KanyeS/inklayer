@@ -2,10 +2,10 @@
  * The markdown cheat sheet, as in the app: the same examples (packages/docs/src/markdownExamples.ts), previews drawn by
  * the app's renderer, and buttons to insert an example into the editor (applied to the selection) or copy it.
  */
-import { enhance } from "@inklayer/docs/enhance";
-import type { FormatId } from "@inklayer/docs/formatting";
-import { MARKDOWN_EXAMPLES } from "@inklayer/docs/markdownExamples";
-import { renderMarkdown } from "@inklayer/docs/reading";
+import { enhance } from "@pinmeld/docs/enhance";
+import type { FormatId } from "@pinmeld/docs/formatting";
+import { MARKDOWN_EXAMPLES } from "@pinmeld/docs/markdownExamples";
+import { renderMarkdown } from "@pinmeld/docs/reading";
 import { h } from "../../lib/dom";
 import { icon } from "./icons";
 

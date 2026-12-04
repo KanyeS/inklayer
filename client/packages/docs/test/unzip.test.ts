@@ -24,7 +24,7 @@ describe("reading .zip files", () => {
   it("reads compressed zips from other tools, with folders and non-English names", async () => {
     let made: Uint8Array;
     try {
-      const dir = mkdtempSync(join(tmpdir(), "inklayer-unzip-"));
+      const dir = mkdtempSync(join(tmpdir(), "pinmeld-unzip-"));
       mkdirSync(join(dir, "Notes", "Café"), { recursive: true });
       writeFileSync(join(dir, "Notes", "Café", "Menu ✓.md"), "Espresso ".repeat(200));
       writeFileSync(join(dir, "Notes", "Index.md"), "See [Menu](Café/Menu%20✓.md)");

@@ -1,4 +1,4 @@
-import type { Draft } from "@inklayer/overlay";
+import type { Draft } from "@pinmeld/overlay";
 import type { RecorderState } from "../lib/recorder-protocol";
 import { attachFullPage, attachPageDetails } from "./bug-context";
 import { call, messageOf, remember } from "./call";
@@ -136,7 +136,7 @@ export class Captures {
   }
 
   /**
-   * Sends what was chosen with a just-saved comment, with `hide` (Inklayer's own panel and bubbles) out of the screenshots.
+   * Sends what was chosen with a just-saved comment, with `hide` (Pinmeld's own panel and bubbles) out of the screenshots.
    * `here`: the comment is on this page (one carried from another page gets only its recording: this page's screenshot
    * and details would be the wrong page's). Returns a note saying what didn't work, or null.
    */

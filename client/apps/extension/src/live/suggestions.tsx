@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { decodeMentions, encodeMentions, type MentionPerson } from "@inklayer/overlay";
+import { decodeMentions, encodeMentions, type MentionPerson } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { DocLookup, PersonLookup } from "../lib/live";

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Samples a container's CPU and memory every few seconds: "epoch_seconds,cpu_percent,memory_mib" per line.
-#   loadtest/stats.sh inklayer-loadtest-server-1 > loadtest/results/stats.csv &
+#   loadtest/stats.sh pinmeld-loadtest-server-1 > loadtest/results/stats.csv &
 # Stops when the container does. report.py --stats reads the output.
 set -euo pipefail
 container="${1:?container name}"

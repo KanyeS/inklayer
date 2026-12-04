@@ -1,6 +1,6 @@
 /** Messages between a live tab and the background worker. Shared by both sides. Only types and the port name, so the content script doesn't pull in the SignalR client. */
 
-export const PRESENCE_PORT = "inklayer.presence";
+export const PRESENCE_PORT = "pinmeld.presence";
 
 export interface PresencePeer {
   id: string;

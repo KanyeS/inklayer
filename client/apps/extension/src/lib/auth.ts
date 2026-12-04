@@ -1,7 +1,7 @@
-import { retryWhenBusy } from "@inklayer/api";
+import { retryWhenBusy } from "@pinmeld/api";
 import { getSettings, type Tokens, updateSettings } from "./settings";
 
-export const CLIENT_ID = "inklayer-extension";
+export const CLIENT_ID = "pinmeld-extension";
 const SCOPES = "openid email profile offline_access";
 
 export class NotSignedInError extends Error {
@@ -10,13 +10,13 @@ export class NotSignedInError extends Error {
   }
 }
 
-/** The redirect URI to register on the server (Inklayer:Auth:ExtensionRedirectUris). */
+/** The redirect URI to register on the server (Pinmeld:Auth:ExtensionRedirectUris). */
 export function redirectUri(): string {
   return chrome.identity.getRedirectURL();
 }
 
 /**
- * Signs in with OAuth 2.0 authorization code + PKCE against the Inklayer server. The server sends the user to their sign-on
+ * Signs in with OAuth 2.0 authorization code + PKCE against the Pinmeld server. The server sends the user to their sign-on
  * provider (Google, or the organisation's SSO) if they don't have a session yet. Must run in the background worker: the popup closes when the sign-in window opens.
  */
 export async function signIn(serverUrl: string): Promise<void> {

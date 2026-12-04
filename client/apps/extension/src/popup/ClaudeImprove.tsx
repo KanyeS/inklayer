@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { useEffect, useState } from "react";
 import { type HelperStatus, NATIVE_MESSAGING, pluginCommand } from "@/lib/claude-helper";
 import { type InstallerOs, installerFor } from "@/lib/helper-installers";
@@ -7,7 +7,7 @@ import { ErrorText } from "./parts";
 
 /**
  * Turns the Improve button in the comment box on or off. It rewrites drafts with the Claude Code CLI on this computer
- * (the person's own Claude plan) through a small helper, set up once: with Inklayer's Claude Code plugin, or an
+ * (the person's own Claude plan) through a small helper, set up once: with Pinmeld's Claude Code plugin, or an
  * installer downloaded here.
  */
 export function ClaudeImprove({ serverUrl }: { serverUrl: string }) {
@@ -32,7 +32,7 @@ export function ClaudeImprove({ serverUrl }: { serverUrl: string }) {
     const on = !status?.enabled;
     // The permission request has to come first, inside the click.
     if (on && !(await chrome.permissions.request(NATIVE_MESSAGING))) {
-      setError("Inklayer needs permission to talk to the helper on this computer.");
+      setError("Pinmeld needs permission to talk to the helper on this computer.");
       return;
     }
     await check({ type: "setClaudeImprove", on });
@@ -52,7 +52,7 @@ export function ClaudeImprove({ serverUrl }: { serverUrl: string }) {
       <p className="text-muted-foreground">
         Adds an Improve button to the comment box: it turns a rough draft into a clear comment and, when you ask for
         ideas, suggests options from the page. It uses Claude Code on this computer, with your own Claude plan; your
-        draft and the page's text go to Claude, not to Inklayer, until you save.
+        draft and the page's text go to Claude, not to Pinmeld, until you save.
       </p>
       {status?.enabled && status.ready && <p>Ready{status.claude ? ` (${status.claude})` : ""}.</p>}
       {status?.enabled && !status.ready && (

@@ -1,4 +1,4 @@
-import { cn } from "@inklayer/ui/lib/utils";
+import { cn } from "@pinmeld/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@/lib/router";

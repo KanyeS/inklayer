@@ -4,7 +4,7 @@
  * attach, using its own helpers: the visitor's browser, OS and window, and the element's HTML with form values left out.
  */
 
-import { browserOf, elementHtml, osOf } from "@inklayer/overlay";
+import { browserOf, elementHtml, osOf } from "@pinmeld/overlay";
 import { $, h, replay } from "../lib/dom";
 import { ROSIE } from "../lib/people";
 import { scene } from "../lib/scene";
@@ -35,7 +35,7 @@ export function bugContext(): void {
     error.classList.remove("on");
     if (!explained)
       console.info(
-        "Inklayer demo: “Place order” fails on purpose, so the extension has real errors to attach to a comment.",
+        "Pinmeld demo: “Place order” fails on purpose, so the extension has real errors to attach to a comment.",
       );
     explained = true;
 

@@ -43,7 +43,7 @@ chrome.runtime.onMessage.addListener(
       if (message.type === "recording.draw") {
         const tabId = message.tabId ?? sender.tab?.id;
         if (tabId !== undefined)
-          void chrome.tabs.sendMessage(tabId, { type: "inklayer.recordingDraw" }).catch(() => undefined);
+          void chrome.tabs.sendMessage(tabId, { type: "pinmeld.recordingDraw" }).catch(() => undefined);
         return false;
       }
       if (message.type === "recording.done") {
@@ -136,7 +136,7 @@ async function handle(request: Request): Promise<unknown> {
 }
 
 /**
- * Pauses or resumes the whole extension. Paused, the content scripts are unregistered (pages load without any Inklayer
+ * Pauses or resumes the whole extension. Paused, the content scripts are unregistered (pages load without any Pinmeld
  * code), notifications stop polling, live cursors stop, and tabs already showing the panel take it down.
  */
 async function setPaused(on: boolean): Promise<void> {
@@ -150,12 +150,12 @@ async function setPaused(on: boolean): Promise<void> {
   await pauseNotifications();
   await stopPresence();
   for (const tab of await chrome.tabs.query({})) {
-    if (tab.id !== undefined) void chrome.tabs.sendMessage(tab.id, { type: "inklayer.paused" }).catch(() => undefined);
+    if (tab.id !== undefined) void chrome.tabs.sendMessage(tab.id, { type: "pinmeld.paused" }).catch(() => undefined);
   }
 }
 
 async function showPaused(on: boolean): Promise<void> {
-  await chrome.action.setTitle({ title: on ? "Inklayer (paused)" : "Inklayer" }).catch(() => undefined);
+  await chrome.action.setTitle({ title: on ? "Pinmeld (paused)" : "Pinmeld" }).catch(() => undefined);
 }
 
 async function state(): Promise<StateResponse> {

@@ -1,4 +1,4 @@
-import { createEditor, type DocEditor } from "@inklayer/docs/editor";
+import { createEditor, type DocEditor } from "@pinmeld/docs/editor";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 import { useMe } from "@/App";
 import { boardFromDiagram } from "@/boards/fromDiagram";

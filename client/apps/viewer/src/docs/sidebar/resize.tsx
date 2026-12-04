@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { PanelLeftOpen } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useCallback, useEffect, useState } from "react";
 
@@ -11,8 +11,8 @@ const COLLAPSE_BELOW = 140;
 /** Arrow keys on the handle move it this many pixels. */
 const KEY_STEP = 16;
 
-const WIDTH_KEY = "inklayer.docs.sidebarWidth";
-const COLLAPSED_KEY = "inklayer.docs.sidebarCollapsed";
+const WIDTH_KEY = "pinmeld.docs.sidebarWidth";
+const COLLAPSED_KEY = "pinmeld.docs.sidebarCollapsed";
 
 const clamp = (width: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width)));
 

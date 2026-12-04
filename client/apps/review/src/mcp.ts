@@ -14,7 +14,7 @@ export interface Tool {
   description: string;
   /** JSON Schema for the arguments. */
   inputSchema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
-  /** Read-only tools only look; the others change something (in the browser or on the Inklayer server). */
+  /** Read-only tools only look; the others change something (in the browser or on the Pinmeld server). */
   readOnly?: boolean;
   run(args: Record<string, unknown>): Promise<Content[]>;
 }

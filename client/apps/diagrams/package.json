@@ -1,5 +1,5 @@
 {
-  "name": "@inklayer/diagrams",
+  "name": "@pinmeld/diagrams",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -13,6 +13,6 @@
     "mermaid": "12.3.0"
   },
   "devDependencies": {
-    "@inklayer/docs": "workspace:*"
+    "@pinmeld/docs": "workspace:*"
   }
 }

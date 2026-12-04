@@ -1,15 +1,15 @@
-import { ApiError, createApi, errorMessage, retryWhenBusy } from "@inklayer/api";
+import { ApiError, createApi, errorMessage, retryWhenBusy } from "@pinmeld/api";
 import { getAccessToken, NotSignedInError } from "./auth";
 import { getSettings } from "./settings";
 
-export type { FeaturesResponse as Features, MeResponse as Me } from "@inklayer/api";
-export { ApiError } from "@inklayer/api";
+export type { FeaturesResponse as Features, MeResponse as Me } from "@pinmeld/api";
+export { ApiError } from "@pinmeld/api";
 
 /** The client builds requests against this placeholder; `authorizedFetch` sends them to the signed-in server. */
-const PLACEHOLDER = "https://inklayer.invalid";
+const PLACEHOLDER = "https://pinmeld.invalid";
 
 /**
- * Sends a request to the signed-in Inklayer server with the extension's bearer token, refreshing the token once on 401.
+ * Sends a request to the signed-in Pinmeld server with the extension's bearer token, refreshing the token once on 401.
  * Throws NotSignedInError when there's no server or the refreshed token is refused too.
  */
 async function authorizedFetch(request: Request): Promise<Response> {
@@ -33,7 +33,7 @@ async function authorizedFetch(request: Request): Promise<Response> {
   return response;
 }
 
-/** The Inklayer API, typed from the server's OpenAPI document (see @inklayer/api). */
+/** The Pinmeld API, typed from the server's OpenAPI document (see @pinmeld/api). */
 export const api = createApi({ baseUrl: PLACEHOLDER, fetch: authorizedFetch });
 
 /** For requests made outside `api`: sent again, after a wait, when the server is too busy to take them. */

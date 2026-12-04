@@ -1,13 +1,13 @@
-# Inklayer load test: the server, sized like the production Lightsail box, plus a stand-in sign-in provider and k6.
+# Pinmeld load test: the server, sized like the production Lightsail box, plus a stand-in sign-in provider and k6.
 #
-#   INKLAYER_IMAGE=inklayer-server:local docker compose -f loadtest/docker-compose.yml up -d caddy
+#   PINMELD_IMAGE=pinmeld-server:local docker compose -f loadtest/docker-compose.yml up -d caddy
 #   docker compose -f loadtest/docker-compose.yml run --rm k6               # PROFILE=ci by default
 #   docker compose -f loadtest/docker-compose.yml down -v
 #
 # Nothing here talks to production: no Litestream, no real sign-in, a throwaway database volume.
 # See docs/load-testing.md.
 
-name: inklayer-loadtest
+name: pinmeld-loadtest
 
 services:
   # Stand-in OpenID Connect provider. It signs anyone straight in (no login form) as the one load-test user, so the
@@ -24,10 +24,10 @@ services:
     # The server and k6 must reach it at the same address, because the issuer in its tokens comes from that address.
     # Locally both use http://oidc:8080. On Lightsail k6 runs on another instance, so both use the host's private IP.
     ports:
-      - "${INKLAYER_LOADTEST_BIND:-127.0.0.1}:${INKLAYER_LOADTEST_OIDC_PORT:-18081}:8080"
+      - "${PINMELD_LOADTEST_BIND:-127.0.0.1}:${PINMELD_LOADTEST_OIDC_PORT:-18081}:8080"
 
   server:
-    image: ${INKLAYER_IMAGE:?set INKLAYER_IMAGE to the server image under test}
+    image: ${PINMELD_IMAGE:?set PINMELD_IMAGE to the server image under test}
     depends_on:
       - oidc
     environment:
@@ -36,17 +36,17 @@ services:
       # The same limits as deploy/lightsail/docker-compose.yml (256 MB heap inside a 576 MB container).
       DOTNET_GCHeapHardLimit: "0x10000000"
       # Only for the stand-in provider's plain-HTTP address. People reach the server over HTTPS, through Caddy.
-      Inklayer__Auth__AllowInsecureHttp: "true"
-      Inklayer__Auth__BootstrapAdmins: loadtest@loadtest.example
-      Inklayer__Auth__Oidc__0__Id: loadtest
-      Inklayer__Auth__Oidc__0__DisplayName: Load test
-      Inklayer__Auth__Oidc__0__Authority: ${INKLAYER_LOADTEST_OIDC_URL:-http://oidc:8080}/loadtest
-      Inklayer__Auth__Oidc__0__ClientId: inklayer
-      Inklayer__Auth__Oidc__0__ClientSecret: not-a-secret
-      Inklayer__Auth__Oidc__0__Scopes: openid email profile
+      Pinmeld__Auth__AllowInsecureHttp: "true"
+      Pinmeld__Auth__BootstrapAdmins: loadtest@loadtest.example
+      Pinmeld__Auth__Oidc__0__Id: loadtest
+      Pinmeld__Auth__Oidc__0__DisplayName: Load test
+      Pinmeld__Auth__Oidc__0__Authority: ${PINMELD_LOADTEST_OIDC_URL:-http://oidc:8080}/loadtest
+      Pinmeld__Auth__Oidc__0__ClientId: pinmeld
+      Pinmeld__Auth__Oidc__0__ClientSecret: not-a-secret
+      Pinmeld__Auth__Oidc__0__Scopes: openid email profile
       # Every k6 virtual user is the same person, so allow them all a live connection, and room to sign in.
-      Inklayer__Presence__MaxConnectionsPerUser: "100000"
-      Inklayer__Auth__AuthRequestsPerMinute: "1000"
+      Pinmeld__Presence__MaxConnectionsPerUser: "100000"
+      Pinmeld__Auth__AuthRequestsPerMinute: "1000"
       # Trust only the fake GitLab's certificate (Caddy's own CA): the server reaches nothing else over HTTPS here.
       SSL_CERT_FILE: /tracker-ca/ca/root.crt
     expose:
@@ -55,7 +55,7 @@ services:
       - loadtest-data:/data
       - fake-gitlab-tls:/tracker-ca:ro
     # Production box: Lightsail micro (2 vCPU, 1 GB) with the server capped at 576 MB.
-    cpus: ${INKLAYER_LOADTEST_CPUS:-2}
+    cpus: ${PINMELD_LOADTEST_CPUS:-2}
     mem_limit: 576m
     memswap_limit: 576m
 
@@ -66,15 +66,15 @@ services:
     depends_on:
       - server
     environment:
-      INKLAYER_DOMAIN: inklayer.internal
+      PINMELD_DOMAIN: pinmeld.internal
       ACME_EMAIL: loadtest@loadtest.example
     volumes:
       - ../deploy/lightsail/Caddyfile:/etc/caddy/Caddyfile:ro
     networks:
       default:
-        aliases: [inklayer.internal]
+        aliases: [pinmeld.internal]
     ports:
-      - "${INKLAYER_LOADTEST_BIND:-127.0.0.1}:${INKLAYER_LOADTEST_PORT:-18443}:443"
+      - "${PINMELD_LOADTEST_BIND:-127.0.0.1}:${PINMELD_LOADTEST_PORT:-18443}:443"
 
   # A stand-in GitLab for the media scenario's issues: takes the comment's files and the issue, and throws them away.
   # GitLab connections must use https, so it's behind its own Caddy as https://gitlab.internal.
@@ -112,7 +112,7 @@ services:
     user: "${LOADTEST_UID:-1000}"
     working_dir: /loadtest
     environment:
-      BASE_URL: https://inklayer.internal
+      BASE_URL: https://pinmeld.internal
       # Caddy's own CA; nothing else is reachable from here.
       K6_INSECURE_SKIP_TLS_VERIFY: "true"
       PROFILE: ${PROFILE:-ci}
@@ -123,7 +123,7 @@ services:
     volumes:
       - ./k6:/loadtest:ro
       - ./results:/results
-    command: ["run", "--summary-export=/results/summary.json", "--out", "csv=/results/metrics.csv.gz", "/loadtest/inklayer.js"]
+    command: ["run", "--summary-export=/results/summary.json", "--out", "csv=/results/metrics.csv.gz", "/loadtest/pinmeld.js"]
 
 volumes:
   loadtest-data:

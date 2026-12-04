@@ -1,4 +1,4 @@
-import { copyText } from "@inklayer/overlay";
+import { copyText } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import type { LiveProject } from "../lib/live";
 import { call, messageOf } from "./call";

@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@inklayer/ui/components/avatar";
-import { Button } from "@inklayer/ui/components/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@pinmeld/ui/components/avatar";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,8 +7,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
-import { cn } from "@inklayer/ui/lib/utils";
+} from "@pinmeld/ui/components/dropdown-menu";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookText,
@@ -60,7 +60,7 @@ export function AppHeader({ wide }: { wide?: boolean }) {
     <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
       <div className={cn("mx-auto flex h-14 items-center gap-2 px-5", !wide && "max-w-6xl")}>
         <Link to="/" className="mr-1 font-heading text-lg font-bold tracking-tight">
-          Inklayer
+          Pinmeld
         </Link>
         {org && <OrgSwitcher current={org} section={section} />}
         <span className="mx-1 h-5 w-px bg-border" aria-hidden />

@@ -127,7 +127,7 @@ describe("leaving a comment", () => {
 
   it("saves it, then attaches the screenshot, the page's details and the recording", async () => {
     const { api, page, calls } = fakes();
-    const dir = mkdtempSync(join(tmpdir(), "inklayer-comment-test-"));
+    const dir = mkdtempSync(join(tmpdir(), "pinmeld-comment-test-"));
     const path = join(dir, "video.webm");
     writeFileSync(path, "webm");
     const recording: Recording = { path, seconds: 12, poster: Buffer.from("poster"), width: 1280, height: 800 };

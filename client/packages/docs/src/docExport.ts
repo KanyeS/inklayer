@@ -3,7 +3,7 @@
  * Obsidian draw), one self-contained HTML page (diagrams as SVG, maths as MathML, styles inside), the same page printed
  * to PDF, and a .zip of Markdown with a PNG for each diagram (for tools that can't draw mermaid).
  *
- * Exports are always in the light theme, whatever the reader's, and Inklayer's own syntax is made portable first:
+ * Exports are always in the light theme, whatever the reader's, and Pinmeld's own syntax is made portable first:
  * [[links]] become ordinary links into the app, <@mentions> become @names, comment and task links become links.
  */
 
@@ -51,7 +51,7 @@ function portableLink(link: WikiLink, context: ExportContext): string {
 }
 
 /**
- * The doc's Markdown with Inklayer's own syntax made portable: [[Doc]] → [Doc](url), [[comment:id]] → [label](url),
+ * The doc's Markdown with Pinmeld's own syntax made portable: [[Doc]] → [Doc](url), [[comment:id]] → [label](url),
  * [[task:WEB-12]] → [WEB-12: title](url), <@id> → @Name. Code (fenced and inline) is left exactly as it is.
  */
 export function portableMarkdown(text: string, context: ExportContext): string {
@@ -204,7 +204,7 @@ export function exportPage(title: string, body: string, { css = "", wide = false
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Inklayer">
+<meta name="generator" content="Pinmeld">
 <title>${escapeHtml(title)}</title>
 <style>${exportCss()}\n${css}</style>
 </head>
@@ -212,7 +212,7 @@ export function exportPage(title: string, body: string, { css = "", wide = false
 <main${wide ? ' class="export-wide"' : ""}>
 <h1 class="doc-export-title">${escapeHtml(title)}</h1>
 ${body}
-<p class="doc-export-footer">Exported from Inklayer on ${escapeHtml(exported)}.</p>
+<p class="doc-export-footer">Exported from Pinmeld on ${escapeHtml(exported)}.</p>
 </main>
 </body>
 </html>

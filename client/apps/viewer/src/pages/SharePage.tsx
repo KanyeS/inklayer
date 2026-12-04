@@ -1,7 +1,7 @@
-import type { PublicShareResponse } from "@inklayer/api";
-import { enhance } from "@inklayer/docs/enhance";
-import { renderMarkdown } from "@inklayer/docs/reading";
-import { Badge } from "@inklayer/ui/components/badge";
+import type { PublicShareResponse } from "@pinmeld/api";
+import { enhance } from "@pinmeld/docs/enhance";
+import { renderMarkdown } from "@pinmeld/docs/reading";
+import { Badge } from "@pinmeld/ui/components/badge";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, FileText, MessageSquare } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
@@ -22,7 +22,7 @@ export function SharePage({ token }: { token: string }) {
     <div className="min-h-svh bg-background">
       <header className="border-b">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-6 py-3 text-sm">
-          <span className="font-heading font-semibold">Inklayer</span>
+          <span className="font-heading font-semibold">Pinmeld</span>
           <Badge variant="secondary">
             <Eye data-icon="inline-start" />
             Read-only

@@ -1,5 +1,5 @@
-import type { DocEditor } from "@inklayer/docs/editor";
-import { applyFormat } from "@inklayer/docs/formatting";
+import type { DocEditor } from "@pinmeld/docs/editor";
+import { applyFormat } from "@pinmeld/docs/formatting";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/App";

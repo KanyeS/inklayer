@@ -6,14 +6,14 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 /**
- * Signing in to Inklayer as the person, with OAuth 2.0 authorization code + PKCE: the helper opens the server's sign-in
+ * Signing in to Pinmeld as the person, with OAuth 2.0 authorization code + PKCE: the helper opens the server's sign-in
  * page in their browser and waits on a loopback address for the code. The server knows this client
  * (FirstPartyClientSeeder.ReviewClientId) and asks the person to allow it once. Tokens are kept in
- * ~/.config/inklayer/review.json (only the person can read it), one entry per server, and refreshed as needed.
+ * ~/.config/pinmeld/review.json (only the person can read it), one entry per server, and refreshed as needed.
  * Unit-tested: test/auth.test.ts.
  */
 
-export const CLIENT_ID = "inklayer-review";
+export const CLIENT_ID = "pinmeld-review";
 /** The redirect addresses the server allows for this client, tried in order until one's port is free. */
 export const PORTS = [47821, 47822, 47823];
 const SCOPE = "openid profile offline_access";
@@ -31,7 +31,7 @@ export interface Tokens {
 
 export interface AuthOptions {
   serverUrl: string;
-  /** Where tokens are kept (default ~/.config/inklayer/review.json). */
+  /** Where tokens are kept (default ~/.config/pinmeld/review.json). */
   file?: string;
   fetch?: typeof fetch;
   /** Opens the sign-in page; by default in the person's browser. */
@@ -51,7 +51,7 @@ export class Auth {
 
   constructor(o: AuthOptions) {
     this.serverUrl = new URL(o.serverUrl).origin;
-    this.#file = o.file ?? join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "inklayer", "review.json");
+    this.#file = o.file ?? join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "pinmeld", "review.json");
     this.#fetch = o.fetch ?? fetch;
     this.#openUrl = o.openUrl ?? openInBrowser;
     this.#log = o.log ?? ((line) => process.stderr.write(`${line}\n`));
@@ -107,7 +107,7 @@ export class Auth {
 
     try {
       const code = waitForCode(server, state);
-      this.#log(`Sign in to Inklayer in your browser to let the review helper comment as you: ${url}`);
+      this.#log(`Sign in to Pinmeld in your browser to let the review helper comment as you: ${url}`);
       this.#openUrl(url.toString());
       const tokens = await this.#token({
         grant_type: "authorization_code",
@@ -115,7 +115,7 @@ export class Auth {
         redirect_uri: redirectUri,
         code_verifier: verifier,
       });
-      this.#log("Signed in to Inklayer.");
+      this.#log("Signed in to Pinmeld.");
       return tokens;
     } finally {
       // Free the port now, not when the browser's keep-alive connection times out.
@@ -142,7 +142,7 @@ export class Auth {
       error?: string;
     };
     if (!response.ok || !body.access_token) {
-      throw new Error(`Inklayer didn't sign the helper in: ${body.error_description ?? body.error ?? response.status}`);
+      throw new Error(`Pinmeld didn't sign the helper in: ${body.error_description ?? body.error ?? response.status}`);
     }
     const tokens: Tokens = {
       accessToken: body.access_token,
@@ -202,7 +202,7 @@ function waitForCode(server: Server, state: string): Promise<string> {
       const page = (message: string) =>
         response
           .writeHead(200, { "Content-Type": "text/html; charset=utf-8", Connection: "close" })
-          .end(`<!doctype html><title>Inklayer</title><p style="font:16px system-ui;margin:3em">${message}</p>`);
+          .end(`<!doctype html><title>Pinmeld</title><p style="font:16px system-ui;margin:3em">${message}</p>`);
       const error = url.searchParams.get("error");
       if (url.searchParams.get("state") !== state) {
         page("This sign-in wasn't started by the review helper.");

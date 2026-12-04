@@ -1,5 +1,5 @@
-import { Dialog, DialogContent, DialogTitle } from "@inklayer/ui/components/dialog";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Dialog, DialogContent, DialogTitle } from "@pinmeld/ui/components/dialog";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { FilePlus2, FileText, TextSearch } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { useProductFilter } from "@/lib/orgs";

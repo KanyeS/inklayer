@@ -4,8 +4,8 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
-import { cn } from "@inklayer/ui/lib/utils";
+} from "@pinmeld/ui/components/dropdown-menu";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Boxes, Building2, Check, ChevronDown, Puzzle } from "lucide-react";
 import { refreshAll } from "@/lib/query";
 import type { DocInfo, DocTree } from "../docsApi";

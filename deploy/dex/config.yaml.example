@@ -1,7 +1,7 @@
-# Dex: the identity server for running Inklayer by yourself. Copy to config.yaml and change the three marked values.
-# Steps: docs/sso-oidc.md, "Running Inklayer by yourself".
+# Dex: the identity server for running Pinmeld by yourself. Copy to config.yaml and change the three marked values.
+# Steps: docs/sso-oidc.md, "Running Pinmeld by yourself".
 
-# 1. The address people's browsers use for Dex. Inklayer's server must reach the same address.
+# 1. The address people's browsers use for Dex. Pinmeld's server must reach the same address.
 #    Behind Caddy: https://id.example.com   Plain-HTTP local trial: http://dex:5556 (see the doc)
 issuer: https://id.example.com
 
@@ -15,13 +15,13 @@ oauth2:
   skipApprovalScreen: true
 
 staticClients:
-  - id: inklayer
-    name: Inklayer
+  - id: pinmeld
+    name: Pinmeld
     # 2. A long random secret (openssl rand -hex 32), the same as OIDC_CLIENT_SECRET in .env.
     secret: change-me
     redirectURIs:
-      # Inklayer's address + /auth/callback/dex
-      - https://inklayer.example.com/auth/callback/dex
+      # Pinmeld's address + /auth/callback/dex
+      - https://pinmeld.example.com/auth/callback/dex
       - http://localhost:8080/auth/callback/dex
 
 enablePasswordDB: true

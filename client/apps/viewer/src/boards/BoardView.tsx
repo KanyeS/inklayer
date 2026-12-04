@@ -1,12 +1,12 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
+} from "@pinmeld/ui/components/dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import { Braces, Building2, Download, FileCode, FileDown, History, Image, Printer, Shapes, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

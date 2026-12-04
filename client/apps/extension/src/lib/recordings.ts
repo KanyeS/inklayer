@@ -6,7 +6,7 @@ import { putBytes } from "./api";
  * the comment is saved, then forgets it. Recordings not used within a day are dropped.
  */
 
-const DB_NAME = "inklayer-recordings";
+const DB_NAME = "pinmeld-recordings";
 const STORE = "recordings";
 const KEEP_MS = 24 * 60 * 60 * 1000;
 

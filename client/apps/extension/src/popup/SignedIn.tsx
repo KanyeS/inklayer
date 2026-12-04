@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { useEffect, useState } from "react";
 import { type StateResponse, send } from "@/lib/messages";
 import { activeTabId, requestSiteAccess } from "./browser";
@@ -29,7 +29,7 @@ export function SignedIn({
   if (state.paused) {
     return (
       <>
-        <p className="font-medium">Inklayer is paused</p>
+        <p className="font-medium">Pinmeld is paused</p>
         <Hint>
           Nothing runs on the pages you visit and nothing is checked in the background. Comments and notifications come
           back when you resume. Pages you had open before pausing are cleared until they reload.
@@ -48,7 +48,7 @@ export function SignedIn({
     );
   }
 
-  /** Opens the Inklayer panel on the current page. Its Activity tab holds the activity log. */
+  /** Opens the Pinmeld panel on the current page. Its Activity tab holds the activity log. */
   const openPanel = async () => {
     if (!(await requestSiteAccess())) {
       setError("Site access is needed to show comments on pages.");
@@ -60,7 +60,7 @@ export function SignedIn({
       await send({ type: "openLive", tabId, view: "comments" });
       window.close();
     } catch {
-      setError(`Inklayer can't open on this page ${OFF_LIMITS}.`);
+      setError(`Pinmeld can't open on this page ${OFF_LIMITS}.`);
     }
   };
 
@@ -161,7 +161,7 @@ function Footer({
       <Button
         variant={paused ? "default" : "ghost"}
         size="sm"
-        title={paused ? undefined : "Hide Inklayer on every page and stop it running, until you resume"}
+        title={paused ? undefined : "Hide Pinmeld on every page and stop it running, until you resume"}
         onClick={() => void setPaused(!paused)}
       >
         {paused ? "Resume" : "Pause"}

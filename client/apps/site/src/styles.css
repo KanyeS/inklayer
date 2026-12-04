@@ -1,10 +1,10 @@
-/* Inklayer showcase. Colours and fonts are the product's own (@inklayer/ui); marks, cursors and comment cards are drawn by
-   the real overlay code (@inklayer/overlay), so only the page itself and the mock panels are styled here. */
+/* Pinmeld showcase. Colours and fonts are the product's own (@pinmeld/ui); marks, cursors and comment cards are drawn by
+   the real overlay code (@pinmeld/overlay), so only the page itself and the mock panels are styled here. */
 
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/ibm-plex-sans";
 /* The theme's tokens: light on :root, dark under .dark (set on <html> to follow the system, see index.html). */
-@import "@inklayer/ui/tokens.css";
+@import "@pinmeld/ui/tokens.css";
 
 /* Site-only additions to the theme. */
 :root {

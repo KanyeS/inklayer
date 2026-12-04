@@ -1,6 +1,6 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ErrorText } from "@/components/Layout";

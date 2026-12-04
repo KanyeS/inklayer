@@ -44,7 +44,7 @@ importers:
         specifier: 12.3.0
         version: 12.3.0
     devDependencies:
-      '@inklayer/docs':
+      '@pinmeld/docs':
         specifier: workspace:*
         version: link:../../packages/docs
 
@@ -53,13 +53,13 @@ importers:
       '@fontsource-variable/outfit':
         specifier: 5.3.0
         version: 5.3.0
-      '@inklayer/api':
+      '@pinmeld/api':
         specifier: workspace:*
         version: link:../../packages/api
-      '@inklayer/overlay':
+      '@pinmeld/overlay':
         specifier: workspace:*
         version: link:../../packages/overlay
-      '@inklayer/ui':
+      '@pinmeld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@microsoft/signalr':
@@ -96,7 +96,7 @@ importers:
 
   apps/review:
     dependencies:
-      '@inklayer/overlay':
+      '@pinmeld/overlay':
         specifier: workspace:*
         version: link:../../packages/overlay
       playwright-core:
@@ -129,13 +129,13 @@ importers:
       '@fontsource-variable/outfit':
         specifier: ^5.3.0
         version: 5.3.0
-      '@inklayer/docs':
+      '@pinmeld/docs':
         specifier: workspace:*
         version: link:../../packages/docs
-      '@inklayer/overlay':
+      '@pinmeld/overlay':
         specifier: workspace:*
         version: link:../../packages/overlay
-      '@inklayer/ui':
+      '@pinmeld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@lezer/highlight':
@@ -195,16 +195,16 @@ importers:
       '@codemirror/view':
         specifier: 6.43.15
         version: 6.43.15
-      '@inklayer/api':
+      '@pinmeld/api':
         specifier: workspace:*
         version: link:../../packages/api
-      '@inklayer/docs':
+      '@pinmeld/docs':
         specifier: workspace:*
         version: link:../../packages/docs
-      '@inklayer/overlay':
+      '@pinmeld/overlay':
         specifier: workspace:*
         version: link:../../packages/overlay
-      '@inklayer/ui':
+      '@pinmeld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@lezer/highlight':

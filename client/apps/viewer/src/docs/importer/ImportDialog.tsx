@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
 import { FileText, LayoutDashboard, SquareKanban, Upload } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
 import { ErrorText } from "@/components/Layout";
@@ -120,9 +120,9 @@ export function ImportDialog({
         <DialogHeader>
           <DialogTitle>Import{folder ? ` into ${folder}` : ""}</DialogTitle>
           <DialogDescription>
-            Markdown files, or a .zip of them (from Obsidian, Notion, a GitHub wiki or an Inklayer export), become docs,
-            keeping their folders and the links between them. A .csv (from Inklayer, Jira, Linear, Trello or a
-            spreadsheet) or an Inklayer .json export becomes a kanban; a board's .json export becomes a board. Nothing
+            Markdown files, or a .zip of them (from Obsidian, Notion, a GitHub wiki or a Pinmeld export), become docs,
+            keeping their folders and the links between them. A .csv (from Pinmeld, Jira, Linear, Trello or a
+            spreadsheet) or a Pinmeld .json export becomes a kanban; a board's .json export becomes a board. Nothing
             here is changed: new titles get a number if they're taken.
           </DialogDescription>
         </DialogHeader>

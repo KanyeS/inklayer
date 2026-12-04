@@ -412,7 +412,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Inklayer-Upload-Token header: the built site as a zip, sent as the body */
+        /** Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Pinmeld-Upload-Token header: the built site as a zip, sent as the body */
         post: {
             parameters: {
                 query?: never;
@@ -658,7 +658,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Apps you've allowed to use Inklayer as you */
+        /** Apps you've allowed to use Pinmeld as you */
         get: {
             parameters: {
                 query?: never;
@@ -1874,7 +1874,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The networks (e.g. VPN ranges) Inklayer answers requests from */
+        /** The networks (e.g. VPN ranges) Pinmeld answers requests from */
         get: {
             parameters: {
                 query?: never;
@@ -1994,7 +1994,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether the server can send email (set with INKLAYER_SMTP_*) */
+        /** Whether the server can send email (set with PINMELD_SMTP_*) */
         get: {
             parameters: {
                 query?: never;

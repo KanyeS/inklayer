@@ -34,7 +34,7 @@ export class BubbleLayer {
 
   constructor(styles: string, onEnter: () => void, onLeave: () => void, options: { within?: HTMLElement } = {}) {
     this.#within = options.within ?? null;
-    this.host = document.createElement("inklayer-bubbles");
+    this.host = document.createElement("pinmeld-bubbles");
     this.host.setAttribute("style", "all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;");
     const shadow = this.host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");

@@ -65,7 +65,7 @@ interface Seen {
 
 const LOOK = `(() => {
   const seen = { url: location.href, title: document.title.slice(0, 60), host: false };
-  const h = document.querySelector("inklayer-live");
+  const h = document.querySelector("pinmeld-live");
   if (!h) return seen;
   const b = h.getBoundingClientRect();
   const s = getComputedStyle(h);

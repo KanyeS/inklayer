@@ -3,7 +3,7 @@ import { listenForStop, type Recording, record } from "./engine";
 import { clock, say, ui } from "./ui";
 
 /**
- * Inklayer's sidebar in Firefox, where a tab's recording is made: it stays open while the page changes, so the
+ * Pinmeld's sidebar in Firefox, where a tab's recording is made: it stays open while the page changes, so the
  * recording carries on. Firefox only shares from a click in the page that records, so the person clicks Start here
  * once; after that the bar on each page has Stop and Draw. Closing the sidebar while recording ends the recording.
  */

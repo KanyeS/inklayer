@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      INKLAYER_IMAGE: inklayer-server:loadtest
+      PINMELD_IMAGE: pinmeld-server:loadtest
       COMPOSE_FILE: loadtest/docker-compose.yml
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +36,7 @@ jobs:
           file: deploy/Dockerfile
           load: true
           push: false
-          tags: inklayer-server:loadtest
+          tags: pinmeld-server:loadtest
           build-args: VERSION=0.0.0-loadtest.${{ github.run_number }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir -p loadtest/results
           docker compose up -d caddy fake-gitlab-tls
-          nohup loadtest/stats.sh inklayer-loadtest-server-1 2 > loadtest/results/stats.csv 2>/dev/null &
+          nohup loadtest/stats.sh pinmeld-loadtest-server-1 2 > loadtest/results/stats.csv 2>/dev/null &
 
       - name: Run k6
         id: k6
@@ -70,7 +70,7 @@ jobs:
             echo
             python3 loadtest/report.py loadtest/results/metrics.csv.gz --step-seconds 30 --steps 4 \
               --stats loadtest/results/stats.csv --read-p95 300 --write-p95 600 | sed '/^\*\*Capacity/,$d'
-            restarts="$(docker inspect -f '{{.RestartCount}} restarts, out of memory: {{.State.OOMKilled}}' inklayer-loadtest-server-1)"
+            restarts="$(docker inspect -f '{{.RestartCount}} restarts, out of memory: {{.State.OOMKilled}}' pinmeld-loadtest-server-1)"
             echo
             echo "Server container: ${restarts}."
           } >> "$GITHUB_STEP_SUMMARY"

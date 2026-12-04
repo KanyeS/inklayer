@@ -12,13 +12,13 @@ import { afterAll, describe, expect, it } from "vitest";
 
 const REPO = resolve(import.meta.dirname, "../..");
 const PLUGIN = join(REPO, "claude-plugin");
-const out = mkdtempSync(join(tmpdir(), "inklayer-plugin-build-"));
+const out = mkdtempSync(join(tmpdir(), "pinmeld-plugin-build-"));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 
 describe("Claude Code plugin", () => {
-  it("ships the review helper as it builds now (run `pnpm --filter @inklayer/review build` and commit)", () => {
+  it("ships the review helper as it builds now (run `pnpm --filter @pinmeld/review build` and commit)", () => {
     // Built from the helper's own folder, as pnpm runs it: the bundle's comments name files relative to it.
     const script = `import { build } from "vite";
       for (const mode of ["page", "production"]) await build({ mode, logLevel: "silent", build: { outDir: ${JSON.stringify(out)} } });`;
@@ -45,8 +45,8 @@ describe("Claude Code plugin", () => {
       expect(existsSync(root(server.args[0] ?? ""))).toBe(true);
     }
     const marketplace = json(join(REPO, ".claude-plugin/marketplace.json"));
-    expect(marketplace.plugins).toEqual([expect.objectContaining({ name: "inklayer", source: "./claude-plugin" })]);
-    expect(json(join(PLUGIN, ".claude-plugin/plugin.json")).name).toBe("inklayer");
+    expect(marketplace.plugins).toEqual([expect.objectContaining({ name: "pinmeld", source: "./claude-plugin" })]);
+    expect(json(join(PLUGIN, ".claude-plugin/plugin.json")).name).toBe("pinmeld");
     expect(existsSync(join(PLUGIN, "skills/review-feature/SKILL.md"))).toBe(true);
   });
 });

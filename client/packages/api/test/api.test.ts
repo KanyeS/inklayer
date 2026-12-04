@@ -21,7 +21,7 @@ describe("errorMessage", () => {
 describe("createApi", () => {
   const recorded: Request[] = [];
   const api = createApi({
-    baseUrl: "https://inklayer.test",
+    baseUrl: "https://pinmeld.test",
     fetch: async (request) => {
       recorded.push(request);
       if (request.url.endsWith("/api/docs/missing-doc")) {
@@ -36,7 +36,7 @@ describe("createApi", () => {
     const doc = await api.get("/api/docs/{docId}", { params: { path: { docId: "d1" } } });
     expect(doc.title).toBe("Hello");
     await api.get("/api/orgs/{orgId}/docs/search", { params: { path: { orgId: "o1" }, query: { q: "a b" } } });
-    expect(recorded.at(-1)?.url).toBe("https://inklayer.test/api/orgs/o1/docs/search?q=a%20b");
+    expect(recorded.at(-1)?.url).toBe("https://pinmeld.test/api/orgs/o1/docs/search?q=a%20b");
   });
 
   it("sends JSON bodies", async () => {
@@ -64,7 +64,7 @@ describe("createApi", () => {
 
 describe("types (checked by tsc)", () => {
   it("rejects unknown paths, missing parameters and wrong bodies", () => {
-    const api = createApi({ baseUrl: "https://inklayer.test", fetch: async () => Response.json({}) });
+    const api = createApi({ baseUrl: "https://pinmeld.test", fetch: async () => Response.json({}) });
     const typed = async () => {
       const doc = await api.get("/api/docs/{docId}", { params: { path: { docId: "d1" } } });
       const version: number = doc.version;
@@ -102,7 +102,7 @@ describe("retryWhenBusy", () => {
 
   it("sends a refused request again, body and all, after the wait the server asks for", async () => {
     const { send, bodies, waits } = server(busy(), busy());
-    const response = await send(new Request("https://inklayer.test/api/x", { method: "POST", body: "hello" }));
+    const response = await send(new Request("https://pinmeld.test/api/x", { method: "POST", body: "hello" }));
     expect(response.status).toBe(200);
     expect(bodies).toEqual(["hello", "hello", "hello"]);
     expect(waits).toHaveLength(2);
@@ -114,7 +114,7 @@ describe("retryWhenBusy", () => {
 
   it("gives up after three retries and returns the refusal", async () => {
     const { send, bodies } = server(busy(), busy(), busy(), busy(), busy());
-    const response = await send(new Request("https://inklayer.test/api/x", { method: "PUT", body: "b" }));
+    const response = await send(new Request("https://pinmeld.test/api/x", { method: "PUT", body: "b" }));
     expect(response.status).toBe(503);
     expect(bodies).toHaveLength(4);
   });
@@ -122,7 +122,7 @@ describe("retryWhenBusy", () => {
   it("returns other failures, and a 503 without Retry-After, straight away", async () => {
     for (const failure of [new Response(null, { status: 500 }), busy(null), new Response(null, { status: 429 })]) {
       const { send, bodies } = server(failure);
-      expect((await send(new Request("https://inklayer.test/api/x"))).status).toBe(failure.status);
+      expect((await send(new Request("https://pinmeld.test/api/x"))).status).toBe(failure.status);
       expect(bodies).toHaveLength(1);
     }
   });
@@ -130,7 +130,7 @@ describe("retryWhenBusy", () => {
   it("is used by createApi", async () => {
     let calls = 0;
     const api = createApi({
-      baseUrl: "https://inklayer.test",
+      baseUrl: "https://pinmeld.test",
       fetch: async () => (++calls === 1 ? busy("0.001") : Response.json({ id: "d1", title: "Hi" })),
     });
     expect((await api.get("/api/docs/{docId}", { params: { path: { docId: "d1" } } })).title).toBe("Hi");

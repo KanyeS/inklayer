@@ -1,5 +1,5 @@
-import type { InboxResponse, NotificationResponse } from "@inklayer/api";
-import { Button } from "@inklayer/ui/components/button";
+import type { InboxResponse, NotificationResponse } from "@pinmeld/api";
+import { Button } from "@pinmeld/ui/components/button";
 import { Bell } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";

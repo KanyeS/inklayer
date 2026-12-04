@@ -1,4 +1,4 @@
-import type { AccessMapNode } from "@inklayer/api";
+import type { AccessMapNode } from "@pinmeld/api";
 import { describe, expect, it } from "vitest";
 import { layoutAccessMap, NODE_HEIGHT, NODE_WIDTH } from "../src/components/access/accessMapLayout";
 

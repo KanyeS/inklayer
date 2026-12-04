@@ -1,5 +1,5 @@
 /**
- * End-to-end: a hosted prototype site can't reach Inklayer. A hostile page served the way Inklayer serves hosted sites
+ * End-to-end: a hosted prototype site can't reach Pinmeld. A hostile page served the way Pinmeld serves hosted sites
  * (hostile-site.ts) tries every way it has to use the signed-in person's session: fetch, XHR, beacons, pictures,
  * scripts, WebSockets, server-sent events, forms, popups, service workers, storage, cookies, and the extension's
  * overlay. All must fail, and no request may reach /api with the session.
@@ -46,7 +46,7 @@ function blocked(got: string): boolean {
 }
 
 export function isolationTests(browser: string, launch: () => Promise<Driver>): void {
-  describe(`${browser}: a hosted site can't reach Inklayer`, () => {
+  describe(`${browser}: a hosted site can't reach Pinmeld`, () => {
     const server = new FakeServer();
     const site = new HostileSite();
     let driver: Driver;
@@ -57,7 +57,7 @@ export function isolationTests(browser: string, launch: () => Promise<Driver>): 
       server.originsWithComments = [site.origin];
       driver = await launch();
       await new Harness(driver, server).signIn();
-      // The person is signed in to "Inklayer" (the hostile site's host) in this browser.
+      // The person is signed in to "Pinmeld" (the hostile site's host) in this browser.
       await (await driver.open(site.signInUrl)).close();
     });
 

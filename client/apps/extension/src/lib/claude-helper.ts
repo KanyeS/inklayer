@@ -6,15 +6,15 @@ import { getSettings } from "./settings";
  * they save. Opt-in: needs the optional nativeMessaging permission, the claudeImprove setting and the helper installed.
  */
 
-export const HOST = "com.inklayer.claude";
+export const HOST = "com.pinmeld.claude";
 export const NATIVE_MESSAGING: chrome.permissions.Permissions = { permissions: ["nativeMessaging"] };
 /**
- * Installing it with Claude Code: Inklayer's plugin (claude-plugin/ in the repository), which also brings the review
+ * Installing it with Claude Code: Pinmeld's plugin (claude-plugin/ in the repository), which also brings the review
  * helper. The plugin registers the helper with the browsers whenever Claude Code starts. The popup also offers
  * installers to download (helper-installers.ts).
  */
 export function pluginCommand(serverUrl: string): string {
-  return `claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@inklayer --config server_url=${serverUrl}`;
+  return `claude plugin marketplace add KanyeS/pinmeld && claude plugin install pinmeld@pinmeld --config server_url=${serverUrl}`;
 }
 
 /** The page that sets the helper up, opened from the comment box's hint. */
@@ -114,7 +114,7 @@ async function hasPermission(): Promise<boolean> {
 /** Sends one message to the helper. Without the permission, chrome.runtime.sendNativeMessage doesn't exist. */
 async function sendToHost(message: object, timeoutMs: number): Promise<HostReply> {
   if (!(await hasPermission()) || !chrome.runtime.sendNativeMessage) {
-    throw new Error("Allow Inklayer to use the Claude helper first (popup → Settings).");
+    throw new Error("Allow Pinmeld to use the Claude helper first (popup → Settings).");
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -135,7 +135,7 @@ async function sendToHost(message: object, timeoutMs: number): Promise<HostReply
 function friendly(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   if (/not found|forbidden|exited|failed to start|no such native application/i.test(message))
-    return "The Claude helper isn't set up on this computer yet: see Settings in the Inklayer popup.";
+    return "The Claude helper isn't set up on this computer yet: see Settings in the Pinmeld popup.";
   return message;
 }
 
@@ -154,7 +154,7 @@ export async function helperStatus(): Promise<HelperStatus> {
   const [{ claudeImprove: enabled }, permission] = await Promise.all([getSettings(), hasPermission()]);
   if (!enabled || !permission) {
     await chrome.storage.local.set({ [READY_KEY]: false });
-    const error = enabled ? "Inklayer no longer has permission to use the helper. Turn this off and on again." : null;
+    const error = enabled ? "Pinmeld no longer has permission to use the helper. Turn this off and on again." : null;
     return { enabled, permission, ready: false, error };
   }
   try {

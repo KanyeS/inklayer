@@ -1,7 +1,7 @@
-import type { AccessMapNode, AccessMapResponse } from "@inklayer/api";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
+import type { AccessMapNode, AccessMapResponse } from "@pinmeld/api";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Building2, KeyRound, Package, User, Users } from "lucide-react";
 import { useState } from "react";

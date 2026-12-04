@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { openOnPageUrl } from "@inklayer/overlay";
+import { openOnPageUrl } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import type { PullRequestPage } from "../../lib/live";
 
@@ -23,7 +23,7 @@ function shortPage(url: string): string {
 }
 
 /**
- * On a pull request's page: the Inklayer comments linked to it, each opening where it was left (on its page, in a new
+ * On a pull request's page: the Pinmeld comments linked to it, each opening where it was left (on its page, in a new
  * tab), with its own issues.
  */
 export function pullRequestBox(pr: PullRequestPage, serverUrl: string): ComponentChild {
@@ -53,7 +53,7 @@ export function pullRequestBox(pr: PullRequestPage, serverUrl: string): Componen
             <p className="muted">
               {c.authorName} · {c.projectName} · {shortPage(c.pageUrl)} ·{" "}
               <a href={`${serverUrl}/comments/${c.id}`} target="_blank" rel="noopener noreferrer">
-                In Inklayer
+                In Pinmeld
               </a>
               {c.issues.map((i) => (
                 <span key={i.id}>

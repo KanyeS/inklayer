@@ -5,7 +5,7 @@
 // Run after `vite build` (see the build script in package.json).
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const FIREFOX_ID = "inklayer-extension@inklayer";
+const FIREFOX_ID = "pinmeld-extension@pinmeld";
 const FIREFOX_MIN_VERSION = "128.0";
 
 rmSync("dist-firefox", { recursive: true, force: true });
@@ -21,11 +21,11 @@ manifest.permissions = manifest.permissions.filter((p) => p !== "offscreen");
 manifest.optional_permissions = (manifest.optional_permissions ?? []).filter((p) => p !== "desktopCapture");
 if (manifest.optional_permissions.length === 0) delete manifest.optional_permissions;
 rmSync("dist-firefox/offscreen.html", { force: true });
-// Firefox records in Inklayer's sidebar instead: it stays while the page changes, and the person starts it with a click
+// Firefox records in Pinmeld's sidebar instead: it stays while the page changes, and the person starts it with a click
 // there (Firefox only shares from a click in the page that records).
 manifest.sidebar_action = {
   default_panel: "sidebar.html",
-  default_title: "Inklayer recorder",
+  default_title: "Pinmeld recorder",
   default_icon: manifest.action.default_icon,
   open_at_install: false,
 };
@@ -36,7 +36,7 @@ manifest.browser_specific_settings = {
     id: FIREFOX_ID,
     strict_min_version: FIREFOX_MIN_VERSION,
     // addons.mozilla.org asks every add-on to declare what it transmits. Comments, with the element they're
-    // attached to on the page, are sent to the Inklayer server the user connects to.
+    // attached to on the page, are sent to the Pinmeld server the user connects to.
     data_collection_permissions: { required: ["websiteContent"] },
   },
 };

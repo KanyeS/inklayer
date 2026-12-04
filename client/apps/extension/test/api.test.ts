@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/lib/settings", () => ({
-  getSettings: () => Promise.resolve({ serverUrl: "https://inklayer.example.com", tokens: null }),
+  getSettings: () => Promise.resolve({ serverUrl: "https://pinmeld.example.com", tokens: null }),
 }));
 vi.mock("../src/lib/auth", () => ({
   getAccessToken: () => Promise.resolve("token-1"),
@@ -38,7 +38,7 @@ describe("authorizedFetch", () => {
 
     expect(sent).toHaveLength(1);
     const [{ url, init }] = sent as [{ url: string; init: RequestInit }];
-    expect(url).toBe("https://inklayer.example.com/api/annotations/a1/replies");
+    expect(url).toBe("https://pinmeld.example.com/api/annotations/a1/replies");
     expect(new TextDecoder().decode(init.body as ArrayBuffer)).toBe('{"body":"Looks fixed"}');
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-1");
   });

@@ -1,4 +1,4 @@
-import type { Draft } from "@inklayer/overlay";
+import type { Draft } from "@pinmeld/overlay";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Carry, scopeFor } from "../src/live/carry";
 import { fakeChrome } from "./live-fixtures";

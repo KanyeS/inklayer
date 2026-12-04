@@ -1,8 +1,8 @@
 name: Release extension
 
 # Builds the browser extension and attaches it to the GitHub Release for the tag, as
-#   inklayer-extension-chrome-<version>.zip   (Chrome, Edge, Brave: unzip, then "Load unpacked")
-#   inklayer-extension-firefox-<version>.zip  (Firefox: unsigned, loads as a temporary add-on)
+#   pinmeld-extension-chrome-<version>.zip   (Chrome, Edge, Brave: unzip, then "Load unpacked")
+#   pinmeld-extension-firefox-<version>.zip  (Firefox: unsigned, loads as a temporary add-on)
 #   git tag v0.2.0 && git push origin v0.2.0   ->  Release v0.2.0 with both zips (same tag as the server image)
 #   Manual run from the Actions tab             ->  the zips as a workflow artifact only, no release
 on:
@@ -55,13 +55,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           mkdir -p ../out
-          (cd apps/extension/dist && zip -qr "$GITHUB_WORKSPACE/out/inklayer-extension-chrome-$VERSION.zip" .)
-          (cd apps/extension/dist-firefox && zip -qr "$GITHUB_WORKSPACE/out/inklayer-extension-firefox-$VERSION.zip" .)
+          (cd apps/extension/dist && zip -qr "$GITHUB_WORKSPACE/out/pinmeld-extension-chrome-$VERSION.zip" .)
+          (cd apps/extension/dist-firefox && zip -qr "$GITHUB_WORKSPACE/out/pinmeld-extension-firefox-$VERSION.zip" .)
           ls -l ../out
 
       - uses: actions/upload-artifact@v7
         with:
-          name: inklayer-extension-${{ steps.version.outputs.value }}
+          name: pinmeld-extension-${{ steps.version.outputs.value }}
           path: out/*.zip
 
       # Creates the release if it doesn't exist yet (e.g. one drafted by hand), then adds or replaces the zips.

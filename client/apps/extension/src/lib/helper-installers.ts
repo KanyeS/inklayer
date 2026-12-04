@@ -1,5 +1,5 @@
-import hostSource from "@claude-plugin/improve/inklayer-claude-host.mjs?raw";
 import installerSource from "@claude-plugin/improve/install.cjs?raw";
+import hostSource from "@claude-plugin/improve/pinmeld-claude-host.mjs?raw";
 
 /**
  * Installers for the Improve button's local Claude helper, made here in the popup from the Claude Code plugin's own
@@ -23,10 +23,10 @@ export interface InstallerFile {
 
 /** The installer's JavaScript: the helper's source, then install.cjs, which reads it from there. */
 export function installerScript(): string {
-  return `globalThis.INKLAYER_HOST_SOURCE = ${JSON.stringify(hostSource)};\n${installerSource}`;
+  return `globalThis.PINMELD_HOST_SOURCE = ${JSON.stringify(hostSource)};\n${installerSource}`;
 }
 
-const NEEDS_NODE = "Inklayer needs Node.js for this. Install it from https://nodejs.org, then run this again.";
+const NEEDS_NODE = "Pinmeld needs Node.js for this. Install it from https://nodejs.org, then run this again.";
 
 /**
  * macOS and Linux: a shell script whose second line, to Node, is a string and a comment. The shell finds node (a
@@ -65,7 +65,7 @@ const encoder = new TextEncoder();
 export function installerFor(os: InstallerOs): InstallerFile {
   if (os === "win") {
     return {
-      fileName: "Install Inklayer Improve.cmd",
+      fileName: "Install Pinmeld Improve.cmd",
       bytes: encoder.encode(windowsInstaller()),
       type: "application/octet-stream",
       howTo:
@@ -74,18 +74,18 @@ export function installerFor(os: InstallerOs): InstallerFile {
   }
   if (os === "mac") {
     return {
-      fileName: "Install Inklayer Improve.zip",
-      bytes: zip("Install Inklayer Improve.command", encoder.encode(unixInstaller()), 0o755),
+      fileName: "Install Pinmeld Improve.zip",
+      bytes: zip("Install Pinmeld Improve.command", encoder.encode(unixInstaller()), 0o755),
       type: "application/zip",
       howTo:
         "Open the zip, then the installer in it. If macOS won't open it, open System Settings → Privacy & Security and click \"Open Anyway\": the installer isn't signed.",
     };
   }
   return {
-    fileName: "install-inklayer-improve.sh",
+    fileName: "install-pinmeld-improve.sh",
     bytes: encoder.encode(unixInstaller()),
     type: "text/x-shellscript",
-    howTo: "In a terminal, run: sh ~/Downloads/install-inklayer-improve.sh",
+    howTo: "In a terminal, run: sh ~/Downloads/install-pinmeld-improve.sh",
   };
 }
 

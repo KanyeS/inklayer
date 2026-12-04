@@ -89,7 +89,7 @@ export class InboxView {
       <li
         key={item.id}
         className={item.read ? "item read" : "item unread"}
-        title={here ? "Show this comment on the page" : "Open in Inklayer"}
+        title={here ? "Show this comment on the page" : "Open in Pinmeld"}
         onClick={open}
       >
         <div className="meta">

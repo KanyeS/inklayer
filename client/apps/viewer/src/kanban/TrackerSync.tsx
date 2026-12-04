@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
+import { Button } from "@pinmeld/ui/components/button";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Unplug } from "lucide-react";
 import { useEffect, useState } from "react";

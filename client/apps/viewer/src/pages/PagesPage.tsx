@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorText, Loading, Page, PageTitle } from "@/components/Layout";
 import { OrgScopePicker } from "@/components/OrgScopePicker";
@@ -30,7 +30,7 @@ export function PagesPage() {
           <EmptyHeader>
             <EmptyTitle>No comments{all.data?.length ? ` in ${filter.label}` : " yet"}</EmptyTitle>
             <EmptyDescription>
-              On any website, click the Inklayer toolbar button and choose "Comment on this page".
+              On any website, click the Pinmeld toolbar button and choose "Comment on this page".
             </EmptyDescription>
           </EmptyHeader>
           {!!all.data?.length && (

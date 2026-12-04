@@ -4,7 +4,7 @@ import { LEO } from "../lib/people";
 import { scene } from "../lib/scene";
 import { Stage } from "../lib/stage";
 
-const LINK = "https://inklayer.your-company.com/s/q7Zr4mX2vLp9TfK3";
+const LINK = "https://pinmeld.your-company.com/s/q7Zr4mX2vLp9TfK3";
 
 export function share(): void {
   const icon = $("#share-icon");
@@ -17,7 +17,7 @@ export function share(): void {
   const reset = () => {
     slot.replaceChildren();
     icon.classList.remove("on");
-    guestUrl.textContent = "inklayer.your-company.com/s/…";
+    guestUrl.textContent = "pinmeld.your-company.com/s/…";
     views.textContent = "0 views";
   };
 

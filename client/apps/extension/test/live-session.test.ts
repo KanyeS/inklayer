@@ -21,7 +21,7 @@ let fake: ReturnType<typeof fakeChrome>;
 let pages: LivePage[];
 
 function panel(): ShadowRoot {
-  const root = shadowRoots.find((r) => r.host.localName === "inklayer-live");
+  const root = shadowRoots.find((r) => r.host.localName === "pinmeld-live");
   if (!root) throw new Error("The panel wasn't made");
   return root;
 }
@@ -53,7 +53,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  for (const el of document.documentElement.querySelectorAll("inklayer-live, inklayer-bubbles")) el.remove();
+  for (const el of document.documentElement.querySelectorAll("pinmeld-live, pinmeld-bubbles")) el.remove();
 });
 
 describe("the live panel", () => {

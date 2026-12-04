@@ -65,7 +65,7 @@ export class Overlay {
     this.#ignored = options.ignoreEventsFrom ?? [];
     this.#within = options.within ?? null;
 
-    this.#host = doc.createElement("inklayer-overlay");
+    this.#host = doc.createElement("pinmeld-overlay");
     // Just under the top: comment bubbles, the panel (both 2147483647) and live cursors (2147483646) sit above the drawings.
     this.#host.setAttribute(
       "style",

@@ -1,4 +1,4 @@
-import { cn } from "@inklayer/ui/lib/utils";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Boxes, Building2, Network, PanelLeftClose, Search, Trash2 } from "lucide-react";
 import { type DragEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorText } from "@/components/Layout";
@@ -50,7 +50,7 @@ const keyOf = (space: string | null) => space ?? "";
  * before spaces). Opens the folders down to the doc shown.
  */
 function useOpenFolders(orgId: string, tree: DocTree, activeId: string | undefined) {
-  const storageKey = `inklayer.docs.open.${orgId}`;
+  const storageKey = `pinmeld.docs.open.${orgId}`;
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(JSON.parse(localStorage.getItem(storageKey) ?? "[]") as string[]),
   );

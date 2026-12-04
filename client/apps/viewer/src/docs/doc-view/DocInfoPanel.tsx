@@ -1,4 +1,4 @@
-import { headings } from "@inklayer/docs/docMarkdown";
+import { headings } from "@pinmeld/docs/docMarkdown";
 import { Link2, MessageSquare } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { hostOf } from "@/lib/format";

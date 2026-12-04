@@ -1,10 +1,10 @@
 {
-  "name": "@inklayer/docs",
+  "name": "@pinmeld/docs",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "Inklayer's docs core: Markdown parsing and rendering, the live editor, formatting and the cheat sheet. Shared by the viewer and the showcase site.",
+  "description": "Pinmeld's docs core: Markdown parsing and rendering, the live editor, formatting and the cheat sheet. Shared by the viewer and the showcase site.",
   "exports": {
     "./reading.css": "./src/reading.css",
     "./*": "./src/*.ts"

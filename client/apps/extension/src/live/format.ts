@@ -1,4 +1,4 @@
-import type { AnnotationContextResponse } from "@inklayer/api";
+import type { AnnotationContextResponse } from "@pinmeld/api";
 
 /** Page details as the server returns them (or as captured, before they're sent). */
 type ShownContext = Omit<AnnotationContextResponse, "capturedAt">;

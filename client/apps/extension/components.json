@@ -16,8 +16,8 @@
     "components": "@/components",
     "hooks": "@/hooks",
     "lib": "@/lib",
-    "utils": "@inklayer/ui/lib/utils",
-    "ui": "@inklayer/ui/components"
+    "utils": "@pinmeld/ui/lib/utils",
+    "ui": "@pinmeld/ui/components"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

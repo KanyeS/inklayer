@@ -1,9 +1,9 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { CopyIcon, ExternalLink } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -13,7 +13,7 @@ import { api, type SignInProvider } from "@/lib/api";
 import { queries } from "@/lib/queries";
 import { useAction } from "@/lib/query";
 
-const DOCS = "https://github.com/KanyeS/inklayer/blob/main/docs/sso-oidc.md";
+const DOCS = "https://github.com/KanyeS/pinmeld/blob/main/docs/sso-oidc.md";
 
 /** Common providers: a suggested id and name, what their issuer address looks like, and their section of the guide. */
 const PRESETS = {
@@ -33,12 +33,12 @@ const PRESETS = {
   },
   authentik: {
     name: "Authentik",
-    authority: "https://authentik.example.com/application/o/inklayer/",
+    authority: "https://authentik.example.com/application/o/pinmeld/",
     anchor: "authentik",
     domains: true,
   },
   auth0: { name: "Auth0", authority: "https://your-tenant.eu.auth0.com/", anchor: "auth0", domains: false },
-  dex: { name: "Dex", authority: "https://id.example.com", anchor: "running-inklayer-by-yourself", domains: false },
+  dex: { name: "Dex", authority: "https://id.example.com", anchor: "running-pinmeld-by-yourself", domains: false },
   other: { name: "", authority: "https://idp.example.com", anchor: "any-other-oidc-provider", domains: true },
 } as const;
 type Preset = keyof typeof PRESETS;

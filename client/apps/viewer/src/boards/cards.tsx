@@ -1,6 +1,6 @@
-import { createEditor } from "@inklayer/docs/editor";
-import { renderMarkdown } from "@inklayer/docs/reading";
-import { cn } from "@inklayer/ui/lib/utils";
+import { createEditor } from "@pinmeld/docs/editor";
+import { renderMarkdown } from "@pinmeld/docs/reading";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Handle, type Node, type NodeProps, NodeResizer, Position } from "@xyflow/react";
 import { ExternalLink, ImageOff, Maximize2, MessageSquare, Minimize2, Palette, SquareKanban } from "lucide-react";

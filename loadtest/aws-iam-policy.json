@@ -6,14 +6,14 @@
       "Effect": "Allow",
       "Action": ["lightsail:CreateInstances", "lightsail:CreateKeyPair", "lightsail:TagResource"],
       "Resource": "*",
-      "Condition": { "StringEquals": { "aws:RequestTag/inklayer-loadtest": "true" } }
+      "Condition": { "StringEquals": { "aws:RequestTag/pinmeld-loadtest": "true" } }
     },
     {
       "Sid": "DeleteOnlyLoadTestResources",
       "Effect": "Allow",
       "Action": ["lightsail:DeleteInstance", "lightsail:DeleteKeyPair"],
       "Resource": "*",
-      "Condition": { "StringEquals": { "aws:ResourceTag/inklayer-loadtest": "true" } }
+      "Condition": { "StringEquals": { "aws:ResourceTag/pinmeld-loadtest": "true" } }
     },
     {
       "Sid": "ReadInstancesAndMetrics",

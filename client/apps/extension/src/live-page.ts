@@ -1,4 +1,4 @@
-import { commentToOpen } from "@inklayer/overlay";
+import { commentToOpen } from "@pinmeld/overlay";
 import type { LiveInit } from "./lib/live";
 import type { Response } from "./lib/messages";
 import type { RecorderState } from "./lib/recorder-protocol";
@@ -15,15 +15,15 @@ import { PresenceClient } from "./presence-page";
  */
 
 declare global {
-  var __inklayerLive: boolean | undefined;
+  var __pinmeldLive: boolean | undefined;
 }
 
 /** The hidden directive "Open on the page" adds to an address, naming the comment to open. */
-const OPEN_DIRECTIVE = /:~:inklayer=comment:[^&#]*/;
+const OPEN_DIRECTIVE = /:~:pinmeld=comment:[^&#]*/;
 
 let session: LiveSession | null = null;
 let starting: Promise<void> | null = null;
-/** Inklayer was paused while this page was open: nothing starts again until the page reloads (and it won't load then). */
+/** Pinmeld was paused while this page was open: nothing starts again until the page reloads (and it won't load then). */
 let paused = false;
 /** Checks the address of single-page apps for comments, until a session starts. */
 let watch = 0;
@@ -60,9 +60,9 @@ function fromUs(sender: chrome.runtime.MessageSender): boolean {
 /** "Comment on this page" or "Activity log" from the toolbar popup. */
 function listenForOpen(): void {
   chrome.runtime.onMessage.addListener((message: { type?: string; view?: View }, sender) => {
-    if (!fromUs(sender) || message?.type !== "inklayer.live.open") return;
+    if (!fromUs(sender) || message?.type !== "pinmeld.live.open") return;
     const view: View = message.view === "activity" ? "activity" : "comments";
-    startSession(openPage, true, view).catch((e: unknown) => window.alert(`Inklayer: ${messageOf(e)}`));
+    startSession(openPage, true, view).catch((e: unknown) => window.alert(`Pinmeld: ${messageOf(e)}`));
   });
 }
 
@@ -70,7 +70,7 @@ function listenForOpen(): void {
 function commentFromAddress(): string | null {
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const wanted = commentToOpen(location.href, navigation?.name);
-  if (wanted && location.href.includes(":~:inklayer=")) {
+  if (wanted && location.href.includes(":~:pinmeld=")) {
     // This browser left the directive in the address: take it out, so the site never sees it.
     history.replaceState(history.state, "", location.href.replace(OPEN_DIRECTIVE, "").replace(/#$/, ""));
   }
@@ -104,11 +104,11 @@ function listenForRecordings(): void {
   chrome.runtime.onMessage.addListener(
     (message: { type?: string; recordingId?: string; seconds?: number; recording?: boolean }, sender) => {
       if (!fromUs(sender)) return;
-      if (message?.type === "inklayer.recordingState") {
+      if (message?.type === "pinmeld.recordingState") {
         effects.setRecording(message.recording === true);
         session?.recordingTab(message.recording === true);
-      } else if (message?.type === "inklayer.recordingDraw") effects.toggleDrawing();
-      else if (message?.type === "inklayer.recording" && message.recordingId)
+      } else if (message?.type === "pinmeld.recordingDraw") effects.toggleDrawing();
+      else if (message?.type === "pinmeld.recording" && message.recordingId)
         session?.recordingReady(message.recordingId, message.seconds ?? 0);
     },
   );
@@ -116,10 +116,10 @@ function listenForRecordings(): void {
 
 /** Live cursors: only in tabs where the user turned them on in the toolbar popup. The flag lasts until the tab closes. */
 function startPresence(): void {
-  const client = new PresenceClient(() => Array.from(document.querySelectorAll("inklayer-live, inklayer-bubbles")));
+  const client = new PresenceClient(() => Array.from(document.querySelectorAll("pinmeld-live, pinmeld-bubbles")));
   presence = client;
   chrome.runtime.onMessage.addListener((message: { type?: string; on?: boolean }, sender) => {
-    if (!fromUs(sender) || message?.type !== "inklayer.presence") return;
+    if (!fromUs(sender) || message?.type !== "pinmeld.presence") return;
     if (message.on && !paused) client.start();
     else client.stop();
   });
@@ -134,7 +134,7 @@ function startPresence(): void {
 /** Paused from the toolbar: take everything off this page and stop following it. */
 function listenForPause(): void {
   chrome.runtime.onMessage.addListener((message: { type?: string }, sender) => {
-    if (!fromUs(sender) || message?.type !== "inklayer.paused") return;
+    if (!fromUs(sender) || message?.type !== "pinmeld.paused") return;
     paused = true;
     window.clearInterval(watch);
     presence?.stop();
@@ -143,8 +143,8 @@ function listenForPause(): void {
   });
 }
 
-if (!globalThis.__inklayerLive && window.top === window) {
-  globalThis.__inklayerLive = true;
+if (!globalThis.__pinmeldLive && window.top === window) {
+  globalThis.__pinmeldLive = true;
   listenForPause();
   listenForOpen();
   listenForRecordings();

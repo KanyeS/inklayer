@@ -50,7 +50,7 @@ jobs:
         name: Build server
         # Roslyn analyzers off: CI already enforces them, and here they only add time
         # and can fail the build on rules CodeQL doesn't care about.
-        run: dotnet build server/Inklayer.slnx -c Release -p:RunAnalyzers=false
+        run: dotnet build server/Pinmeld.slnx -c Release -p:RunAnalyzers=false
       - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}

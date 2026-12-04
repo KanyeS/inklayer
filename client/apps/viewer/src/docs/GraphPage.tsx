@@ -1,7 +1,7 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { Input } from "@inklayer/ui/components/input";
-import { Label } from "@inklayer/ui/components/label";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { Input } from "@pinmeld/ui/components/input";
+import { Label } from "@pinmeld/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";

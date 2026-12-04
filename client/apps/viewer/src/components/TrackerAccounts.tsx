@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,7 +16,7 @@ export const TRACKER_ACCOUNTS_PATH = "/settings/tracker-accounts";
 
 /**
  * Starts connecting the person's own account in a tracker: the server sends the browser to the tracker to allow
- * Inklayer, then back to `returnTo` (this page by default).
+ * Pinmeld, then back to `returnTo` (this page by default).
  */
 export function connectTrackerUrl(kind: string, returnTo = `${location.pathname}${location.search}${location.hash}`) {
   return `/api/me/tracker-accounts/${encodeURIComponent(kind)}/connect?returnTo=${encodeURIComponent(returnTo)}`;
@@ -41,7 +41,7 @@ export function useTrackerAccountError(): string | null {
 
 /**
  * "Tracker accounts": the person's own accounts in issue trackers (GitHub), so issues, replies and closes they make from
- * Inklayer show as them. Hidden when the server has no tracker OAuth apps set up, or issue trackers are off.
+ * Pinmeld show as them. Hidden when the server has no tracker OAuth apps set up, or issue trackers are off.
  */
 export function TrackerAccounts() {
   const { me } = useMe();
@@ -55,7 +55,7 @@ export function TrackerAccounts() {
       <SectionTitle>Tracker accounts</SectionTitle>
       <p className="mb-3 max-w-2xl text-sm text-muted-foreground">
         Connect your own accounts, and the issues you create, the replies you post to them and the issues you close from
-        Inklayer show as you. <GuideLink section="your-own-tracker-account" />
+        Pinmeld show as you. <GuideLink section="your-own-tracker-account" />
       </p>
       {failed && <p className="mb-3 max-w-2xl text-sm text-destructive">{failed}</p>}
       <ErrorText error={action.error ?? accounts.error} />
@@ -88,7 +88,7 @@ export function TrackerAccounts() {
             {a.login ? (
               <ConfirmButton
                 title={`Disconnect ${a.name}?`}
-                description={`Inklayer stops acting as ${accountName(a.kind, a.login)}. Where a project has a shared ${a.name} account, that is used instead.`}
+                description={`Pinmeld stops acting as ${accountName(a.kind, a.login)}. Where a project has a shared ${a.name} account, that is used instead.`}
                 confirmLabel="Disconnect"
                 onConfirm={() =>
                   void action.run(() =>

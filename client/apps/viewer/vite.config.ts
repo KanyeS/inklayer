@@ -12,7 +12,7 @@ import { defineConfig, type Plugin } from "vite";
 function thirdPartyNotices(): Plugin {
   const require = createRequire(import.meta.url);
   return {
-    name: "inklayer-third-party-notices",
+    name: "pinmeld-third-party-notices",
     generateBundle() {
       const pkg = require("elkjs/package.json") as { version: string };
       const licence = readFileSync(require.resolve("elkjs/LICENSE.md"), "utf8");
@@ -20,11 +20,11 @@ function thirdPartyNotices(): Plugin {
         type: "asset",
         fileName: "third-party-notices.txt",
         source: [
-          "Inklayer is licensed under Apache-2.0. It includes the following third-party software under other terms.",
+          "Pinmeld is licensed under Apache-2.0. It includes the following third-party software under other terms.",
           "",
           `elkjs ${pkg.version} (Eclipse Layout Kernel for JavaScript), used by mermaid to lay out diagrams.`,
           "Copyright (c) Kiel University and others. Used unmodified, under the Eclipse Public License 2.0",
-          "(elkjs is offered under EPL-2.0 or GPL-3.0-or-later; Inklayer uses it under EPL-2.0).",
+          "(elkjs is offered under EPL-2.0 or GPL-3.0-or-later; Pinmeld uses it under EPL-2.0).",
           "Source code: https://github.com/kieler/elkjs",
           "",
           licence,
@@ -41,7 +41,7 @@ export default defineConfig({
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
   build: {
-    outDir: "../../../server/src/Inklayer.Api/wwwroot",
+    outDir: "../../../server/src/Pinmeld.Api/wwwroot",
     emptyOutDir: true,
     target: "es2022",
   },

@@ -1,7 +1,7 @@
 /**
- * End-to-end: the real built extension in a real browser, signed in to a fake Inklayer server.
+ * End-to-end: the real built extension in a real browser, signed in to a fake Pinmeld server.
  *
- * Checks that the collapsed panel (the "Inklayer" launcher) shows by itself on a site that has comments, not on one
+ * Checks that the collapsed panel (the "Pinmeld" launcher) shows by itself on a site that has comments, not on one
  * without, and that pausing takes it off and resuming brings it back. The same tests run in Chromium and Firefox
  * (chromium.e2e.ts, firefox.e2e.ts). Needs a build first (`pnpm build`).
  *
@@ -40,7 +40,7 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
     const launcherShown = (tab: Tab) =>
       tab
         .evaluate<boolean>(
-          `(() => { const h = document.querySelector("inklayer-live"); const b = h?.getBoundingClientRect();
+          `(() => { const h = document.querySelector("pinmeld-live"); const b = h?.getBoundingClientRect();
             return Boolean(h?.isConnected && b.width > 0 && b.height > 0); })()`,
         )
         .catch(() => undefined);
@@ -64,7 +64,7 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
       driver = await launch();
       harness = new Harness(driver, server);
       await signIn();
-      assert.deepEqual(await registeredScripts(), ["inklayer-capture", "inklayer-live"]);
+      assert.deepEqual(await registeredScripts(), ["pinmeld-capture", "pinmeld-live"]);
     });
 
     after(async () => {
@@ -111,10 +111,10 @@ export function launcherTests(browser: string, launch: () => Promise<Driver>): v
       assert.deepEqual(await registeredScripts(), []);
       assert.equal(await alarm(), null);
 
-      // A page loaded while paused gets no Inklayer code at all.
+      // A page loaded while paused gets no Pinmeld code at all.
       await tab.reload();
       await new Promise((resolve) => setTimeout(resolve, 3_000));
-      assert.equal(await tab.evaluate('document.querySelector("inklayer-live") !== null'), false);
+      assert.equal(await tab.evaluate('document.querySelector("pinmeld-live") !== null'), false);
 
       await popupRequest("setPaused", { on: false });
       await tab.reload();

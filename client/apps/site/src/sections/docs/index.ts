@@ -7,13 +7,13 @@
  */
 
 import type { EditorView } from "@codemirror/view";
-import { addTag, extractTags, removeTag, textEdit } from "@inklayer/docs/docMarkdown";
-import { createEditor } from "@inklayer/docs/editor";
-import { enhance } from "@inklayer/docs/enhance";
-import { applyFormat, FORMAT_GROUPS } from "@inklayer/docs/formatting";
-import { renderMarkdown } from "@inklayer/docs/reading";
-import { PresenceLayer } from "@inklayer/overlay";
-import "@inklayer/docs/reading.css";
+import { addTag, extractTags, removeTag, textEdit } from "@pinmeld/docs/docMarkdown";
+import { createEditor } from "@pinmeld/docs/editor";
+import { enhance } from "@pinmeld/docs/enhance";
+import { applyFormat, FORMAT_GROUPS } from "@pinmeld/docs/formatting";
+import { renderMarkdown } from "@pinmeld/docs/reading";
+import { PresenceLayer } from "@pinmeld/overlay";
+import "@pinmeld/docs/reading.css";
 import { Room, type Teammate, type TextPointer } from "../../lib/collab";
 import { $, h } from "../../lib/dom";
 import { JOHN, ROSIE, YOU } from "../../lib/people";

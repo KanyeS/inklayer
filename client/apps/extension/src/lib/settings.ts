@@ -33,7 +33,7 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   await chrome.storage.local.set(patch);
 }
 
-/** Normalises user input like "inklayer.example.com/" to "https://inklayer.example.com". */
+/** Normalises user input like "pinmeld.example.com/" to "https://pinmeld.example.com". */
 export function normaliseServerUrl(input: string): string {
   const trimmed = input.trim();
   const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);

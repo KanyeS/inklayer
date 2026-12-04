@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import type { Tool } from "@inklayer/overlay";
+import type { Tool } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import type { LiveProject } from "../../lib/live";
 import { type Scope, type ScopeOption, scopeOptions } from "../format";
@@ -101,7 +101,7 @@ export function scopeChooser(
         <label key={option.address} title={option.address}>
           <input
             type="radio"
-            name="inklayer-scope"
+            name="pinmeld-scope"
             checked={isChosen(option, chosen)}
             onChange={() => onChange(option.scope)}
           />

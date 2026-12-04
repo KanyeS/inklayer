@@ -1,4 +1,4 @@
-import type { AccessMapEdge, AccessMapNode, AccessMapResponse } from "@inklayer/api";
+import type { AccessMapEdge, AccessMapNode, AccessMapResponse } from "@pinmeld/api";
 
 /** Node size and spacing, in pixels. */
 export const NODE_WIDTH = 200;

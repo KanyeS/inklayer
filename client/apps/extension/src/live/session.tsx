@@ -10,8 +10,8 @@ import {
   type OverlayMessage,
   shadowTokens,
   type Tool,
-} from "@inklayer/overlay";
-import themeTokens from "@inklayer/ui/tokens.css?inline";
+} from "@pinmeld/overlay";
+import themeTokens from "@pinmeld/ui/tokens.css?inline";
 import { type ComponentChild, render } from "preact";
 import type { LiveAnnotation, LiveInit, LivePage, LiveProject, PullRequestPage } from "../lib/live";
 import type { RecorderState } from "../lib/recorder-protocol";
@@ -327,7 +327,7 @@ export class LiveSession {
     );
   }
 
-  /** Inklayer was paused: takes the panel, marks and bubbles off the page, and stops following it. */
+  /** Pinmeld was paused: takes the panel, marks and bubbles off the page, and stops following it. */
   stop(): void {
     if (this.#stopping.signal.aborted) return;
     this.#stopping.abort();

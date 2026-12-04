@@ -1,7 +1,7 @@
 /**
  * Fractional ranks: strings of 0-9a-z, compared as plain strings, with room for another between any two. They never end in
  * 0, so there's always room before one too. Two people moving cards at once get ranks that merge (ties go by id). The
- * server's copy is Ranks in server/src/Inklayer.Api/Features/Kanban/KanbanDoc.cs.
+ * server's copy is Ranks in server/src/Pinmeld.Api/Features/Kanban/KanbanDoc.cs.
  */
 
 const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";

@@ -1,6 +1,6 @@
-# Inklayer review helper
+# Pinmeld review helper
 
-An MCP server that Claude Code runs on your computer. It lets Claude try web pages in a real browser and leave Inklayer comments on them, as you. Each comment is anchored to an element the same way the extension anchors it, and comes with:
+An MCP server that Claude Code runs on your computer. It lets Claude try web pages in a real browser and leave Pinmeld comments on them, as you. Each comment is anchored to an element the same way the extension anchors it, and comes with:
 
 - a screenshot around the element;
 - the page's details: browser, window size, the element's HTML, and recent console errors and failed requests;
@@ -10,22 +10,22 @@ It uses Playwright's Chromium, and runs on Claude Code's own plan.
 
 ## Set up
 
-Install Inklayer's Claude Code plugin ([claude-plugin](../../../claude-plugin/README.md)), which runs this helper, then restart Claude Code:
+Install Pinmeld's Claude Code plugin ([claude-plugin](../../../claude-plugin/README.md)), which runs this helper, then restart Claude Code:
 
 ```sh
-claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@inklayer --config server_url=https://<your server>
+claude plugin marketplace add KanyeS/pinmeld && claude plugin install pinmeld@pinmeld --config server_url=https://<your server>
 npx -y playwright-core@1.65.1 install chromium   # once: the browser it drives
 ```
 
-To change the server later, use `/plugin configure inklayer@inklayer` in Claude Code.
+To change the server later, use `/plugin configure pinmeld@pinmeld` in Claude Code.
 
-To watch the browser while Claude works, set `INKLAYER_REVIEW_SHOW=1` in the environment Claude Code starts in.
+To watch the browser while Claude works, set `PINMELD_REVIEW_SHOW=1` in the environment Claude Code starts in.
 
-Recordings come out about ten times smaller when [ffmpeg](https://ffmpeg.org/) is installed: each one is re-encoded (VP9, 15 frames a second) before it's uploaded. Without it they're uploaded as the browser recorded them. To use an ffmpeg that isn't on your PATH, set `INKLAYER_FFMPEG` to its path.
+Recordings come out about ten times smaller when [ffmpeg](https://ffmpeg.org/) is installed: each one is re-encoded (VP9, 15 frames a second) before it's uploaded. Without it they're uploaded as the browser recorded them. To use an ffmpeg that isn't on your PATH, set `PINMELD_FFMPEG` to its path.
 
 ## Sites that need a login
 
-The review browser keeps sign-ins to the sites it reviews in `~/.config/inklayer/review-sites.json`, which only you can read. When a page needs a login, Claude uses `sign_in_to_site`:
+The review browser keeps sign-ins to the sites it reviews in `~/.config/pinmeld/review-sites.json`, which only you can read. When a page needs a login, Claude uses `sign_in_to_site`:
 
 1. A browser window opens at the site.
 2. You sign in yourself, then close the window.
@@ -34,20 +34,20 @@ The review browser keeps sign-ins to the sites it reviews in `~/.config/inklayer
 Claude never sees your password.
 
 - **To forget the sign-ins:** ask Claude to forget them (`forget_site_logins`), or delete the file.
-- **To keep none at all:** set `INKLAYER_REVIEW_LOGINS=none` in the environment Claude Code starts in.
-- **To keep them somewhere else:** set `INKLAYER_REVIEW_LOGINS` to another path.
+- **To keep none at all:** set `PINMELD_REVIEW_LOGINS=none` in the environment Claude Code starts in.
+- **To keep them somewhere else:** set `PINMELD_REVIEW_LOGINS` to another path.
 
 The file holds the sites' session cookies, so treat it like a password. Consider a test account for sites where Claude shouldn't act as you.
 
 ## Signing in
 
-The first time Claude comments, your browser opens Inklayer's sign-in page. Sign in, and allow **Inklayer review helper (Claude Code)**. You're only asked once.
+The first time Claude comments, your browser opens Pinmeld's sign-in page. Sign in, and allow **Pinmeld review helper (Claude Code)**. You're only asked once.
 
 - **Your account:** comments are posted as whoever signs in. To keep Claude's comments apart from your own, sign in with a separate account.
-- **Tokens:** they're kept in `~/.config/inklayer/review.json`, which only you can read, and are refreshed as needed.
-- **Disconnecting:** the helper is listed under **Connected apps** on Inklayer's home page. Disconnecting it revokes its tokens.
+- **Tokens:** they're kept in `~/.config/pinmeld/review.json`, which only you can read, and are refreshed as needed.
+- **Disconnecting:** the helper is listed under **Connected apps** on Pinmeld's home page. Disconnecting it revokes its tokens.
 
-The server knows this app as the built-in client `inklayer-review`. It signs in to `http://127.0.0.1` on port 47821, 47822 or 47823 (whichever is free), the only addresses the server allows for it. Unlike apps that register themselves, its tokens work on Inklayer's API, which it needs to create comments and upload screenshots and videos.
+The server knows this app as the built-in client `pinmeld-review`. It signs in to `http://127.0.0.1` on port 47821, 47822 or 47823 (whichever is free), the only addresses the server allows for it. Unlike apps that register themselves, its tokens work on Pinmeld's API, which it needs to create comments and upload screenshots and videos.
 
 ## Tools
 
@@ -63,7 +63,7 @@ The server knows this app as the built-in client `inklayer-review`. It signs in 
 | `comment`                               | Comments on an element, with a screenshot, the page's details and the last recording. Use `mark: "pin"` for a pin instead of an outline.                                        |
 | `close_browser`                         | Closes the browser.                                                                                                                                                             |
 
-To reply to, resolve or read comments, use Inklayer's own MCP server (`/api/mcp`).
+To reply to, resolve or read comments, use Pinmeld's own MCP server (`/api/mcp`).
 
 ## How it's built
 
@@ -72,7 +72,7 @@ To reply to, resolve or read comments, use Inklayer's own MCP server (`/api/mcp`
 - [src/auth.ts](src/auth.ts): signing in with OAuth and PKCE through a loopback redirect.
 - [src/browser.ts](src/browser.ts): the Playwright session.
 - [src/comment.ts](src/comment.ts): what's sent to the API.
-- [src/page/](src/page/): the script put into every page. It uses `@inklayer/overlay` to describe elements as the extension does.
+- [src/page/](src/page/): the script put into every page. It uses `@pinmeld/overlay` to describe elements as the extension does.
 
 Two builds go to the plugin, in `claude-plugin/review/`:
 
@@ -81,8 +81,8 @@ Two builds go to the plugin, in `claude-plugin/review/`:
 
 ## Developing it
 
-From `client/`, `pnpm --filter @inklayer/review build` builds the helper into the plugin (`claude-plugin/review/`), and the built files are committed, because people install the plugin straight from GitHub. A test (`client/test/claude-plugin.test.ts`) fails if they're out of date. To try a build without the plugin:
+From `client/`, `pnpm --filter @pinmeld/review build` builds the helper into the plugin (`claude-plugin/review/`), and the built files are committed, because people install the plugin straight from GitHub. A test (`client/test/claude-plugin.test.ts`) fails if they're out of date. To try a build without the plugin:
 
 ```sh
-claude mcp add inklayer-review-dev -e INKLAYER_SERVER=https://<your server> -- node "$PWD/../claude-plugin/review/server.mjs"
+claude mcp add pinmeld-review-dev -e PINMELD_SERVER=https://<your server> -- node "$PWD/../claude-plugin/review/server.mjs"
 ```

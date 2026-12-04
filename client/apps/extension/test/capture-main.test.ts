@@ -12,11 +12,11 @@ describe("page logs (capture.js)", () => {
     await fetch("https://api.example.test/pay?token=secret", { method: "post" });
 
     const answer = new Promise<string>((resolve) =>
-      document.addEventListener("inklayer:context-response", (e) => resolve(String((e as CustomEvent).detail)), {
+      document.addEventListener("pinmeld:context-response", (e) => resolve(String((e as CustomEvent).detail)), {
         once: true,
       }),
     );
-    document.dispatchEvent(new CustomEvent("inklayer:context-request", { detail: "n1" }));
+    document.dispatchEvent(new CustomEvent("pinmeld:context-request", { detail: "n1" }));
     const logs = JSON.parse(await answer) as {
       nonce: string;
       console: { message: string }[];
@@ -30,14 +30,14 @@ describe("page logs (capture.js)", () => {
   });
 });
 
-describe("typing in Inklayer on sites with keyboard shortcuts (capture.js)", () => {
-  it("keeps plain characters typed in Inklayer from the page's shortcuts, and nothing else", async () => {
+describe("typing in Pinmeld on sites with keyboard shortcuts (capture.js)", () => {
+  it("keeps plain characters typed in Pinmeld from the page's shortcuts, and nothing else", async () => {
     await import("../src/capture-main");
     // The site's shortcut (YouTube's space for play/pause), listening on the way in, registered after capture.js.
     const shortcut = vi.fn();
     window.addEventListener("keydown", shortcut, true);
 
-    const panel = document.createElement("inklayer-live");
+    const panel = document.createElement("pinmeld-live");
     const box = document.createElement("textarea");
     panel.attachShadow({ mode: "closed" }).append(box);
     const pageInput = document.createElement("input");

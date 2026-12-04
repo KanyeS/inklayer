@@ -6,7 +6,7 @@ import type { Auth } from "../src/auth";
 function fakeAuth() {
   let n = 0;
   return {
-    serverUrl: "https://inklayer.example",
+    serverUrl: "https://pinmeld.example",
     accessToken: vi.fn(async () => "first"),
     renew: vi.fn(async () => `renewed-${++n}`),
   } as unknown as Auth & { renew: ReturnType<typeof vi.fn> };
@@ -18,7 +18,7 @@ describe("review helper API client", () => {
     const api = new Api(fakeAuth(), fetchImpl as unknown as typeof fetch);
     expect(await api.json("POST", "/api/projects/p/live/annotations", { body: "x" })).toEqual({ id: "c1" });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
-    expect(url.toString()).toBe("https://inklayer.example/api/projects/p/live/annotations");
+    expect(url.toString()).toBe("https://pinmeld.example/api/projects/p/live/annotations");
     expect(init.headers).toEqual({ "Content-Type": "application/json", Authorization: "Bearer first" });
     expect(init.body).toBe('{"body":"x"}');
   });

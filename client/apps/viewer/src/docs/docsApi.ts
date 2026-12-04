@@ -1,4 +1,4 @@
-import type { DocGraphResponse, DocResponse, DocSummaryResponse, DocTagCountResponse } from "@inklayer/api";
+import type { DocGraphResponse, DocResponse, DocSummaryResponse, DocTagCountResponse } from "@pinmeld/api";
 import { api } from "@/lib/api";
 
 export type {
@@ -17,7 +17,7 @@ export type {
   DocTagCountResponse as DocTagInfo,
   DocTreeResponse as DocTree,
   SharedDocResponse as SharedDoc,
-} from "@inklayer/api";
+} from "@pinmeld/api";
 
 /** How a doc or tag looks in the graph and lists: a Lucide icon name and a #rrggbb colour, either null for the default. */
 export type DocAppearance = Pick<DocSummaryResponse, "icon" | "color">;

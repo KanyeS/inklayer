@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,8 +6,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
-import { cn } from "@inklayer/ui/lib/utils";
+} from "@pinmeld/ui/components/dropdown-menu";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Building2, Check, ChevronDown } from "lucide-react";
 import { useMe } from "@/App";
 import type { OrgFilter } from "@/lib/orgs";

@@ -1,13 +1,13 @@
 ---
 name: publish-site
-description: Build a front-end prototype and publish it to Inklayer as a hosted site, so the team can open it and comment on it, using the Inklayer MCP tools (create_site, get_site_upload_url) and the person's terminal. Use when asked to publish, upload, host, share or deploy a prototype, a dist or build folder, or a vibe-coded site to Inklayer, or to upload a new version of a hosted site.
+description: Build a front-end prototype and publish it to Pinmeld as a hosted site, so the team can open it and comment on it, using the Pinmeld MCP tools (create_site, get_site_upload_url) and the person's terminal. Use when asked to publish, upload, host, share or deploy a prototype, a dist or build folder, or a vibe-coded site to Pinmeld, or to upload a new version of a hosted site.
 ---
 
-# Publishing a prototype to Inklayer
+# Publishing a prototype to Pinmeld
 
-Inklayer hosts built prototypes (plain static files) at an address people open and comment on with the extension. Its MCP server can't read files on this computer. You get a one-off upload token from it and send the zip from the terminal with curl, so the build never passes through you.
+Pinmeld hosts built prototypes (plain static files) at an address people open and comment on with the extension. Its MCP server can't read files on this computer. You get a one-off upload token from it and send the zip from the terminal with curl, so the build never passes through you.
 
-You need the Inklayer MCP tools (`whoami`, `create_site`, `get_site_upload_url`, `read_site`). If they aren't available, tell the person to connect Inklayer to Claude Code (in Inklayer: Settings → Connected apps), then stop.
+You need the Pinmeld MCP tools (`whoami`, `create_site`, `get_site_upload_url`, `read_site`). If they aren't available, tell the person to connect Pinmeld to Claude Code (in Pinmeld: Settings → Connected apps), then stop.
 
 ## Steps
 
@@ -32,10 +32,10 @@ You need the Inklayer MCP tools (`whoami`, `create_site`, `get_site_upload_url`,
    - the version number;
    - each warning in plain words (vulnerable libraries, calls to localhost or backends, keys visible to everyone).
 
-   Mention that everyone sees a short warning that the site isn't part of Inklayer before it opens, and that they comment on it with the Inklayer extension.
+   Mention that everyone sees a short warning that the site isn't part of Pinmeld before it opens, and that they comment on it with the Pinmeld extension.
 
 ## Cautions
 
 - **It's visible to the organisation:** everyone in it can open the site. Make sure the person means to share this build, and that it has no real customer data or secrets in it.
-- **Uploads are versions:** each one replaces what people see. Only the newest three are kept, and any of them can be made live again in Inklayer.
+- **Uploads are versions:** each one replaces what people see. Only the newest three are kept, and any of them can be made live again in Pinmeld.
 - **Limits:** at most 100 MB zipped, 20 MB a file, 2000 files.

@@ -62,7 +62,7 @@ describe("project boundaries", () => {
     const fromApps = files
       .filter((f) => f.startsWith("packages/"))
       .flatMap((f) => importsOf(f).map((s) => ({ f, s })))
-      .filter(({ s }) => /^@inklayer\/(extension|viewer|site)\b/.test(s))
+      .filter(({ s }) => /^@pinmeld\/(extension|viewer|site)\b/.test(s))
       .map(({ f, s }) => `${f} imports ${s}`);
     expect(fromApps).toEqual([]);
   });
@@ -77,7 +77,7 @@ describe("project boundaries", () => {
       const declared = new Set(Object.keys(pkg.dependencies ?? {}));
       for (const file of files.filter((f) => f.startsWith(`${project}/`))) {
         for (const specifier of importsOf(file)) {
-          const name = /^(@inklayer\/[^/]+)/.exec(specifier)?.[1];
+          const name = /^(@pinmeld\/[^/]+)/.exec(specifier)?.[1];
           if (name && name !== pkg.name && !declared.has(name)) undeclared.push(`${file} imports ${name}`);
         }
       }
@@ -101,7 +101,7 @@ describe("project boundaries", () => {
           /^react(-dom)?\b/.test(s) ||
           // compat would let React libraries in
           /^preact\/compat\b/.test(s) ||
-          /^@inklayer\/ui\/components\b/.test(s) ||
+          /^@pinmeld\/ui\/components\b/.test(s) ||
           /^lucide-react\b/.test(s),
       )
       .map(({ f, s }) => `${f} imports ${s}`);

@@ -11,12 +11,12 @@ export async function call<T>(request: LiveRequest): Promise<T> {
   try {
     response = (await chrome.runtime.sendMessage(request)) as Response<T> | undefined;
   } catch {
-    throw new Error("Inklayer was updated or restarted. Reload this page to keep commenting.");
+    throw new Error("Pinmeld was updated or restarted. Reload this page to keep commenting.");
   }
-  if (!response) throw new Error("Inklayer didn't answer. Reload this page.");
+  if (!response) throw new Error("Pinmeld didn't answer. Reload this page.");
   if (!response.ok) {
     throw new Error(
-      response.notSignedIn ? "You're signed out of Inklayer. Sign in from the toolbar button." : response.error,
+      response.notSignedIn ? "You're signed out of Pinmeld. Sign in from the toolbar button." : response.error,
     );
   }
   return response.value;

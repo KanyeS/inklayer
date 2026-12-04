@@ -1,5 +1,5 @@
-import { Input } from "@inklayer/ui/components/input";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Input } from "@pinmeld/ui/components/input";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Panel, useReactFlow } from "@xyflow/react";
 import {
   Columns3,

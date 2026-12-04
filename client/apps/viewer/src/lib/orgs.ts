@@ -9,9 +9,9 @@ import { match } from "./router";
  * kept in the browser behind a small store, so the header's switcher and the lists stay in step.
  */
 
-const LAST_ORG_KEY = "inklayer.lastOrg";
-const SCOPE_KEY = "inklayer.orgScope";
-const CHANGED = "inklayer:orgs";
+const LAST_ORG_KEY = "pinmeld.lastOrg";
+const SCOPE_KEY = "pinmeld.orgScope";
+const CHANGED = "pinmeld:orgs";
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGED, onChange);
@@ -119,7 +119,7 @@ export function useOrgFilter(path: string): OrgFilter {
   };
 }
 
-const productsKey = (orgId: string) => `inklayer.products.${orgId}`;
+const productsKey = (orgId: string) => `pinmeld.products.${orgId}`;
 
 /** Sets the products picked in an organisation (empty for all of them). */
 export const setProductFilter = (orgId: string, ids: string[]) => write(productsKey(orgId), ids.join(","));
@@ -134,7 +134,7 @@ export function useProductFilter(orgId: string | undefined): {
   /** Whether something in `projectId`'s space (null for General) is shown. */
   shows: (projectId: string | null | undefined) => boolean;
 } {
-  const raw = useStored(orgId ? productsKey(orgId) : "inklayer.products.none");
+  const raw = useStored(orgId ? productsKey(orgId) : "pinmeld.products.none");
   const ids = raw ? raw.split(",").filter(Boolean) : [];
   return {
     ids,

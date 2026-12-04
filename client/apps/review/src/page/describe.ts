@@ -1,4 +1,4 @@
-import { type Anchor, anchorFor, elementHtml, type Rect } from "@inklayer/overlay";
+import { type Anchor, anchorFor, elementHtml, type Rect } from "@pinmeld/overlay";
 
 /**
  * Runs in the page (page.js): describes an element the way the extension does when someone comments on it, so the
@@ -37,4 +37,4 @@ export function describe(el: Element): Described {
 }
 
 /** What page.js puts on window, for the helper to call. */
-export const PAGE_GLOBAL = "__inklayerReview";
+export const PAGE_GLOBAL = "__pinmeldReview";

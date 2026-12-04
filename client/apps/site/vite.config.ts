@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
-// The showcase at https://inklayer.online, published to GitHub Pages from dist/ (see .github/workflows/pages.yml).
+// The showcase at https://pinmeld.online, published to GitHub Pages from dist/ (see .github/workflows/pages.yml).
 export default defineConfig({
   build: {
     outDir: "dist",

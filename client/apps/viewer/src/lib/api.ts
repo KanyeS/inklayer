@@ -1,13 +1,13 @@
-import { createApi, type Role } from "@inklayer/api";
+import { createApi, type Role } from "@pinmeld/api";
 
 /**
- * Same-origin API client, typed from the server's OpenAPI document (see @inklayer/api). The session cookie
+ * Same-origin API client, typed from the server's OpenAPI document (see @pinmeld/api). The session cookie
  * authenticates; every request carries the CSRF header the server requires for writes.
  */
 export const api = createApi({
   baseUrl: globalThis.location?.origin ?? "",
   credentials: "same-origin",
-  headers: { "X-Inklayer-Csrf": "1" },
+  headers: { "X-Pinmeld-Csrf": "1" },
 });
 
 export type {
@@ -28,8 +28,8 @@ export type {
   TeamMemberResponse as TeamMember,
   TeamResponse as Team,
   TrackerAppResponse as TrackerApp,
-} from "@inklayer/api";
-export { ApiError } from "@inklayer/api";
+} from "@pinmeld/api";
+export { ApiError } from "@pinmeld/api";
 
 /** People in the organisation whose name starts with or contains `q`, for @mentions. */
 export const lookupPeople = (orgId: string, q: string) =>

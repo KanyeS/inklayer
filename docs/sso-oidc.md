@@ -1,6 +1,6 @@
 # Sign-in: Google, single sign-on, or your own identity server
 
-Inklayer stores no passwords. It signs people in through Google, or through any identity provider that supports **OpenID Connect** (OIDC), instead of Google or alongside it. With more than one provider configured, the sign-in page shows a button for each.
+Pinmeld stores no passwords. It signs people in through Google, or through any identity provider that supports **OpenID Connect** (OIDC), instead of Google or alongside it. With more than one provider configured, the sign-in page shows a button for each.
 
 Until one is set up, nobody can sign in. The server says so in its log when it starts, and the sign-in page lists the options.
 
@@ -8,11 +8,11 @@ Until one is set up, nobody can sign in. The server says so in its log when it s
 
 - **Your company already has an identity provider:** use it. Steps for [JumpCloud](#jumpcloud), [Okta](#okta), [Microsoft Entra ID](#microsoft-entra-id), [Keycloak](#keycloak), [Authentik](#authentik) and [Auth0](#auth0) are below, and [any other OIDC provider](#any-other-oidc-provider) works the same way.
 - **Everyone has a Google account** (Google Workspace, or personal Gmail): use [Google](#google). There's no extra server to run.
-- **Just you, or a few people, with neither:** run the small [Dex](#running-inklayer-by-yourself) identity server that comes with Inklayer.
+- **Just you, or a few people, with neither:** run the small [Dex](#running-pinmeld-by-yourself) identity server that comes with Pinmeld.
 
-**Setting it up with an AI coding assistant** (Claude Code, Cursor, Copilot and the like): open the folder you run Inklayer from and give it this doc, for example:
+**Setting it up with an AI coding assistant** (Claude Code, Cursor, Copilot and the like): open the folder you run Pinmeld from and give it this doc, for example:
 
-> Set up sign-in for my Inklayer server by following docs/sso-oidc.md, starting with "Instructions for AI assistants".
+> Set up sign-in for my Pinmeld server by following docs/sso-oidc.md, starting with "Instructions for AI assistants".
 
 It asks you a few questions and does the file and Docker work. You still click through your provider's admin console yourself, with the assistant telling you what to set. Running Dex needs no console, so the assistant can do all of it.
 
@@ -31,7 +31,7 @@ The first provider has to be in the server's configuration (below), because some
 
 Providers added there can be edited or removed there. The client secret is stored encrypted in the database and never shown again: leave the box empty when editing to keep it. Providers from the server's configuration are listed too, but they're changed in the configuration.
 
-Inklayer won't remove the last provider, or one that's the only way you sign in, so you can't lock everyone out by accident. People who signed in only with a removed provider need another way in. The table shows how many people use each one. Adding, changing and removing providers is recorded in the audit log, without the secret.
+Pinmeld won't remove the last provider, or one that's the only way you sign in, so you can't lock everyone out by accident. People who signed in only with a removed provider need another way in. The table shows how many people use each one. Adding, changing and removing providers is recorded in the audit log, without the secret.
 
 The secret is encrypted with the server's keys in `/data/keys`, which aren't in the database backup. If you restore the database onto a new server without them, the provider stays listed but leaves the sign-in page, marked **Enter its secret again**: edit it and enter the client secret. Make sure you can still sign in another way, such as a provider in the configuration, or keep a copy of `/data/keys` (see [Keys](deploy-aws-lightsail.md#keys)).
 
@@ -42,7 +42,7 @@ If the configuration later sets up a provider with the same id as one added on t
 These are the settings for providers in the server's configuration.
 
 
-| Setting (`Inklayer:Auth:Oidc:0:…`) | Docker `.env` | What it is |
+| Setting (`Pinmeld:Auth:Oidc:0:…`) | Docker `.env` | What it is |
 |---|---|---|
 | `Id` | `OIDC_ID` | Short id, e.g. `jumpcloud`: lower-case letters, digits and dashes. It is part of the redirect URI and links people to their provider accounts, so **don't change it** once people have signed in. |
 | `DisplayName` | `OIDC_DISPLAY_NAME` | Button text: "Sign in with *JumpCloud*". |
@@ -51,9 +51,9 @@ These are the settings for providers in the server's configuration.
 | `Scopes` | `OIDC_SCOPES` | Default `openid email profile`. |
 | `VerifiedDomains` | `OIDC_VERIFIED_DOMAINS` | Email domains this provider is the authority for, comma-separated. See [below](#verified-domains). |
 
-Register this **redirect URI** at the provider: `https://<your Inklayer domain>/auth/callback/<Id>`, for example `https://inklayer.example.com/auth/callback/jumpcloud`.
+Register this **redirect URI** at the provider: `https://<your Pinmeld domain>/auth/callback/<Id>`, for example `https://pinmeld.example.com/auth/callback/jumpcloud`.
 
-For a second OIDC provider, use index `1` (`Inklayer:Auth:Oidc:1:Id`, …) in `appsettings.json`, user secrets or environment variables (`Inklayer__Auth__Oidc__1__Id`).
+For a second OIDC provider, use index `1` (`Pinmeld:Auth:Oidc:1:Id`, …) in `appsettings.json`, user secrets or environment variables (`Pinmeld__Auth__Oidc__1__Id`).
 
 The server refuses to start if a provider is only partly configured, has an invalid id, or has an authority that isn't `https`.
 
@@ -63,24 +63,24 @@ Google uses its own settings, not the `OIDC_*` ones, and its id is always `googl
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project, then open **Google Auth Platform** (formerly **APIs & Services → OAuth consent screen**). Set the app name and support email. For **Audience**, choose **Internal** if only your Google Workspace should sign in, or **External** for any Google account.
 2. Under **Clients** (or **APIs & Services → Credentials**), choose **Create client → OAuth client ID**, type **Web application**.
-3. Add the **Authorized redirect URI** `https://inklayer.example.com/auth/callback/google`, then create it and copy the **Client ID** and **Client secret**.
-4. Configure Inklayer:
+3. Add the **Authorized redirect URI** `https://pinmeld.example.com/auth/callback/google`, then create it and copy the **Client ID** and **Client secret**.
+4. Configure Pinmeld:
 
    ```bash
    GOOGLE_CLIENT_ID=<client id>
    GOOGLE_CLIENT_SECRET=<client secret>
-   INKLAYER_BOOTSTRAP_ADMINS=you@example.com
+   PINMELD_BOOTSTRAP_ADMINS=you@example.com
    ```
 
    Then run `docker compose up -d`.
 
 Google sends `email_verified`, and Google Workspace users join organisations that allow their domain, so Google needs no `VerifiedDomains`.
 
-## Running Inklayer by yourself
+## Running Pinmeld by yourself
 
-If you're on your own, or a few people, and don't want to use Google, run [Dex](https://dexidp.io/) next to Inklayer. Dex is a small open-source identity server. It keeps the accounts you list in one file, so there's no database or admin console to look after.
+If you're on your own, or a few people, and don't want to use Google, run [Dex](https://dexidp.io/) next to Pinmeld. Dex is a small open-source identity server. It keeps the accounts you list in one file, so there's no database or admin console to look after.
 
-It needs its own address, such as `id.example.com`, behind the same Caddy as Inklayer. The Inklayer server must be able to reach that address too.
+It needs its own address, such as `id.example.com`, behind the same Caddy as Pinmeld. The Pinmeld server must be able to reach that address too.
 
 1. **Create the Dex config** in the `deploy` folder:
 
@@ -92,7 +92,7 @@ It needs its own address, such as `id.example.com`, behind the same Caddy as Ink
 
    In `dex/config.yaml`, set:
    - `issuer` to Dex's address, `https://id.example.com`;
-   - the client's `secret` to the random value, and its first redirect URI to `https://<your Inklayer domain>/auth/callback/dex`;
+   - the client's `secret` to the random value, and its first redirect URI to `https://<your Pinmeld domain>/auth/callback/dex`;
    - under `staticPasswords`, your email and the password hash. Add an entry for each person, each with a different `userID`.
 
    `dex/config.yaml` holds the secret and the password hashes, so it's git-ignored.
@@ -105,15 +105,15 @@ It needs its own address, such as `id.example.com`, behind the same Caddy as Ink
    }
    ```
 
-3. **Configure Inklayer** in `.env`:
+3. **Configure Pinmeld** in `.env`:
 
    ```bash
    OIDC_ID=dex
    OIDC_DISPLAY_NAME=Dex
    OIDC_AUTHORITY=https://id.example.com
-   OIDC_CLIENT_ID=inklayer
+   OIDC_CLIENT_ID=pinmeld
    OIDC_CLIENT_SECRET=<the same secret as in dex/config.yaml>
-   INKLAYER_BOOTSTRAP_ADMINS=you@example.com
+   PINMELD_BOOTSTRAP_ADMINS=you@example.com
    ```
 
 4. **Start both:**
@@ -122,14 +122,14 @@ It needs its own address, such as `id.example.com`, behind the same Caddy as Ink
    docker compose -f docker-compose.yml -f docker-compose.dex.yml up -d
    ```
 
-   Sign in with your email and password. You're the administrator, because your email is in `INKLAYER_BOOTSTRAP_ADMINS`.
+   Sign in with your email and password. You're the administrator, because your email is in `PINMELD_BOOTSTRAP_ADMINS`.
 
-To add someone, add them under `staticPasswords`, run `docker compose -f docker-compose.yml -f docker-compose.dex.yml restart dex`, and invite their email in Inklayer. To change a password, replace the hash and restart Dex the same way. Dex marks these emails as verified, so `VerifiedDomains` isn't needed.
+To add someone, add them under `staticPasswords`, run `docker compose -f docker-compose.yml -f docker-compose.dex.yml restart dex`, and invite their email in Pinmeld. To change a password, replace the hash and restart Dex the same way. Dex marks these emails as verified, so `VerifiedDomains` isn't needed.
 
-**Trying it on your own computer, without HTTPS:** the browser and the Inklayer container must both reach Dex at the same address, and `localhost` means something different inside the container. Use `dex` as the name:
+**Trying it on your own computer, without HTTPS:** the browser and the Pinmeld container must both reach Dex at the same address, and `localhost` means something different inside the container. Use `dex` as the name:
 
 - in `dex/config.yaml`, set `issuer: http://dex:5556` (the `http://localhost:8080/auth/callback/dex` redirect URI is already there);
-- in `.env`, set `OIDC_AUTHORITY=http://dex:5556` and `INKLAYER_ALLOW_INSECURE_HTTP=true`;
+- in `.env`, set `OIDC_AUTHORITY=http://dex:5556` and `PINMELD_ALLOW_INSECURE_HTTP=true`;
 - add `127.0.0.1 dex` to your hosts file (`/etc/hosts`, or `C:\Windows\System32\drivers\etc\hosts`), so your browser finds Dex too.
 
 Then start both and open `http://localhost:8080`.
@@ -140,13 +140,13 @@ When people should change their own passwords, or you want passkeys or two-facto
 
 1. In the JumpCloud Admin Portal, go to **SSO Applications → Add New Application → Custom Application**, and choose to manage single sign-on with **OIDC**.
 2. On the SSO tab, set:
-   - **Redirect URIs:** `https://inklayer.example.com/auth/callback/jumpcloud`
+   - **Redirect URIs:** `https://pinmeld.example.com/auth/callback/jumpcloud`
    - **Client Authentication Type:** Client Secret Basic
-   - **Login URL:** `https://inklayer.example.com/auth/login?provider=jumpcloud`
-   - **Standard scopes:** include **Email** and **Profile**, so Inklayer receives the email address and name.
+   - **Login URL:** `https://pinmeld.example.com/auth/login?provider=jumpcloud`
+   - **Standard scopes:** include **Email** and **Profile**, so Pinmeld receives the email address and name.
 3. Save the application, then copy the **Client ID** and **Client Secret**. JumpCloud shows the secret only once.
-4. Under **User Groups**, bind the groups that should be able to use Inklayer.
-5. Configure Inklayer:
+4. Under **User Groups**, bind the groups that should be able to use Pinmeld.
+5. Configure Pinmeld:
 
    ```bash
    OIDC_ID=jumpcloud
@@ -166,10 +166,10 @@ JumpCloud's console changes from time to time. If a label above doesn't match, t
 1. In the Okta Admin Console, go to **Applications → Applications → Create App Integration**. Choose **OIDC – OpenID Connect**, then **Web Application**.
 2. Set:
    - **Grant type:** Authorization Code;
-   - **Sign-in redirect URIs:** `https://inklayer.example.com/auth/callback/okta`;
-   - **Assignments:** the people or groups who should use Inklayer.
+   - **Sign-in redirect URIs:** `https://pinmeld.example.com/auth/callback/okta`;
+   - **Assignments:** the people or groups who should use Pinmeld.
 3. Save, then copy the **Client ID** and **Client secret** from the **General** tab.
-4. Configure Inklayer:
+4. Configure Pinmeld:
 
    ```bash
    OIDC_ID=okta
@@ -187,12 +187,12 @@ The authority is your Okta domain (which can be `….oktapreview.com` or your ow
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com/), go to **Identity → Applications → App registrations → New registration**.
 2. Set:
    - **Supported account types:** accounts in this organisational directory only;
-   - **Redirect URI:** platform **Web**, `https://inklayer.example.com/auth/callback/entra`.
+   - **Redirect URI:** platform **Web**, `https://pinmeld.example.com/auth/callback/entra`.
 3. Register it. On the **Overview** page, copy the **Application (client) ID** and the **Directory (tenant) ID**.
 4. Under **Certificates & secrets → New client secret**, create a secret and copy its **Value** (not the Secret ID). It's shown once, and it expires: note the date and replace it before then.
 5. Under **Token configuration → Add optional claim**, choose **ID** and add **email**.
-6. To limit who can sign in, open the app under **Enterprise applications**, set **Properties → Assignment required** to **Yes**, and add people or groups under **Users and groups**. Otherwise everyone in the tenant can sign in, subject to Inklayer's own rules.
-7. Configure Inklayer:
+6. To limit who can sign in, open the app under **Enterprise applications**, set **Properties → Assignment required** to **Yes**, and add people or groups under **Users and groups**. Otherwise everyone in the tenant can sign in, subject to Pinmeld's own rules.
+7. Configure Pinmeld:
 
    ```bash
    OIDC_ID=entra
@@ -207,17 +207,17 @@ Entra ID doesn't send `email_verified`, so list your domains in `OIDC_VERIFIED_D
 
 ## Keycloak
 
-1. In the Keycloak admin console, pick your realm, then **Clients → Create client**. Choose **OpenID Connect**, and set the client ID to `inklayer`.
+1. In the Keycloak admin console, pick your realm, then **Clients → Create client**. Choose **OpenID Connect**, and set the client ID to `pinmeld`.
 2. Turn **Client authentication** on, and keep **Standard flow** on.
-3. Set **Valid redirect URIs** to `https://inklayer.example.com/auth/callback/keycloak`, and save.
+3. Set **Valid redirect URIs** to `https://pinmeld.example.com/auth/callback/keycloak`, and save.
 4. Copy the **Client secret** from the **Credentials** tab.
-5. Configure Inklayer:
+5. Configure Pinmeld:
 
    ```bash
    OIDC_ID=keycloak
    OIDC_DISPLAY_NAME=Keycloak
    OIDC_AUTHORITY=https://keycloak.example.com/realms/<realm>
-   OIDC_CLIENT_ID=inklayer
+   OIDC_CLIENT_ID=pinmeld
    OIDC_CLIENT_SECRET=<client secret>
    ```
 
@@ -228,16 +228,16 @@ Keycloak sends `email_verified` from each user's **Email verified** setting. Tur
 1. In the Authentik admin interface, go to **Applications → Applications → Create with provider** (or create the provider first under **Applications → Providers**). Choose **OAuth2/OpenID Provider**.
 2. Set:
    - **Client type:** Confidential;
-   - **Redirect URIs:** `https://inklayer.example.com/auth/callback/authentik` (Strict);
-   - **Signing key:** any certificate, such as the built-in self-signed one. Without one, tokens are signed with the client secret, which Inklayer doesn't accept.
-3. Give the application the slug `inklayer`, and copy the **Client ID** and **Client Secret** from the provider.
+   - **Redirect URIs:** `https://pinmeld.example.com/auth/callback/authentik` (Strict);
+   - **Signing key:** any certificate, such as the built-in self-signed one. Without one, tokens are signed with the client secret, which Pinmeld doesn't accept.
+3. Give the application the slug `pinmeld`, and copy the **Client ID** and **Client Secret** from the provider.
 4. To limit who can sign in, bind groups or users to the application.
-5. Configure Inklayer:
+5. Configure Pinmeld:
 
    ```bash
    OIDC_ID=authentik
    OIDC_DISPLAY_NAME=Authentik
-   OIDC_AUTHORITY=https://authentik.example.com/application/o/inklayer/
+   OIDC_AUTHORITY=https://authentik.example.com/application/o/pinmeld/
    OIDC_CLIENT_ID=<client id>
    OIDC_CLIENT_SECRET=<client secret>
    OIDC_VERIFIED_DOMAINS=acme.com
@@ -248,9 +248,9 @@ Depending on the version and its scope mappings, Authentik may send `email_verif
 ## Auth0
 
 1. In the Auth0 dashboard, go to **Applications → Applications → Create Application**, and choose **Regular Web Applications**.
-2. On the **Settings** tab, set **Allowed Callback URLs** to `https://inklayer.example.com/auth/callback/auth0`, and save.
+2. On the **Settings** tab, set **Allowed Callback URLs** to `https://pinmeld.example.com/auth/callback/auth0`, and save.
 3. Copy the **Domain**, **Client ID** and **Client Secret**.
-4. Configure Inklayer:
+4. Configure Pinmeld:
 
    ```bash
    OIDC_ID=auth0
@@ -267,7 +267,7 @@ Auth0 sends `email_verified`. If your users sign up with their own email and pas
 Any provider that supports OpenID Connect's authorization code flow works. At the provider:
 
 1. Register a "web" (confidential) application.
-2. Set its redirect URI (also called callback or reply URL) to `https://<your Inklayer domain>/auth/callback/<Id>`.
+2. Set its redirect URI (also called callback or reply URL) to `https://<your Pinmeld domain>/auth/callback/<Id>`.
 3. Allow the scopes `openid email profile`.
 4. Copy the client ID and secret, and find the **issuer** URL: the address that ends before `/.well-known/openid-configuration`.
 
@@ -275,11 +275,11 @@ Then set the `OIDC_*` settings [above](#settings). If people see "didn't confirm
 
 ## Verified domains
 
-Most company identity providers don't send the `email_verified` claim that Google sends. `VerifiedDomains` tells Inklayer which addresses this provider can vouch for. For someone whose email is in one of those domains:
+Most company identity providers don't send the `email_verified` claim that Google sends. `VerifiedDomains` tells Pinmeld which addresses this provider can vouch for. For someone whose email is in one of those domains:
 
 - **The email counts as verified**, even without `email_verified`.
 - **They join organisations by domain.** If an organisation allows `acme.com` (Organisation settings → email domains), they join it automatically with its default role, just as Google Workspace users do.
-- **Their existing account is linked.** If they already have an Inklayer account with that email (for example, from signing in with Google), the provider is added to that account, so their comments and roles carry over. They can use either sign-in afterwards.
+- **Their existing account is linked.** If they already have a Pinmeld account with that email (for example, from signing in with Google), the provider is added to that account, so their comments and roles carry over. They can use either sign-in afterwards.
 
 Emails outside these domains still need the provider's `email_verified` claim. Those people don't join organisations by domain, and are refused if their email already belongs to a different account.
 
@@ -290,7 +290,7 @@ Only list domains whose accounts this provider controls. Anyone who can create a
 The rules are the same for every provider. A person gets in if they:
 
 - already have an account that isn't disabled;
-- are listed in `INKLAYER_BOOTSTRAP_ADMINS`;
+- are listed in `PINMELD_BOOTSTRAP_ADMINS`;
 - have a pending invitation for their verified email; or
 - come from a verified domain that an organisation allows.
 
@@ -300,12 +300,12 @@ Everyone else sees "not invited".
 
 - **"Sign-in didn't complete":** the server logs a warning with the reason. The usual causes are a redirect URI mismatch, a wrong client secret, or a server that can't reach the provider's `/.well-known/openid-configuration`.
 - **"Your sign-in provider didn't confirm that your email address is verified":** add the person's domain to `VerifiedDomains`, or have the provider send `email_verified`.
-- **Dex stops with "malformed bcrypt hash":** a password in `dex/config.yaml` is still the example's placeholder, or was pasted without its `$2y$10$` start. Make a hash as in [step 1](#running-inklayer-by-yourself) and put it in double quotes.
-- **"…already belongs to an Inklayer account that signs in a different way":** the person signed in another way before, and this provider isn't verified for their email's domain. Add the domain to `VerifiedDomains`, or have them use their original sign-in.
+- **Dex stops with "malformed bcrypt hash":** a password in `dex/config.yaml` is still the example's placeholder, or was pasted without its `$2y$10$` start. Make a hash as in [step 1](#running-pinmeld-by-yourself) and put it in double quotes.
+- **"…already belongs to a Pinmeld account that signs in a different way":** the person signed in another way before, and this provider isn't verified for their email's domain. Add the domain to `VerifiedDomains`, or have them use their original sign-in.
 
 ## Instructions for AI assistants
 
-You're helping someone set up sign-in for their own Inklayer server. Follow these steps in order. The rest of this doc has the details for each provider: read the section for the one they choose before you start on it.
+You're helping someone set up sign-in for their own Pinmeld server. Follow these steps in order. The rest of this doc has the details for each provider: read the section for the one they choose before you start on it.
 
 ### Ground rules
 
@@ -317,7 +317,7 @@ You're helping someone set up sign-in for their own Inklayer server. Follow thes
 ### 1. Find the setup
 
 - Find the compose file they run: usually `deploy/docker-compose.yml`, or `deploy/lightsail/docker-compose.yml` for the [Lightsail deployment](deploy-aws-lightsail.md). Run every `docker compose` command from that folder. Its `.env` sits next to it: if there's none yet, copy `.env.example`.
-- Read the `.env` for what's already set: `GOOGLE_*`, `OIDC_*`, `INKLAYER_BOOTSTRAP_ADMINS`, and the public address (`INKLAYER_PUBLIC_URL`, or `INKLAYER_DOMAIN` on Lightsail).
+- Read the `.env` for what's already set: `GOOGLE_*`, `OIDC_*`, `PINMELD_BOOTSTRAP_ADMINS`, and the public address (`PINMELD_PUBLIC_URL`, or `PINMELD_DOMAIN` on Lightsail).
 - If the server is running, `docker compose logs server | grep -i "sign-in provider"` shows whether it has any provider yet.
 
 ### 2. Ask what you can't find out
@@ -326,8 +326,8 @@ Ask only what's still missing:
 
 1. **Is sign-in already working?** If a provider is already set up and they can sign in as an administrator, a second provider is quicker to add under **Admin → Sign-in providers** ([details](#adding-providers-from-the-admin-page)). Walk them through that page and the provider's console instead of editing `.env`, unless they want it in the configuration.
 2. **Which sign-in:** their company's identity provider (which one?), Google, or Dex for running it by themselves. If they're unsure, use the "Which one?" list at the top of this doc to recommend one.
-3. **Inklayer's public address**, such as `https://inklayer.example.com`, or `http://localhost:8080` for a trial on their own computer.
-4. **The administrator's email**, for `INKLAYER_BOOTSTRAP_ADMINS`.
+3. **Pinmeld's public address**, such as `https://pinmeld.example.com`, or `http://localhost:8080` for a trial on their own computer.
+4. **The administrator's email**, for `PINMELD_BOOTSTRAP_ADMINS`.
 5. For a company provider: **their email domains**, for `OIDC_VERIFIED_DOMAINS`. Leave this out for Google, Dex and Auth0 (see [Verified domains](#verified-domains)).
 6. For Dex: **who signs in** (each person's email), and **Dex's own address**, such as `https://id.example.com`, whose DNS points at the same server.
 
@@ -336,14 +336,14 @@ Ask only what's still missing:
 **A company provider or Google:**
 
 1. Choose the id: the provider's name in lower case, as in its section (`okta`, `entra`, `keycloak`, …). Google's is always `google`. Work out the redirect URI, `<public address>/auth/callback/<id>`, and give it to the person with the console steps.
-2. Once they have the client ID, secret and authority, set the lines that provider's section shows in `.env`, plus `INKLAYER_BOOTSTRAP_ADMINS`.
+2. Once they have the client ID, secret and authority, set the lines that provider's section shows in `.env`, plus `PINMELD_BOOTSTRAP_ADMINS`.
 3. Check the authority before restarting. `curl -sf <authority>/.well-known/openid-configuration` should return JSON whose `issuer` matches the authority (a trailing `/` aside). If it doesn't, the authority is wrong: fix it now, not after a failed sign-in.
 
-**Dex:** follow [Running Inklayer by yourself](#running-inklayer-by-yourself), doing the steps yourself:
+**Dex:** follow [Running Pinmeld by yourself](#running-pinmeld-by-yourself), doing the steps yourself:
 
 1. `cp dex/config.yaml.example dex/config.yaml` in the `deploy` folder. Set `issuer` to Dex's address, set the client `secret` to the output of `openssl rand -hex 32`, and set the first redirect URI to `<public address>/auth/callback/dex`.
 2. For each person, add a `staticPasswords` entry with their email, a `username`, a `userID` from `uuidgen`, and a bcrypt hash in double quotes. Ask each person to choose a password and make the hash with `docker run --rm httpd:2-alpine htpasswd -nbBC 10 "" '<password>' | tr -d ':\n'`. Or generate a strong one (`openssl rand -base64 18`), give it to them once, and tell them it can't be shown again.
-3. Set the Dex lines in `.env` (`OIDC_ID=dex`, `OIDC_AUTHORITY` the same as `issuer`, `OIDC_CLIENT_ID=inklayer`, `OIDC_CLIENT_SECRET` the same secret), plus `INKLAYER_BOOTSTRAP_ADMINS`.
+3. Set the Dex lines in `.env` (`OIDC_ID=dex`, `OIDC_AUTHORITY` the same as `issuer`, `OIDC_CLIENT_ID=pinmeld`, `OIDC_CLIENT_SECRET` the same secret), plus `PINMELD_BOOTSTRAP_ADMINS`.
 4. Give Dex its address in Caddy: add the `id.example.com` block from the Dex section to the Caddyfile in use, with their real hostname. Check the DNS first with `dig +short <dex hostname>`.
 5. For a trial on their own computer, follow the HTTP steps at the end of the Dex section instead of steps 4 and DNS. Adding `127.0.0.1 dex` to the hosts file needs administrator rights: ask them to do it, or ask before using `sudo`.
 6. On Lightsail, the compose file is in `deploy/lightsail`, so put Dex's config at `deploy/lightsail/dex/config.yaml` and add `-f ../docker-compose.dex.yml` to the commands. The Caddyfile there is `deploy/lightsail/Caddyfile`.
@@ -355,7 +355,7 @@ Ask only what's still missing:
    - the warning "No sign-in provider is configured" should be gone;
    - an "OIDC provider … " error means the settings are wrong or incomplete, and the server won't start until they're fixed. The message says which setting.
 3. Check that the provider is offered: `curl -s <public address>/auth/providers` should list its id and name.
-4. Check that the server can reach the provider from inside Docker. The server image has no shell or curl, so use a throwaway container on its network: `docker run --rm --network inklayer_default curlimages/curl -sf <authority>/.well-known/openid-configuration`.
+4. Check that the server can reach the provider from inside Docker. The server image has no shell or curl, so use a throwaway container on its network: `docker run --rm --network pinmeld_default curlimages/curl -sf <authority>/.well-known/openid-configuration`.
 5. Ask the person to open `<public address>`, sign in, and tell you what happens. If it fails, read the server log and go through [Troubleshooting](#troubleshooting).
 
 ### 5. Finish

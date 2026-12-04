@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Inklayer.Api | v1",
+    "title": "Pinmeld.Api | v1",
     "version": "1.0.0"
   },
   "paths": {
@@ -369,7 +369,7 @@
         "tags": [
           "Sites"
         ],
-        "summary": "Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Inklayer-Upload-Token header: the built site as a zip, sent as the body",
+        "summary": "Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Pinmeld-Upload-Token header: the built site as a zip, sent as the body",
         "responses": {
           "201": {
             "description": "Created",
@@ -570,7 +570,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "Apps you\u0027ve allowed to use Inklayer as you",
+        "summary": "Apps you\u0027ve allowed to use Pinmeld as you",
         "responses": {
           "200": {
             "description": "OK",
@@ -1902,7 +1902,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "The networks (e.g. VPN ranges) Inklayer answers requests from",
+        "summary": "The networks (e.g. VPN ranges) Pinmeld answers requests from",
         "responses": {
           "200": {
             "description": "OK",
@@ -2004,7 +2004,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Whether the server can send email (set with INKLAYER_SMTP_*)",
+        "summary": "Whether the server can send email (set with PINMELD_SMTP_*)",
         "responses": {
           "200": {
             "description": "OK",

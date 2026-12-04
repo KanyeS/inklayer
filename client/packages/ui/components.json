@@ -13,11 +13,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@inklayer/ui/components",
-    "utils": "@inklayer/ui/lib/utils",
-    "ui": "@inklayer/ui/components",
-    "lib": "@inklayer/ui/lib",
-    "hooks": "@inklayer/ui/hooks"
+    "components": "@pinmeld/ui/components",
+    "utils": "@pinmeld/ui/lib/utils",
+    "ui": "@pinmeld/ui/components",
+    "lib": "@pinmeld/ui/lib",
+    "hooks": "@pinmeld/ui/hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

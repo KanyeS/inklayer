@@ -3,14 +3,14 @@ import type { AddressInfo } from "node:net";
 
 /**
  * A site of the test's own, for runs that mustn't depend on the internet (CI). Served on 127.0.0.1, an origin of its
- * own apart from the fake Inklayer server (on localhost). It acts like a small single-page app: it builds its page with
+ * own apart from the fake Pinmeld server (on localhost). It acts like a small single-page app: it builds its page with
  * script after load and swaps "pages" with history.pushState, as busy sites do.
  *
- * `sandboxed` serves it the way Inklayer serves hosted prototype sites: with a CSP sandbox and no allow-same-origin,
+ * `sandboxed` serves it the way Pinmeld serves hosted prototype sites: with a CSP sandbox and no allow-same-origin,
  * so the page runs in an opaque origin.
  */
 
-/** The sandbox Inklayer puts hosted sites in (see the server's SiteFiles). */
+/** The sandbox Pinmeld puts hosted sites in (see the server's SiteFiles). */
 export const SITE_SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads";
 
 const PAGE = `<!DOCTYPE html>

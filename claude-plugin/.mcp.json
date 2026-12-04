@@ -1,9 +1,9 @@
 {
   "mcpServers": {
-    "inklayer-review": {
+    "pinmeld-review": {
       "command": "node",
       "args": ["${CLAUDE_PLUGIN_ROOT}/review/server.mjs"],
-      "env": { "INKLAYER_SERVER": "${user_config.server_url}" }
+      "env": { "PINMELD_SERVER": "${user_config.server_url}" }
     }
   }
 }

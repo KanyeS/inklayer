@@ -1,5 +1,5 @@
 {
-  "name": "@inklayer/extension",
+  "name": "@pinmeld/extension",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@fontsource-variable/outfit": "5.3.0",
-    "@inklayer/api": "workspace:*",
-    "@inklayer/overlay": "workspace:*",
-    "@inklayer/ui": "workspace:*",
+    "@pinmeld/api": "workspace:*",
+    "@pinmeld/overlay": "workspace:*",
+    "@pinmeld/ui": "workspace:*",
     "@microsoft/signalr": "10.0.11",
     "preact": "11.2.0",
     "react": "19.3.1",

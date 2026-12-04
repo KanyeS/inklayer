@@ -6,10 +6,10 @@ export function usePath(): string {
   useEffect(() => {
     const onChange = () => setPath(window.location.pathname);
     window.addEventListener("popstate", onChange);
-    window.addEventListener("inklayer:navigate", onChange);
+    window.addEventListener("pinmeld:navigate", onChange);
     return () => {
       window.removeEventListener("popstate", onChange);
-      window.removeEventListener("inklayer:navigate", onChange);
+      window.removeEventListener("pinmeld:navigate", onChange);
     };
   }, []);
   return path;
@@ -18,7 +18,7 @@ export function usePath(): string {
 export function navigate(to: string): void {
   if (to === window.location.pathname + window.location.search) return;
   window.history.pushState(null, "", to);
-  window.dispatchEvent(new Event("inklayer:navigate"));
+  window.dispatchEvent(new Event("pinmeld:navigate"));
   window.scrollTo(0, 0);
 }
 

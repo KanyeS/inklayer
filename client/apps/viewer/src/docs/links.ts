@@ -1,4 +1,4 @@
-import { relinkEdits, type WikiLink } from "@inklayer/docs/docMarkdown";
+import { relinkEdits, type WikiLink } from "@pinmeld/docs/docMarkdown";
 import { editDoc } from "./collab";
 import { type DocSummary, type DocTree, docsApi } from "./docsApi";
 

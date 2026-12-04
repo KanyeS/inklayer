@@ -1,4 +1,4 @@
-import type { EditorHooks } from "@inklayer/docs/editor";
+import type { EditorHooks } from "@pinmeld/docs/editor";
 import { kanbanApi, type TaskSummary } from "@/kanban/kanbanApi";
 import { navigate } from "@/lib/router";
 import { docPath } from "../docsApi";

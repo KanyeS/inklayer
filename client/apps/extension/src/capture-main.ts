@@ -9,7 +9,7 @@
  */
 
 declare global {
-  var __inklayerCapture: boolean | undefined;
+  var __pinmeldCapture: boolean | undefined;
 }
 
 interface ConsoleEntry {
@@ -29,29 +29,29 @@ interface NetworkEntry {
 const KEEP = 20;
 const MAX_MESSAGE = 500;
 
-/** Inklayer's panel and hover bubbles, as the page sees them (their insides are in closed shadow roots). */
-const OUR_HOSTS = new Set(["INKLAYER-LIVE", "INKLAYER-BUBBLES"]);
+/** Pinmeld's panel and hover bubbles, as the page sees them (their insides are in closed shadow roots). */
+const OUR_HOSTS = new Set(["PINMELD-LIVE", "PINMELD-BUBBLES"]);
 
 /**
- * Whether a key press is someone typing in Inklayer's panel or bubbles: a plain character (a letter, a space) with no
+ * Whether a key press is someone typing in Pinmeld's panel or bubbles: a plain character (a letter, a space) with no
  * Ctrl, Cmd or Alt. Exported for tests.
  */
-export function isTypingInInklayer(e: KeyboardEvent): boolean {
+export function isTypingInPinmeld(e: KeyboardEvent): boolean {
   const target = e.composedPath()[0] as Element | undefined;
   return !!target && OUR_HOSTS.has(target.tagName) && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
 }
 
-if (!globalThis.__inklayerCapture) {
-  globalThis.__inklayerCapture = true;
+if (!globalThis.__pinmeldCapture) {
+  globalThis.__pinmeldCapture = true;
 
   // Sites' keyboard shortcuts (YouTube's space for play/pause) catch keys on the way in and stop them, so typing in
-  // Inklayer's boxes would play and pause instead. This runs before the page's own scripts, so it listens first: plain
-  // characters typed in Inklayer go no further into the page, and are typed as usual. Other keys pass as normal.
+  // Pinmeld's boxes would play and pause instead. This runs before the page's own scripts, so it listens first: plain
+  // characters typed in Pinmeld go no further into the page, and are typed as usual. Other keys pass as normal.
   for (const type of ["keydown", "keypress", "keyup"] as const) {
     window.addEventListener(
       type,
       (e) => {
-        if (isTypingInInklayer(e)) e.stopImmediatePropagation();
+        if (isTypingInPinmeld(e)) e.stopImmediatePropagation();
       },
       true,
     );
@@ -162,11 +162,11 @@ if (!globalThis.__inklayerCapture) {
   };
 
   // The extension's live script asks; strings cross between the two worlds safely.
-  document.addEventListener("inklayer:context-request", (e) => {
+  document.addEventListener("pinmeld:context-request", (e) => {
     const nonce = (e as CustomEvent<unknown>).detail;
     if (typeof nonce !== "string") return;
     document.dispatchEvent(
-      new CustomEvent("inklayer:context-response", {
+      new CustomEvent("pinmeld:context-response", {
         detail: JSON.stringify({ nonce, console: consoleEntries, network: networkEntries }),
       }),
     );

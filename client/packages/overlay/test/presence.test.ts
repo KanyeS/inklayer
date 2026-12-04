@@ -67,9 +67,9 @@ describe("cursor positions", () => {
     expect(placeCursor(receiver, position)).toEqual({ x: 1000, y: 500 });
   });
 
-  it("skip Inklayer's own elements", () => {
+  it("skip Pinmeld's own elements", () => {
     const doc = page();
-    const own = doc.createElement("inklayer-live");
+    const own = doc.createElement("pinmeld-live");
     doc.body.append(own);
     doc.elementFromPoint = () => own;
 
@@ -96,7 +96,7 @@ describe("presence layer", () => {
   it("draws inside its own element and goes away cleanly", () => {
     const doc = page();
     const layer = new PresenceLayer(doc);
-    const host = doc.querySelector("inklayer-presence")!;
+    const host = doc.querySelector("pinmeld-presence")!;
     expect(layer.owns(host)).toBe(true);
 
     layer.setPeers([{ id: "a", name: "Ada Lovelace", color: "#A259FF" }]);
@@ -104,7 +104,7 @@ describe("presence layer", () => {
     layer.moveCursor("a", { dx: Number.NaN, dy: 0 } as never); // ignored, not thrown
     layer.removePeer("a");
     layer.destroy();
-    expect(doc.querySelector("inklayer-presence")).toBeNull();
+    expect(doc.querySelector("pinmeld-presence")).toBeNull();
   });
 
   it("shows initials on avatars", () => {
@@ -131,10 +131,10 @@ describe("comment links", () => {
 
   it("opens a comment on its page without touching the page's own #hash", () => {
     const id = "0193a6b2-1111-7222-8333-944455556666";
-    expect(openOnPageUrl("https://x.test/a", id)).toBe(`https://x.test/a#:~:inklayer=comment:${id}`);
-    expect(openOnPageUrl("https://x.test/a#tab=2", id)).toBe(`https://x.test/a#tab=2:~:inklayer=comment:${id}`);
-    expect(commentToOpen("https://x.test/a", `https://x.test/a#:~:inklayer=comment:${id}`)).toBe(id);
-    expect(commentToOpen(`https://x.test/a#tab=2:~:inklayer=comment:${id}`, undefined)).toBe(id);
+    expect(openOnPageUrl("https://x.test/a", id)).toBe(`https://x.test/a#:~:pinmeld=comment:${id}`);
+    expect(openOnPageUrl("https://x.test/a#tab=2", id)).toBe(`https://x.test/a#tab=2:~:pinmeld=comment:${id}`);
+    expect(commentToOpen("https://x.test/a", `https://x.test/a#:~:pinmeld=comment:${id}`)).toBe(id);
+    expect(commentToOpen(`https://x.test/a#tab=2:~:pinmeld=comment:${id}`, undefined)).toBe(id);
     expect(commentToOpen("https://x.test/a#:~:text=hello", undefined)).toBeNull();
   });
 });

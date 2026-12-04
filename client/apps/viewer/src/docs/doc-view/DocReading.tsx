@@ -1,6 +1,6 @@
-import { textEdit } from "@inklayer/docs/docMarkdown";
-import { enhance } from "@inklayer/docs/enhance";
-import { escapeHtml, renderMarkdown } from "@inklayer/docs/reading";
+import { textEdit } from "@pinmeld/docs/docMarkdown";
+import { enhance } from "@pinmeld/docs/enhance";
+import { escapeHtml, renderMarkdown } from "@pinmeld/docs/reading";
 import { type ChangeEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { navigate } from "@/lib/router";
 import type { DocSession } from "../collab";

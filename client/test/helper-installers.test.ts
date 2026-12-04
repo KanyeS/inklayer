@@ -11,7 +11,7 @@ import { crc32, installerFor, unixInstaller, windowsInstaller, zip } from "../ap
  * @vitest-environment node
  */
 
-const dir = mkdtempSync(join(tmpdir(), "inklayer-installers-"));
+const dir = mkdtempSync(join(tmpdir(), "pinmeld-installers-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A home folder with Chrome's folder and a fake claude on PATH. */
@@ -46,13 +46,13 @@ function ping(wrapper: string): Promise<unknown> {
 
 const manifestOf = (root: string) =>
   JSON.parse(
-    readFileSync(join(root, ".config", "google-chrome", "NativeMessagingHosts", "com.inklayer.claude.json"), "utf8"),
+    readFileSync(join(root, ".config", "google-chrome", "NativeMessagingHosts", "com.pinmeld.claude.json"), "utf8"),
   );
 
 describe.runIf(process.platform !== "win32")("downloaded installers", () => {
   it("the macOS and Linux installer installs the helper with the shell, and it answers", async () => {
     const { env, root } = home("unix");
-    const file = join(root, "install-inklayer-improve.sh");
+    const file = join(root, "install-pinmeld-improve.sh");
     writeFileSync(file, unixInstaller());
     const run = spawnSync("sh", [file], { env, encoding: "utf8", input: "" });
     expect(run.stdout).toContain("Installed.");
@@ -61,9 +61,9 @@ describe.runIf(process.platform !== "win32")("downloaded installers", () => {
     expect(manifest.allowed_origins).toEqual(["chrome-extension://cihhaaceflhcncmeoiembekghkhbgfio/"]);
     // Firefox names the add-on that may start it by its ID.
     const firefox = JSON.parse(
-      readFileSync(join(root, ".mozilla", "native-messaging-hosts", "com.inklayer.claude.json"), "utf8"),
+      readFileSync(join(root, ".mozilla", "native-messaging-hosts", "com.pinmeld.claude.json"), "utf8"),
     );
-    expect(firefox).toMatchObject({ path: manifest.path, allowed_extensions: ["inklayer-extension@inklayer"] });
+    expect(firefox).toMatchObject({ path: manifest.path, allowed_extensions: ["pinmeld-extension@pinmeld"] });
     expect(await ping(manifest.path)).toEqual({ ok: true, version: "1", claude: "9.9.9 (Claude Code)" });
   });
 
@@ -84,7 +84,7 @@ describe.runIf(process.platform !== "win32")("downloaded installers", () => {
     expect(script.startsWith("0</* :\r\n@echo off\r\n")).toBe(true);
     expect(script).not.toMatch(/[^\r]\n/);
     const { env, root } = home("windows");
-    const file = join(root, "Install Inklayer Improve.cmd");
+    const file = join(root, "Install Pinmeld Improve.cmd");
     writeFileSync(file, script);
     const run = spawnSync(process.execPath, [file], { env, encoding: "utf8" });
     expect(run.stderr).toBe("");
@@ -95,9 +95,9 @@ describe.runIf(process.platform !== "win32")("downloaded installers", () => {
 
 describe("installer files", () => {
   it("names and explains each system's file", () => {
-    expect(installerFor("win").fileName).toBe("Install Inklayer Improve.cmd");
-    expect(installerFor("mac").fileName).toBe("Install Inklayer Improve.zip");
-    expect(installerFor("linux").howTo).toContain("sh ~/Downloads/install-inklayer-improve.sh");
+    expect(installerFor("win").fileName).toBe("Install Pinmeld Improve.cmd");
+    expect(installerFor("mac").fileName).toBe("Install Pinmeld Improve.zip");
+    expect(installerFor("linux").howTo).toContain("sh ~/Downloads/install-pinmeld-improve.sh");
   });
 
   it("zips the macOS installer so it stays runnable", () => {

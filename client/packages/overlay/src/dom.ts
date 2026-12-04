@@ -41,7 +41,7 @@ export function stopPropagation(e: Event): void {
 const TEXT_INPUTS = new Set(["text", "search", "url", "email", ""]);
 
 /**
- * Lets people type in Inklayer's boxes on sites whose keyboard shortcuts cancel keys before they arrive (YouTube cancels
+ * Lets people type in Pinmeld's boxes on sites whose keyboard shortcuts cancel keys before they arrive (YouTube cancels
  * the space bar for play/pause, others "k", "f" or "/"): a character key the page cancelled in one of our text boxes is
  * typed here instead. Listens on a root inside our shadow DOM, after the page's own listeners have run.
  */

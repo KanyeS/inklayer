@@ -1,7 +1,7 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { Field, FieldDescription, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
 import { Bell, Bot, Link2, MousePointerClick, UserRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useMe } from "@/App";

@@ -50,7 +50,7 @@ describe("messages from the extension's own pages", () => {
 
   it("says so when the background doesn't answer, rather than failing on nothing", async () => {
     vi.stubGlobal("chrome", { runtime: { sendMessage: vi.fn(async () => undefined) } });
-    await expect(send({ type: "state" })).rejects.toThrow("Inklayer didn't answer.");
+    await expect(send({ type: "state" })).rejects.toThrow("Pinmeld didn't answer.");
     vi.unstubAllGlobals();
   });
 });

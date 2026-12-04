@@ -40,7 +40,7 @@ function round(value: number): number {
   return Math.round(value * 10_000) / 10_000;
 }
 
-/** The pointer's position as an anchor. `ignore` skips Inklayer's own elements. */
+/** The pointer's position as an anchor. `ignore` skips Pinmeld's own elements. */
 export function cursorPositionAt(
   doc: Document,
   clientX: number,

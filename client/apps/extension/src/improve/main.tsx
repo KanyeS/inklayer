@@ -1,4 +1,4 @@
-import { Spinner } from "@inklayer/ui/components/spinner";
+import { Spinner } from "@pinmeld/ui/components/spinner";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type StateResponse, send } from "@/lib/messages";
@@ -23,7 +23,7 @@ function ImproveSetup() {
     <main className="mx-auto flex max-w-lg flex-col gap-4 p-8 text-sm">
       <h1 className="font-heading text-xl font-bold tracking-tight">Improve comments with Claude</h1>
       <p className="text-muted-foreground">
-        An Improve button in Inklayer's comment box rewrites a rough draft into a clear comment, keeping your meaning,
+        An Improve button in Pinmeld's comment box rewrites a rough draft into a clear comment, keeping your meaning,
         @mentions and links. It uses Claude Code on this computer, with your own Claude plan. Set it up once here, then
         come back to the page and look for Improve next to Save.
       </p>
@@ -34,7 +34,7 @@ function ImproveSetup() {
         </p>
       )}
       {state && !(state.signedIn && state.serverUrl) && (
-        <p>Sign in to Inklayer from the toolbar button first, then open this again.</p>
+        <p>Sign in to Pinmeld from the toolbar button first, then open this again.</p>
       )}
       {state?.signedIn && state.serverUrl && <ClaudeImprove serverUrl={state.serverUrl} />}
     </main>

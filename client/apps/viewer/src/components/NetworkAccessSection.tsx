@@ -1,8 +1,8 @@
-import { Alert, AlertDescription, AlertTitle } from "@inklayer/ui/components/alert";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { Textarea } from "@inklayer/ui/components/textarea";
+import { Alert, AlertDescription, AlertTitle } from "@pinmeld/ui/components/alert";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { Textarea } from "@pinmeld/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { ShieldCheckIcon, ShieldOffIcon, TriangleAlertIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -12,9 +12,9 @@ import { queries } from "@/lib/queries";
 import { useAction } from "@/lib/query";
 
 const SOURCE_TEXT: Record<NetworkAccess["source"], string> = {
-  None: "Not restricted: Inklayer answers from any network.",
+  None: "Not restricted: Pinmeld answers from any network.",
   Config:
-    "Using the starting list from the server's configuration (INKLAYER_ALLOWED_NETWORKS). Saving here replaces it.",
+    "Using the starting list from the server's configuration (PINMELD_ALLOWED_NETWORKS). Saving here replaces it.",
   Admin: "Set by an administrator.",
 };
 
@@ -58,7 +58,7 @@ export function NetworkAccessSection() {
                 <TriangleAlertIcon />
                 <AlertTitle>Switched off in the server's configuration</AlertTitle>
                 <AlertDescription>
-                  INKLAYER_NETWORK_RESTRICTION_DISABLED is set, so this list isn't enforced. Remove it once you can sign
+                  PINMELD_NETWORK_RESTRICTION_DISABLED is set, so this list isn't enforced. Remove it once you can sign
                   in again.
                 </AlertDescription>
               </Alert>

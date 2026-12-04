@@ -1,5 +1,5 @@
-import { layoutGraph } from "@inklayer/docs/diagramGraph";
-import { flowchartGraph } from "@inklayer/docs/diagrams";
+import { layoutGraph } from "@pinmeld/docs/diagramGraph";
+import { flowchartGraph } from "@pinmeld/docs/diagrams";
 import { DocSession } from "@/docs/collab";
 import { type DocTree, docsApi } from "@/docs/docsApi";
 import { addArrow, addCard, CARD_SIZES, LOCAL, summaryMarkdown, updateArrow } from "./boardModel";

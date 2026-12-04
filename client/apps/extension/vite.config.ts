@@ -9,9 +9,9 @@ import { defineConfig } from "vite";
 //  - live: the script that shows comments on pages, as one self-contained IIFE (live.js), because content scripts
 //    registered with chrome.scripting can't use ES module imports
 const SCRIPTS: Record<string, { entry: string; name: string; file: string }> = {
-  live: { entry: "src/live-page.ts", name: "InklayerLive", file: "live.js" },
+  live: { entry: "src/live-page.ts", name: "PinmeldLive", file: "live.js" },
   // Runs in the page's own world from the start of loading, to see console errors and failed requests (capture-main.ts).
-  capture: { entry: "src/capture-main.ts", name: "InklayerCapture", file: "capture.js" },
+  capture: { entry: "src/capture-main.ts", name: "PinmeldCapture", file: "capture.js" },
 };
 
 // The Claude Code plugin at the repository's root (claude-plugin/): the popup builds the Improve helper's installers

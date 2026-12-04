@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { HardDrive, X } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +6,7 @@ import { formatBytes } from "@/lib/format";
 import { Link } from "@/lib/router";
 import { storageQueries } from "@/lib/storage";
 
-const DISMISSED = "inklayer.storageWarningsDismissed";
+const DISMISSED = "pinmeld.storageWarningsDismissed";
 
 /**
  * A banner for administrators whose storage is nearly or fully used, linking to the Storage page where they can free

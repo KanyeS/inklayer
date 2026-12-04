@@ -1,4 +1,4 @@
-import { Badge } from "@inklayer/ui/components/badge";
+import { Badge } from "@pinmeld/ui/components/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,14 +6,14 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@inklayer/ui/components/breadcrumb";
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@inklayer/ui/components/tabs";
+} from "@pinmeld/ui/components/breadcrumb";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pinmeld/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { useMe } from "@/App";
@@ -39,10 +39,10 @@ function useUrlTab() {
   useEffect(() => {
     const onChange = () => setTab(tabInUrl());
     window.addEventListener("popstate", onChange);
-    window.addEventListener("inklayer:navigate", onChange);
+    window.addEventListener("pinmeld:navigate", onChange);
     return () => {
       window.removeEventListener("popstate", onChange);
-      window.removeEventListener("inklayer:navigate", onChange);
+      window.removeEventListener("pinmeld:navigate", onChange);
     };
   }, []);
   return [tab, setTab] as const;

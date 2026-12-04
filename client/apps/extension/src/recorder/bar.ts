@@ -53,7 +53,7 @@ export function startBar(chooseNow: boolean): void {
         say("Click Start in the recorder window.");
       } else if (state.mode === "sidebar") {
         ui.action.textContent = "Open the sidebar";
-        say("Click Start recording in Inklayer's sidebar.");
+        say("Click Start recording in Pinmeld's sidebar.");
       } else {
         ui.action.hidden = true;
         say("Choose what to share…");

@@ -1,5 +1,5 @@
-import { extractLinks, extractTags, headings, relinkEdits } from "@inklayer/docs/docMarkdown";
-import { renderMarkdown } from "@inklayer/docs/reading";
+import { extractLinks, extractTags, headings, relinkEdits } from "@pinmeld/docs/docMarkdown";
+import { renderMarkdown } from "@pinmeld/docs/reading";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { fuzzyScore } from "../src/docs/fuzzy";
@@ -219,7 +219,7 @@ describe("co-editing through the server's rules", () => {
 describe("editor", () => {
   it("keeps CodeMirror and the shared text in step both ways", async () => {
     const { Awareness } = await import("y-protocols/awareness");
-    const { createEditor } = await import("@inklayer/docs/editor");
+    const { createEditor } = await import("@pinmeld/docs/editor");
     const doc = new Y.Doc();
     const text = doc.getText("content");
     text.insert(0, "# Plan\nSee [[Roadmap]] #idea");

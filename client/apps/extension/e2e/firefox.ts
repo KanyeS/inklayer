@@ -10,7 +10,7 @@ import { asJson, type Driver, inTime, NAVIGATION_TIMEOUT_MS, type Tab, withSiteA
  * dependencies, just Firefox itself (FIREFOX_BIN to pick one).
  */
 
-const ADDON_ID = "inklayer-extension@inklayer";
+const ADDON_ID = "pinmeld-extension@pinmeld";
 
 /** A minimal BiDi client: commands with replies, over Node's WebSocket. */
 class Bidi {

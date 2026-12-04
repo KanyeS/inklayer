@@ -2,7 +2,7 @@
  * Tools: the team demos each tool on a shop page, with every comment's card open beside its mark. Clicking a tool in the
  * panel stops the demo and hands the visitor the real tools (Overlay's own pin, element, highlight, box, arrow and ink).
  */
-import type { Draft, Point, Tool } from "@inklayer/overlay";
+import type { Draft, Point, Tool } from "@pinmeld/overlay";
 import { $, $$, h } from "../lib/dom";
 import { JOHN, LEO, MICHAEL, type Person, ROSIE, YOU } from "../lib/people";
 import { type Ctx, scene } from "../lib/scene";

@@ -1,4 +1,4 @@
-import { BubbleLayer, type BubblePosition, followColorScheme } from "@inklayer/overlay";
+import { BubbleLayer, type BubblePosition, followColorScheme } from "@pinmeld/overlay";
 import { type ComponentChild, render } from "preact";
 import type { PageAnnotation } from "./context";
 

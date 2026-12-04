@@ -1,0 +1,112 @@
+using System.Text.Json.Serialization;
+using Pinmeld.Api.Activity;
+using Pinmeld.Api.Auth;
+using Pinmeld.Api.Endpoints;
+using Pinmeld.Api.Features.Access;
+using Pinmeld.Api.Features.Admin;
+using Pinmeld.Api.Features.Annotations;
+using Pinmeld.Api.Features.Docs;
+using Pinmeld.Api.Features.Issues;
+using Pinmeld.Api.Features.Kanban;
+using Pinmeld.Api.Features.Live;
+using Pinmeld.Api.Features.Mcp;
+using Pinmeld.Api.Features.Notifications;
+using Pinmeld.Api.Features.Me;
+using Pinmeld.Api.Features.Media;
+using Pinmeld.Api.Features.Organizations;
+using Pinmeld.Api.Features.Presence;
+using Pinmeld.Api.Features.Projects;
+using Pinmeld.Api.Features.Sharing;
+using Pinmeld.Api.Features.Storage;
+using Pinmeld.Api.Hosting;
+using Pinmeld.Api.Network;
+using Pinmeld.Infrastructure;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.AddPinmeldObservability();
+    builder.Services.AddPinmeldInfrastructure(builder.Configuration, builder.Environment.ContentRootPath);
+    builder.Services.AddPinmeldHosting(builder.Configuration);
+    builder.Services.AddPinmeldLoadShedding(builder.Configuration);
+    builder.Services.AddPinmeldNetworkAccess(builder.Configuration);
+    builder.Services.AddPinmeldFeatureSwitches(builder.Configuration);
+    builder.Services.AddPinmeldMedia(builder.Configuration);
+    builder.Services.AddPinmeldStorage();
+    builder.Services.AddPinmeldNetworkLookup(builder.Configuration);
+    builder.Services.AddPinmeldAuth(builder.Configuration, builder.Environment);
+    builder.Services.AddPinmeldPresence(builder.Configuration);
+    builder.Services.AddPinmeldMcp();
+    builder.Services.AddPinmeldNotifications(builder.Configuration);
+    builder.Services.AddPinmeldIssues();
+    builder.Services.AddPinmeldKanban();
+    builder.Services.AddPinmeldSharing(builder.Configuration);
+    Pinmeld.Api.Features.Sites.SiteSetup.AddPinmeldSites(builder.Services, builder.Configuration);
+    Pinmeld.Api.Features.Docs.LinkPreviewer.Configure(builder.Services);
+    Pinmeld.Api.Features.Diagrams.DiagramService.Configure(builder.Services, builder.Configuration);
+    builder.Services.AddValidation();
+    builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+    var app = builder.Build();
+
+    app.UsePinmeldHosting();
+    app.UseViewerApp();
+    app.UsePinmeldLoadShedding();
+    app.UsePinmeldAuth();
+
+    app.MapPinmeldHealthChecks();
+    app.MapOpenApi("/openapi/{documentName}.json");
+    app.MapSystemEndpoints();
+    app.MapPinmeldAuthEndpoints();
+    app.MapMeEndpoints();
+    app.MapFeatureEndpoints();
+    app.MapAppsEndpoints();
+    app.MapOrganizationEndpoints();
+    app.MapProjectEndpoints();
+    app.MapProductFeatureEndpoints();
+    app.MapTeamEndpoints();
+    app.MapAccessEndpoints();
+    app.MapAccessRequestEndpoints();
+    app.MapAccessMapEndpoints();
+    app.MapAdminEndpoints();
+    app.MapAnnotationEndpoints();
+    app.MapContextEndpoints();
+    app.MapPublicMediaEndpoints();
+    app.MapMediaEndpoints();
+    app.MapStorageEndpoints();
+    app.MapNotificationEndpoints();
+    app.MapIssueEndpoints();
+    app.MapTrackerAccountEndpoints();
+    app.MapShareEndpoints();
+    app.MapPublicShareEndpoints();
+    app.MapLiveEndpoints();
+    app.MapPresenceEndpoints();
+    app.MapDocEndpoints();
+    app.MapBoardEndpoints();
+    app.MapKanbanEndpoints();
+    app.MapKanbanTrackerEndpoints();
+    Pinmeld.Api.Features.Sites.SiteEndpoints.MapSiteEndpoints(app);
+    app.MapPinmeldMcp();
+    app.MapActivityEndpoints();
+    app.MapViewerFallback();
+
+    await app.RunAsync();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    Log.Fatal(ex, "Pinmeld server terminated unexpectedly");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+/// <summary>Entry point. Declared partial so integration tests can use <c>WebApplicationFactory&lt;Program&gt;</c>.</summary>
+public partial class Program;

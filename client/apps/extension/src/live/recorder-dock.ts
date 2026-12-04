@@ -15,7 +15,7 @@ export class RecorderDock {
 
   open(): void {
     if (this.#host) return;
-    const host = document.createElement("inklayer-recorder");
+    const host = document.createElement("pinmeld-recorder");
     host.setAttribute(
       "style",
       "all:initial;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;",

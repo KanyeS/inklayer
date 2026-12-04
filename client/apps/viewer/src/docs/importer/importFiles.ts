@@ -6,8 +6,8 @@ import {
   importableMarkdown,
   mentionedNames,
   planDocImport,
-} from "@inklayer/docs/docImport";
-import { unzip } from "@inklayer/docs/unzip";
+} from "@pinmeld/docs/docImport";
+import { unzip } from "@pinmeld/docs/unzip";
 import {
   type BoardImportResult,
   boardFromJson,
@@ -83,9 +83,9 @@ export async function previewImport(files: File[], folder: string, tree: DocTree
         const title = freeTitle(tree, folder, typeof json.title === "string" ? json.title : baseName(name), used);
         if (isKanbanJson(json)) items.push({ kind: "kanban", title, data: kanbanFromJson(json), source: name });
         else if (isBoardJson(json)) items.push({ kind: "board", title, data: boardFromJson(json), source: name });
-        else problems.push(`${name}: not a kanban or board export from Inklayer.`);
+        else problems.push(`${name}: not a kanban or board export from Pinmeld.`);
       } else {
-        problems.push(`${name}: import Markdown (.md), a .zip of it, a .csv or an Inklayer .json export.`);
+        problems.push(`${name}: import Markdown (.md), a .zip of it, a .csv or a Pinmeld .json export.`);
       }
     } catch (e) {
       problems.push(`${name}: ${(e as Error).message}`);

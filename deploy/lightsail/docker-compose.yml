@@ -1,9 +1,9 @@
-# Inklayer: production stack for a single small VM (AWS Lightsail $7 plan: 1 GB RAM, 40 GB SSD).
+# Pinmeld: production stack for a single small VM (AWS Lightsail $7 plan: 1 GB RAM, 40 GB SSD).
 # See docs/deploy-aws-lightsail.md.
 #
 #   volume-init (one-shot) gives the data volume the server's non-root ownership
 #   restore  (one-shot) pulls the SQLite database from S3 if the disk is empty  ─┐
-#   server   Inklayer API on :8080 (internal only)                              <─┘ starts after restore
+#   server   Pinmeld API on :8080 (internal only)                              <─┘ starts after restore
 #   litestream uploads database changes to S3 (every 15 minutes by default)
 #   keys-backup uploads the server's keys (/data/keys) to their own bucket when they change (KEYS_BACKUP_BUCKET)
 #   keys-restore (on demand) puts them back on a new instance: docker compose run --rm keys-restore
@@ -11,7 +11,7 @@
 #
 # Images are pulled from a registry. Never build on the VM: it doesn't have the RAM for the .NET SDK.
 
-name: inklayer
+name: pinmeld
 
 x-litestream: &litestream
   image: litestream/litestream:0.5.14
@@ -21,18 +21,18 @@ x-litestream: &litestream
   environment:
     LITESTREAM_SYNC_INTERVAL: ${LITESTREAM_SYNC_INTERVAL:-15m}
   volumes:
-    - inklayer-data:/data
+    - pinmeld-data:/data
     - ./litestream.yml:/etc/litestream.yml:ro
 
 services:
   # One-shot: the first container to mount a fresh volume decides who owns it. This container
   # runs first, so the volume takes the server image's /data ownership (uid 1654).
   volume-init:
-    image: ${INKLAYER_IMAGE:?set INKLAYER_IMAGE in .env}
+    image: ${PINMELD_IMAGE:?set PINMELD_IMAGE in .env}
     restart: "no"
     entrypoint: ["dotnet", "--list-runtimes"]
     volumes:
-      - inklayer-data:/data
+      - pinmeld-data:/data
 
   restore:
     <<: *litestream
@@ -41,10 +41,10 @@ services:
       volume-init:
         condition: service_completed_successfully
     # Skips the restore if a database already exists locally, and exits cleanly if no backup exists yet (first install).
-    command: ["restore", "-if-db-not-exists", "-if-replica-exists", "/data/inklayer.db"]
+    command: ["restore", "-if-db-not-exists", "-if-replica-exists", "/data/pinmeld.db"]
 
   server:
-    image: ${INKLAYER_IMAGE:?set INKLAYER_IMAGE in .env}
+    image: ${PINMELD_IMAGE:?set PINMELD_IMAGE in .env}
     restart: unless-stopped
     depends_on:
       restore:
@@ -57,68 +57,68 @@ services:
       # cushion then. Load tests showed the container limit (not the heap) is what's hit first. See docs/load-testing.md.
       DOTNET_GCHeapHardLimit: "0x10000000"
       ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
-      Inklayer__Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
-      Inklayer__Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Pinmeld__Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Pinmeld__Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       # People's own tracker accounts for issues: an OAuth app per tracker (see docs/integrations.md). Unset ones use shared tokens.
-      Inklayer__Trackers__GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
-      Inklayer__Trackers__GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
-      Inklayer__Trackers__GitLab__ClientId: ${GITLAB_CLIENT_ID:-}
-      Inklayer__Trackers__GitLab__ClientSecret: ${GITLAB_CLIENT_SECRET:-}
-      Inklayer__Trackers__GitLab__Url: ${GITLAB_URL:-https://gitlab.com}
-      Inklayer__Trackers__Forgejo__ClientId: ${FORGEJO_CLIENT_ID:-}
-      Inklayer__Trackers__Forgejo__ClientSecret: ${FORGEJO_CLIENT_SECRET:-}
-      Inklayer__Trackers__Forgejo__Url: ${FORGEJO_URL:-https://codeberg.org}
-      Inklayer__Trackers__Linear__ClientId: ${LINEAR_CLIENT_ID:-}
-      Inklayer__Trackers__Linear__ClientSecret: ${LINEAR_CLIENT_SECRET:-}
-      Inklayer__Trackers__Jira__ClientId: ${ATLASSIAN_CLIENT_ID:-}
-      Inklayer__Trackers__Jira__ClientSecret: ${ATLASSIAN_CLIENT_SECRET:-}
-      Inklayer__Trackers__AzureDevOps__ClientId: ${AZURE_DEVOPS_CLIENT_ID:-}
-      Inklayer__Trackers__AzureDevOps__ClientSecret: ${AZURE_DEVOPS_CLIENT_SECRET:-}
-      Inklayer__Trackers__AzureDevOps__TenantId: ${AZURE_DEVOPS_TENANT_ID:-organizations}
-      Inklayer__Trackers__AzureDevOps__CertificatePath: ${AZURE_DEVOPS_CERTIFICATE_PATH:-}
-      Inklayer__Trackers__AzureDevOps__CertificatePassword: ${AZURE_DEVOPS_CERTIFICATE_PASSWORD:-}
+      Pinmeld__Trackers__GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
+      Pinmeld__Trackers__GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
+      Pinmeld__Trackers__GitLab__ClientId: ${GITLAB_CLIENT_ID:-}
+      Pinmeld__Trackers__GitLab__ClientSecret: ${GITLAB_CLIENT_SECRET:-}
+      Pinmeld__Trackers__GitLab__Url: ${GITLAB_URL:-https://gitlab.com}
+      Pinmeld__Trackers__Forgejo__ClientId: ${FORGEJO_CLIENT_ID:-}
+      Pinmeld__Trackers__Forgejo__ClientSecret: ${FORGEJO_CLIENT_SECRET:-}
+      Pinmeld__Trackers__Forgejo__Url: ${FORGEJO_URL:-https://codeberg.org}
+      Pinmeld__Trackers__Linear__ClientId: ${LINEAR_CLIENT_ID:-}
+      Pinmeld__Trackers__Linear__ClientSecret: ${LINEAR_CLIENT_SECRET:-}
+      Pinmeld__Trackers__Jira__ClientId: ${ATLASSIAN_CLIENT_ID:-}
+      Pinmeld__Trackers__Jira__ClientSecret: ${ATLASSIAN_CLIENT_SECRET:-}
+      Pinmeld__Trackers__AzureDevOps__ClientId: ${AZURE_DEVOPS_CLIENT_ID:-}
+      Pinmeld__Trackers__AzureDevOps__ClientSecret: ${AZURE_DEVOPS_CLIENT_SECRET:-}
+      Pinmeld__Trackers__AzureDevOps__TenantId: ${AZURE_DEVOPS_TENANT_ID:-organizations}
+      Pinmeld__Trackers__AzureDevOps__CertificatePath: ${AZURE_DEVOPS_CERTIFICATE_PATH:-}
+      Pinmeld__Trackers__AzureDevOps__CertificatePassword: ${AZURE_DEVOPS_CERTIFICATE_PASSWORD:-}
       # Full-page screenshots and videos: an S3 bucket (it can be the backups' bucket; they're kept under media/), or
       # without one, /data/media on the server. The server passes them on, so people download from the server, not S3.
       # The network a comment came from (its owner and country, never the address), from DB-IP's free databases.
-      Inklayer__IpData__Enabled: ${INKLAYER_IP_DATA:-true}
-      Inklayer__Media__S3Bucket: ${MEDIA_S3_BUCKET:-}
-      Inklayer__Media__S3Region: ${MEDIA_S3_REGION:-${AWS_REGION:-}}
+      Pinmeld__IpData__Enabled: ${PINMELD_IP_DATA:-true}
+      Pinmeld__Media__S3Bucket: ${MEDIA_S3_BUCKET:-}
+      Pinmeld__Media__S3Region: ${MEDIA_S3_REGION:-${AWS_REGION:-}}
       AWS_ACCESS_KEY_ID: ${MEDIA_AWS_ACCESS_KEY_ID:-${AWS_ACCESS_KEY_ID:-}}
       AWS_SECRET_ACCESS_KEY: ${MEDIA_AWS_SECRET_ACCESS_KEY:-${AWS_SECRET_ACCESS_KEY:-}}
-      Inklayer__Auth__Oidc__0__Id: ${OIDC_ID:-}
-      Inklayer__Auth__Oidc__0__DisplayName: ${OIDC_DISPLAY_NAME:-}
-      Inklayer__Auth__Oidc__0__Authority: ${OIDC_AUTHORITY:-}
-      Inklayer__Auth__Oidc__0__ClientId: ${OIDC_CLIENT_ID:-}
-      Inklayer__Auth__Oidc__0__ClientSecret: ${OIDC_CLIENT_SECRET:-}
-      Inklayer__Auth__Oidc__0__Scopes: ${OIDC_SCOPES:-openid email profile}
-      Inklayer__Auth__Oidc__0__VerifiedDomains: ${OIDC_VERIFIED_DOMAINS:-}
-      Inklayer__Auth__BootstrapAdmins: ${INKLAYER_BOOTSTRAP_ADMINS:?set INKLAYER_BOOTSTRAP_ADMINS in .env}
-      Inklayer__Auth__ExtensionRedirectUris: ${INKLAYER_EXTENSION_REDIRECT_URIS:-}
+      Pinmeld__Auth__Oidc__0__Id: ${OIDC_ID:-}
+      Pinmeld__Auth__Oidc__0__DisplayName: ${OIDC_DISPLAY_NAME:-}
+      Pinmeld__Auth__Oidc__0__Authority: ${OIDC_AUTHORITY:-}
+      Pinmeld__Auth__Oidc__0__ClientId: ${OIDC_CLIENT_ID:-}
+      Pinmeld__Auth__Oidc__0__ClientSecret: ${OIDC_CLIENT_SECRET:-}
+      Pinmeld__Auth__Oidc__0__Scopes: ${OIDC_SCOPES:-openid email profile}
+      Pinmeld__Auth__Oidc__0__VerifiedDomains: ${OIDC_VERIFIED_DOMAINS:-}
+      Pinmeld__Auth__BootstrapAdmins: ${PINMELD_BOOTSTRAP_ADMINS:?set PINMELD_BOOTSTRAP_ADMINS in .env}
+      Pinmeld__Auth__ExtensionRedirectUris: ${PINMELD_EXTENSION_REDIRECT_URIS:-}
       # Optional: only answer requests from these networks (e.g. the VPN). Admins can change it later on the Admin page.
-      Inklayer__Network__AllowedNetworks: ${INKLAYER_ALLOWED_NETWORKS:-}
-      Inklayer__Network__RestrictionDisabled: ${INKLAYER_NETWORK_RESTRICTION_DISABLED:-false}
-      Inklayer__Features__Docs: ${INKLAYER_FEATURE_DOCS:-true}
-      Inklayer__Features__LiveCursors: ${INKLAYER_FEATURE_LIVE_CURSORS:-true}
-      Inklayer__Features__Mcp: ${INKLAYER_FEATURE_MCP:-true}
-      Inklayer__Features__BugContext: ${INKLAYER_FEATURE_BUG_CONTEXT:-true}
-      Inklayer__Features__IssueTrackers: ${INKLAYER_FEATURE_ISSUE_TRACKERS:-true}
-      Inklayer__Features__Sharing: ${INKLAYER_FEATURE_SHARING:-true}
-      Inklayer__Features__Boards: ${INKLAYER_FEATURE_BOARDS:-true}
-      Inklayer__Features__Sites: ${INKLAYER_FEATURE_SITES:-true}
-      Inklayer__Sites__WebRiskApiKey: ${INKLAYER_SITES_WEB_RISK_API_KEY:-}
+      Pinmeld__Network__AllowedNetworks: ${PINMELD_ALLOWED_NETWORKS:-}
+      Pinmeld__Network__RestrictionDisabled: ${PINMELD_NETWORK_RESTRICTION_DISABLED:-false}
+      Pinmeld__Features__Docs: ${PINMELD_FEATURE_DOCS:-true}
+      Pinmeld__Features__LiveCursors: ${PINMELD_FEATURE_LIVE_CURSORS:-true}
+      Pinmeld__Features__Mcp: ${PINMELD_FEATURE_MCP:-true}
+      Pinmeld__Features__BugContext: ${PINMELD_FEATURE_BUG_CONTEXT:-true}
+      Pinmeld__Features__IssueTrackers: ${PINMELD_FEATURE_ISSUE_TRACKERS:-true}
+      Pinmeld__Features__Sharing: ${PINMELD_FEATURE_SHARING:-true}
+      Pinmeld__Features__Boards: ${PINMELD_FEATURE_BOARDS:-true}
+      Pinmeld__Features__Sites: ${PINMELD_FEATURE_SITES:-true}
+      Pinmeld__Sites__WebRiskApiKey: ${PINMELD_SITES_WEB_RISK_API_KEY:-}
       # Checks docs' mermaid diagrams for AI assistants, in the server (about 115 MB for a few minutes after it's used).
-      Inklayer__Diagrams__Enabled: ${INKLAYER_DIAGRAMS_CHECK:-true}
+      Pinmeld__Diagrams__Enabled: ${PINMELD_DIAGRAMS_CHECK:-true}
       # Links in emails and Slack posts from background work (requests use their own address).
-      Inklayer__PublicUrl: https://${INKLAYER_DOMAIN}
+      Pinmeld__PublicUrl: https://${PINMELD_DOMAIN}
       # Notification emails (optional; e.g. Amazon SES's SMTP interface).
-      Inklayer__Smtp__Host: ${INKLAYER_SMTP_HOST:-}
-      Inklayer__Smtp__Port: ${INKLAYER_SMTP_PORT:-587}
-      Inklayer__Smtp__Username: ${INKLAYER_SMTP_USERNAME:-}
-      Inklayer__Smtp__Password: ${INKLAYER_SMTP_PASSWORD:-}
-      Inklayer__Smtp__From: ${INKLAYER_SMTP_FROM:-}
+      Pinmeld__Smtp__Host: ${PINMELD_SMTP_HOST:-}
+      Pinmeld__Smtp__Port: ${PINMELD_SMTP_PORT:-587}
+      Pinmeld__Smtp__Username: ${PINMELD_SMTP_USERNAME:-}
+      Pinmeld__Smtp__Password: ${PINMELD_SMTP_PASSWORD:-}
+      Pinmeld__Smtp__From: ${PINMELD_SMTP_FROM:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     volumes:
-      - inklayer-data:/data
+      - pinmeld-data:/data
       # Certificates the server signs in with (AZURE_DEVOPS_CERTIFICATE_PATH=/certs/...). Readable by uid 1654.
       - ./certs:/certs:ro
     expose:
@@ -155,7 +155,7 @@ services:
       AWS_REGION: ${AWS_REGION:-}
       KEYS_BACKUP_BUCKET: ${KEYS_BACKUP_BUCKET:-}
     volumes:
-      - inklayer-data:/data:ro
+      - pinmeld-data:/data:ro
       - ./keys-backup.sh:/keys-backup.sh:ro
     depends_on:
       server:
@@ -176,7 +176,7 @@ services:
     command: ["restore"]
     environment: *keys-env
     volumes:
-      - inklayer-data:/data
+      - pinmeld-data:/data
       - ./keys-backup.sh:/keys-backup.sh:ro
     depends_on:
       volume-init:
@@ -190,7 +190,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      INKLAYER_DOMAIN: ${INKLAYER_DOMAIN:?set INKLAYER_DOMAIN in .env}
+      PINMELD_DOMAIN: ${PINMELD_DOMAIN:?set PINMELD_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -200,6 +200,6 @@ services:
     logging: *logging
 
 volumes:
-  inklayer-data:
+  pinmeld-data:
   caddy-data:
   caddy-config:

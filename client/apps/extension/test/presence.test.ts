@@ -58,7 +58,7 @@ vi.mock("../src/lib/api", () => ({
   },
 }));
 vi.mock("../src/lib/settings", () => ({
-  getSettings: () => Promise.resolve({ serverUrl: "https://inklayer.example.com", tokens: null }),
+  getSettings: () => Promise.resolve({ serverUrl: "https://pinmeld.example.com", tokens: null }),
 }));
 
 function fakePort() {

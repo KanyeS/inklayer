@@ -1,9 +1,9 @@
-import type { FoundIssue } from "@inklayer/api";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { Input } from "@inklayer/ui/components/input";
-import { cn } from "@inklayer/ui/lib/utils";
+import type { FoundIssue } from "@pinmeld/api";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { Input } from "@pinmeld/ui/components/input";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { CircleCheck, CircleDot, GitMerge, GitPullRequest, GitPullRequestClosed } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { ErrorText } from "@/components/Layout";
@@ -136,11 +136,11 @@ export function LinkIssueForm({
       <ErrorText error={searchError} />
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={addComment} onCheckedChange={(on) => setAddComment(on === true)} />
-        {pullRequests ? "List this comment in the pull request's Inklayer summary" : "Add this comment to the issue"}
+        {pullRequests ? "List this comment in the pull request's Pinmeld summary" : "Add this comment to the issue"}
       </label>
       <p className="text-xs text-muted-foreground">
         {pullRequests
-          ? "Merging the pull request resolves the comment. Inklayer keeps one comment on it listing what's linked."
+          ? "Merging the pull request resolves the comment. Pinmeld keeps one comment on it listing what's linked."
           : "The issue's comments show in this thread, and closing it resolves the comment."}
       </p>
       <div className="flex items-center gap-2">

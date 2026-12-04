@@ -37,7 +37,7 @@ describe("overlay within an element", () => {
     const messages: OverlayMessage[] = [];
     const overlay = new Overlay(document, (m) => messages.push(m), { within });
     overlay.handle({ type: "setTool", tool: "pin", color: "#ef4444" });
-    expect(document.querySelector("inklayer-overlay")!.parentElement).toBe(within);
+    expect(document.querySelector("pinmeld-overlay")!.parentElement).toBe(within);
 
     // A click outside isn't the overlay's: it isn't swallowed and makes no draft.
     expect(click(outside).defaultPrevented).toBe(false);
@@ -55,7 +55,7 @@ describe("overlay within an element", () => {
     document.body.append(link);
     const overlay = new Overlay(document, () => undefined);
     overlay.handle({ type: "setTool", tool: "pin", color: "#ef4444" });
-    expect(document.querySelector("inklayer-overlay")!.parentElement).toBe(document.documentElement);
+    expect(document.querySelector("pinmeld-overlay")!.parentElement).toBe(document.documentElement);
     expect(click(link).defaultPrevented).toBe(true);
     overlay.destroy();
   });

@@ -15,7 +15,7 @@ const hasFfmpeg = (() => {
 
 describe("compressRecording", () => {
   it("keeps the video as it is without ffmpeg", async () => {
-    const path = join(mkdtempSync(join(tmpdir(), "inklayer-review-test-")), "page.webm");
+    const path = join(mkdtempSync(join(tmpdir(), "pinmeld-review-test-")), "page.webm");
     writeFileSync(path, "not really a video");
     expect(await compressRecording(path, "/nowhere/ffmpeg")).toBe(path);
     expect(readFileSync(path, "utf8")).toBe("not really a video");
@@ -24,7 +24,7 @@ describe("compressRecording", () => {
   it.skipIf(!hasFfmpeg)(
     "re-encodes a large video smaller, in the same place",
     async () => {
-      const path = join(mkdtempSync(join(tmpdir(), "inklayer-review-test-")), "page.webm");
+      const path = join(mkdtempSync(join(tmpdir(), "pinmeld-review-test-")), "page.webm");
       // Like Playwright's: VP8 at a high bitrate and 25 frames a second.
       execFileSync("ffmpeg", [
         "-v",

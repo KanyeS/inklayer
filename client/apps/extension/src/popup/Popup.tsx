@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Spinner } from "@inklayer/ui/components/spinner";
+import { Button } from "@pinmeld/ui/components/button";
+import { Spinner } from "@pinmeld/ui/components/spinner";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { type StateResponse, send } from "@/lib/messages";
 import { type Choice, screenFor } from "./browser";
@@ -47,7 +47,7 @@ export function Popup() {
   return (
     <div className="flex flex-col">
       <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <span className="font-heading text-base font-bold tracking-tight">Inklayer</span>
+        <span className="font-heading text-base font-bold tracking-tight">Pinmeld</span>
         <span className="truncate text-xs text-muted-foreground">{state?.me?.email}</span>
       </header>
       <main className="flex flex-col gap-2 p-4 text-sm">{body}</main>

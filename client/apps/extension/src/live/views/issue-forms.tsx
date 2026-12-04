@@ -143,7 +143,7 @@ export function LinkIssue({
           checked={addComment}
           onChange={(e) => setAddComment((e.currentTarget as HTMLInputElement).checked)}
         />
-        {pullRequests ? "List it in the pull request's Inklayer summary" : "Add this comment to the issue"}
+        {pullRequests ? "List it in the pull request's Pinmeld summary" : "Add this comment to the issue"}
       </label>
       <div className="row">
         <button type="submit" disabled={busy || !reference}>

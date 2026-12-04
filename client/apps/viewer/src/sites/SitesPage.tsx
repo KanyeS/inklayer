@@ -1,9 +1,9 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Ban, CheckCircle2, ExternalLink, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -52,7 +52,7 @@ export function SitesPage() {
         <OrgScopePicker filter={filter} />
       </div>
       <p className="mb-4 text-muted-foreground">
-        Prototypes uploaded to Inklayer. Open one to comment on it with the extension. New sites are made in an
+        Prototypes uploaded to Pinmeld. Open one to comment on it with the extension. New sites are made in an
         organisation's docs.
       </p>
       <ErrorText error={all.error} />

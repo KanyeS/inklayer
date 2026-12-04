@@ -3,7 +3,7 @@
  * <ul>
  * <li>A comment can link docs by writing <code>[[Doc title]]</code> (or <code>[[Folder/Title]]</code>, with <code>#heading</code>
  * and <code>|shown text</code>, as in docs).</li>
- * <li>"Open on the page" goes to the page with a hidden fragment directive, <code>#:~:inklayer=comment:&lt;id&gt;</code>. Browsers
+ * <li>"Open on the page" goes to the page with a hidden fragment directive, <code>#:~:pinmeld=comment:&lt;id&gt;</code>. Browsers
  * keep <code>:~:</code> directives away from the page's own scripts, so the site's routing isn't disturbed; the extension
  * reads it and opens that comment.</li>
  * </ul>
@@ -102,7 +102,7 @@ function linkParts(body: string, docLinks: { text: string; docId: string | null 
   return parts;
 }
 
-const DIRECTIVE = "inklayer=comment:";
+const DIRECTIVE = "pinmeld=comment:";
 
 /** The page's address with the directive that tells the extension to open this comment. */
 export function openOnPageUrl(pageUrl: string, commentId: string): string {

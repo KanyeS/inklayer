@@ -4,7 +4,7 @@
  * so links and tags typed in the editor show up. Click a note to open it.
  */
 
-import { extractLinks, extractTags } from "@inklayer/docs/docMarkdown";
+import { extractLinks, extractTags } from "@pinmeld/docs/docMarkdown";
 import type { IconNode } from "lucide";
 import { $ } from "../../lib/dom";
 import { reducedMotion } from "../../lib/scene";

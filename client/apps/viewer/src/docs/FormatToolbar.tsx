@@ -1,12 +1,12 @@
 import type { EditorView } from "@codemirror/view";
-import { applyDiagram, applyFormat, DIAGRAM_TEMPLATES, FORMAT_GROUPS, type FormatId } from "@inklayer/docs/formatting";
-import { Button } from "@inklayer/ui/components/button";
+import { applyDiagram, applyFormat, DIAGRAM_TEMPLATES, FORMAT_GROUPS, type FormatId } from "@pinmeld/docs/formatting";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
+} from "@pinmeld/ui/components/dropdown-menu";
 import {
   AtSign,
   Bold,

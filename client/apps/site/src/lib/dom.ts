@@ -1,6 +1,6 @@
-/** Small DOM helpers for the demo scripts. `h` and `followColorScheme` are shared with the extension (@inklayer/overlay). */
+/** Small DOM helpers for the demo scripts. `h` and `followColorScheme` are shared with the extension (@pinmeld/overlay). */
 
-export { followColorScheme, h } from "@inklayer/overlay";
+export { followColorScheme, h } from "@pinmeld/overlay";
 
 /** The element matching `selector`; throws if the page doesn't have it, so a typo fails loudly. */
 export function $<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T {

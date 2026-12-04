@@ -1,4 +1,4 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { type ReactNode, useEffect, useState } from "react";
 import { send } from "@/lib/messages";
 import { openInNewTab, requestSiteAccess, SITE_ACCESS } from "./browser";
@@ -62,7 +62,7 @@ export function OpenDocs({
     return (
       <Button variant="outline" onClick={() => openDocs(only.id)}>
         <OpenIcon />
-        Open Inklayer
+        Open Pinmeld
       </Button>
     );
   }
@@ -70,7 +70,7 @@ export function OpenDocs({
     <>
       <Button variant={picking ? "secondary" : "outline"} aria-expanded={picking} onClick={() => setPicking(!picking)}>
         <OpenIcon />
-        Open Inklayer
+        Open Pinmeld
       </Button>
       {picking && (
         <div className="flex flex-col gap-1">

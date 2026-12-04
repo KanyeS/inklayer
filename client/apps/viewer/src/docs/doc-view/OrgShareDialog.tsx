@@ -1,6 +1,6 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
 import { Building2, X } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "@/App";

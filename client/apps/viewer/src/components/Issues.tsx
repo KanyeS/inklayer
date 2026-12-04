@@ -1,10 +1,10 @@
-import type { IssueCommentResponse, IssueResponse, TrackerConnectionResponse, TrackerSettings } from "@inklayer/api";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { Field, FieldDescription, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
+import type { IssueCommentResponse, IssueResponse, TrackerConnectionResponse, TrackerSettings } from "@pinmeld/api";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, GitPullRequest, Link2, Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -352,8 +352,8 @@ export function IssueTrackersSection({ projectId }: { projectId: string }) {
       <div>
         <h2 className="font-heading text-base font-semibold">Issue trackers</h2>
         <p className="text-sm text-muted-foreground">
-          Commenters can turn comments into issues. Inklayer checks linked issues every few minutes: closing one
-          resolves its comment, reopening it reopens the comment. <GuideLink section="issue-trackers" />
+          Commenters can turn comments into issues. Pinmeld checks linked issues every few minutes: closing one resolves
+          its comment, reopening it reopens the comment. <GuideLink section="issue-trackers" />
         </p>
       </div>
       <ErrorText error={error ?? trackers.error} />
@@ -374,7 +374,7 @@ export function IssueTrackersSection({ projectId }: { projectId: string }) {
                 {t.closeIssueOnResolve
                   ? "Closes issues when comments are resolved"
                   : "Leaves issues open when comments are resolved"}{" "}
-                · {t.postRepliesToIssue ? "Posts Inklayer replies to issues" : "Keeps Inklayer replies in Inklayer"}
+                · {t.postRepliesToIssue ? "Posts Pinmeld replies to issues" : "Keeps Pinmeld replies in Pinmeld"}
               </p>
               {TYPED_KINDS.has(t.kind) && <SavedIssueType projectId={projectId} tracker={t} />}
               {t.lastError && t.lastErrorAt && (
@@ -587,7 +587,7 @@ function AddTracker({ projectId }: { projectId: string }) {
           People create issues, post replies and close issues as their own {TRACKER_NAMES[kind]} accounts.{" "}
           {account.login
             ? `Your account (${account.login}) checks the settings.`
-            : `Connect your own account first, on the home page, so Inklayer can check the settings.`}
+            : `Connect your own account first, on the home page, so Pinmeld can check the settings.`}
         </p>
       )}
       <Field>
@@ -628,8 +628,8 @@ function AddTracker({ projectId }: { projectId: string }) {
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={postRepliesToIssue} onCheckedChange={(on) => setPostReplies(on === true)} />
         {personal
-          ? "Post replies written in Inklayer to the issue (as each person's own account)"
-          : "Post replies written in Inklayer to the issue (as the token's account)"}
+          ? "Post replies written in Pinmeld to the issue (as each person's own account)"
+          : "Post replies written in Pinmeld to the issue (as the token's account)"}
       </label>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={busy}>

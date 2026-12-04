@@ -1,9 +1,9 @@
-import { createEditor, type DocEditor, type EditorHooks } from "@inklayer/docs/editor";
-import { Button } from "@inklayer/ui/components/button";
-import { DatePicker } from "@inklayer/ui/components/date-picker";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Popover, PopoverContent, PopoverTrigger } from "@inklayer/ui/components/popover";
-import { cn } from "@inklayer/ui/lib/utils";
+import { createEditor, type DocEditor, type EditorHooks } from "@pinmeld/docs/editor";
+import { Button } from "@pinmeld/ui/components/button";
+import { DatePicker } from "@pinmeld/ui/components/date-picker";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Popover, PopoverContent, PopoverTrigger } from "@pinmeld/ui/components/popover";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, ExternalLink, FileText, Link2, ListTree, Pin, Plus, Tag, Trash2, Unlink, X } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
