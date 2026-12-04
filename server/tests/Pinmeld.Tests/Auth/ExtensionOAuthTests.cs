@@ -78,7 +78,7 @@ public sealed class ExtensionOAuthTests(PinmeldApiFactory factory)
     }
 
     [Theory]
-    [InlineData("https://cihhaaceflhcncmeoiembekghkhbgfio.chromiumapp.org/")] // Chrome Web Store build
+    [InlineData("https://ijoiodhgbgfnjaogjhnbfibnagjcbhjg.chromiumapp.org/")] // Chrome Web Store build
     [InlineData("https://493ea9e17cc9c409881464a5a17534273282d4d2.extensions.allizom.org/")] // Firefox build
     public async Task Official_extension_redirect_uris_are_allowed_without_configuration(string redirectUri)
     {

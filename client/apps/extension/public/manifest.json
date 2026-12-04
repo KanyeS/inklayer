@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Comment on any web page, right on the page, with your team's Pinmeld server.",
   "minimum_chrome_version": "120",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsa+SPP6Fb3IUYZayV3RRgFlsWGL//t1k+NqLeKiui6/oJ9+Gsi8oaYAydbkGSOnTBjUlQ3+yzKGxdixacIMmjebANVGmyn1/ClooFbBaHd/XiAN0tZqDYc68oawN6jAoUsMgzACtJl5peobtbZetNxxhXZdzEZCIJB6t6gPoHphZJ+1sgoEgT26F4eCrkPwxnYBVLytfvQs4DGhhYnM1ny3ca8iRSZwpQ2EyhcAD+Yh1x8O6YcJ2Q8ASKP27oBxpzMHhiTS5ksgctS7vaOPBD+V9wlXRD1CsS2MBZtVAQbA8PXwnOCaYsOzQTMcBa+Hlhv7vpesFoUotzSUbEzSfpQIDAQAB",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmHwa+JX71unDxmEMPwZKUPGzOfuy9xGNVtGKTpMMKyFsgAOltRvkdh2Lb9lleU4kGXNYQyK5IzQ13s3ibBVfmR/xh6wN4kFDFzqcN27X5919XeVvh4QwX8x5BmBxqwAByBlwqql1Dv1UPCRh0RS0becSJuvyyhjxkcX1+stwTUzPw8a7gmO92dTUipjCZSg8FYUUOlX7reMlZX0++Se+LoKVPHEAgo71vZohmI3vM3h9WwtK9sDz5Mi+BL6SPx0yvqPS00Psdj2tAqmgufRK9S1vsScKiyZ0NgiVCcICGQvQkNrq13TuJmcmmrx5grmqS2da27PT4k1WhBoq+eQOuQIDAQAB",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

@@ -101,7 +101,7 @@ To install it:
 2. **Connect it.** Open the extension popup, enter your server address, and grant site access. Site access is how it reaches your server and shows comments on the pages you visit.
 3. **Sign in.**
 
-The server always allows the official extension's sign-in addresses, so there's nothing to configure. They're fixed: in Chrome `https://cihhaaceflhcncmeoiembekghkhbgfio.chromiumapp.org/` (the manifest's `key` pins the ID, for Web Store installs and builds from source alike), in Firefox `https://493ea9e17cc9c409881464a5a17534273282d4d2.extensions.allizom.org/` (from the add-on ID). Only if you build the extension with a different ID (a fork), add its address to `Pinmeld:Auth:ExtensionRedirectUris` (`PINMELD_EXTENSION_REDIRECT_URIS` in Docker), comma-separated.
+The server always allows the official extension's sign-in addresses, so there's nothing to configure. They're fixed: in Chrome `https://ijoiodhgbgfnjaogjhnbfibnagjcbhjg.chromiumapp.org/` (the manifest's `key` pins the ID, for Web Store installs and builds from source alike), in Firefox `https://493ea9e17cc9c409881464a5a17534273282d4d2.extensions.allizom.org/` (from the add-on ID). Only if you build the extension with a different ID (a fork), add its address to `Pinmeld:Auth:ExtensionRedirectUris` (`PINMELD_EXTENSION_REDIRECT_URIS` in Docker), comma-separated.
 
 ### Commenting
 

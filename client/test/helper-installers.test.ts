@@ -58,7 +58,7 @@ describe.runIf(process.platform !== "win32")("downloaded installers", () => {
     expect(run.stdout).toContain("Installed.");
     expect(run.status).toBe(0);
     const manifest = manifestOf(root);
-    expect(manifest.allowed_origins).toEqual(["chrome-extension://cihhaaceflhcncmeoiembekghkhbgfio/"]);
+    expect(manifest.allowed_origins).toEqual(["chrome-extension://ijoiodhgbgfnjaogjhnbfibnagjcbhjg/"]);
     // Firefox names the add-on that may start it by its ID.
     const firefox = JSON.parse(
       readFileSync(join(root, ".mozilla", "native-messaging-hosts", "com.pinmeld.claude.json"), "utf8"),

@@ -27,7 +27,7 @@ public sealed partial class PinmeldAuthOptions
     /// </summary>
     public static readonly IReadOnlyList<Uri> OfficialExtensionRedirectUris =
     [
-        new("https://cihhaaceflhcncmeoiembekghkhbgfio.chromiumapp.org/"),
+        new("https://ijoiodhgbgfnjaogjhnbfibnagjcbhjg.chromiumapp.org/"),
         new("https://493ea9e17cc9c409881464a5a17534273282d4d2.extensions.allizom.org/"),
     ];
 

@@ -20,7 +20,7 @@ const { delimiter, dirname, join } = require("node:path");
 
 const HOST_NAME = "com.pinmeld.claude";
 /** The Web Store extension ID, which the manifest's "key" also gives builds from source. */
-const EXTENSION_ID = process.env.PINMELD_EXTENSION_ID || "cihhaaceflhcncmeoiembekghkhbgfio";
+const EXTENSION_ID = process.env.PINMELD_EXTENSION_ID || "ijoiodhgbgfnjaogjhnbfibnagjcbhjg";
 /** The Firefox add-on's ID (build-firefox.mjs). */
 const FIREFOX_ID = process.env.PINMELD_FIREFOX_ID || "pinmeld-extension@pinmeld";
 
