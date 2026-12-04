@@ -9,33 +9,30 @@ import {
   DropdownMenuTrigger,
 } from "@inklayer/ui/components/dropdown-menu";
 import { cn } from "@inklayer/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import {
   BookText,
   Building2,
   Check,
   ChevronsUpDown,
-  FileText,
   Globe,
   House,
   LayoutGrid,
   LogOut,
   type LucideIcon,
+  MessageSquare,
   Settings,
   Shield,
 } from "lucide-react";
-import { useEffect } from "react";
 import { useMe } from "@/App";
 import { NotificationBell } from "@/components/NotificationBell";
 import { api } from "@/lib/api";
-import { queries } from "@/lib/queries";
-import { Link, match, navigate, usePath } from "@/lib/router";
-
-const LAST_ORG_KEY = "inklayer.lastOrg";
+import { setLastOrg, setOrgScope, useCurrentOrg } from "@/lib/orgs";
+import { Link, navigate, usePath } from "@/lib/router";
 
 /**
- * The bar across the top: Home and Pages (across every organisation), then the organisation you're in (switch it from
- * here) and its main places, then notifications and an account menu with Settings, Admin and Sign out.
+ * The bar across the top: the organisation you're in (switch it, or manage its products, members and settings, from
+ * its menu), then Home, its Docs, and the Comments and Sites lists (which show that organisation unless others are
+ * picked), then notifications and an account menu with Settings, Admin and Sign out.
  */
 export function AppHeader({ wide }: { wide?: boolean }) {
   const { me } = useMe();
@@ -46,8 +43,8 @@ export function AppHeader({ wide }: { wide?: boolean }) {
   const section =
     path === "/"
       ? "home"
-      : path.startsWith("/pages")
-        ? "pages"
+      : path.startsWith("/pages") || path.startsWith("/comments")
+        ? "comments"
         : path.startsWith("/hosted-sites")
           ? "sites"
           : /^\/orgs\/[^/]+\/(docs|graph)/.test(path)
@@ -59,15 +56,22 @@ export function AppHeader({ wide }: { wide?: boolean }) {
   return (
     <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
       <div className={cn("mx-auto flex h-14 items-center gap-2 px-5", !wide && "max-w-6xl")}>
-        <Link to="/" className="mr-2 font-heading text-lg font-bold tracking-tight">
+        <Link to="/" className="mr-1 font-heading text-lg font-bold tracking-tight">
           Inklayer
         </Link>
+        {org && <OrgSwitcher current={org} section={section} />}
+        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
         <nav className="flex items-center gap-0.5">
           <NavLink to="/" icon={House} active={section === "home"}>
             Home
           </NavLink>
-          <NavLink to="/pages" icon={FileText} active={section === "pages"}>
-            Pages
+          {org && docsOn && (
+            <NavLink to={`/orgs/${org.id}/docs`} icon={BookText} active={section === "docs"}>
+              Docs
+            </NavLink>
+          )}
+          <NavLink to="/comments" icon={MessageSquare} active={section === "comments"}>
+            Comments
           </NavLink>
           {me.features.sites && (
             <NavLink to="/hosted-sites" icon={Globe} active={section === "sites"}>
@@ -75,22 +79,6 @@ export function AppHeader({ wide }: { wide?: boolean }) {
             </NavLink>
           )}
         </nav>
-        {org && (
-          <>
-            <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-            <OrgSwitcher current={org} section={section} />
-            <nav className="flex items-center gap-0.5">
-              <NavLink to={`/orgs/${org.id}`} icon={LayoutGrid} active={section === "products"}>
-                Products
-              </NavLink>
-              {docsOn && (
-                <NavLink to={`/orgs/${org.id}/docs`} icon={BookText} active={section === "docs"}>
-                  Docs
-                </NavLink>
-              )}
-            </nav>
-          </>
-        )}
         <div className="ml-auto flex items-center gap-1">
           <NotificationBell />
           <AccountMenu />
@@ -101,25 +89,6 @@ export function AppHeader({ wide }: { wide?: boolean }) {
 }
 
 type Org = ReturnType<typeof useMe>["me"]["organizations"][number];
-
-/**
- * The organisation the page belongs to: from the address, or a product's organisation, or else the one you were in
- * last, or your first.
- */
-function useCurrentOrg(path: string): Org | undefined {
-  const { me } = useMe();
-  const orgInPath = /^\/orgs\/([^/]+)/.exec(path)?.[1];
-  const projectId = match("/projects/:projectId", path)?.projectId;
-  const project = useQuery({ ...queries.project(projectId ?? ""), enabled: !!projectId });
-  const fromPage = orgInPath ?? (projectId ? project.data?.organizationId : undefined);
-
-  useEffect(() => {
-    if (fromPage) localStorage.setItem(LAST_ORG_KEY, fromPage);
-  }, [fromPage]);
-
-  const wanted = fromPage ?? localStorage.getItem(LAST_ORG_KEY);
-  return me.organizations.find((o) => o.id === wanted) ?? me.organizations[0];
-}
 
 function NavLink({
   to,
@@ -148,21 +117,45 @@ function NavLink({
   );
 }
 
-/** Shows the organisation you're in; pick another to go to the same place there. */
+/**
+ * Shows the organisation you're in; pick another to go to the same place there, or open this one's page (products,
+ * members, teams, settings). Highlighted while you're on that page.
+ */
 function OrgSwitcher({ current, section }: { current: Org; section: string | null }) {
   const { me } = useMe();
-  const go = (orgId: string) => navigate(section === "docs" ? `/orgs/${orgId}/docs` : `/orgs/${orgId}`);
+  /** Docs and products go to the same place in the other organisation; elsewhere, the page stays and follows it. */
+  const go = (orgId: string) => {
+    setLastOrg(orgId);
+    if (section === "docs") navigate(`/orgs/${orgId}/docs`);
+    else if (section === "products") navigate(`/orgs/${orgId}`);
+    else if (section === "comments" || section === "sites") setOrgScope({ kind: "current" });
+  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="sm" className="max-w-56 font-medium" title="Switch organisation" />}
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn("max-w-56 font-medium", section === "products" && "bg-muted")}
+            title="Switch or manage organisation"
+          />
+        }
       >
         <Building2 data-icon="inline-start" />
         <span className="truncate">{current.name}</span>
         <ChevronsUpDown className="text-muted-foreground" data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-60">
-        <DropdownMenuLabel>Organisations</DropdownMenuLabel>
+      <DropdownMenuContent align="start" className="min-w-64">
+        <DropdownMenuItem className="items-start gap-2.5 py-2" onClick={() => navigate(`/orgs/${current.id}`)}>
+          <Settings className="mt-0.5 text-muted-foreground" />
+          <span className="flex min-w-0 flex-col">
+            <span className="font-medium">Manage {current.name}</span>
+            <span className="text-xs text-muted-foreground">Products, members, teams and settings</span>
+          </span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Switch organisation</DropdownMenuLabel>
         {me.organizations.map((o) => (
           <DropdownMenuItem key={o.id} onClick={() => go(o.id)}>
             <span className="min-w-0 flex-1 truncate">{o.name}</span>

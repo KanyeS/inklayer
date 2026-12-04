@@ -1,32 +1,48 @@
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
+import { Button } from "@inklayer/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorText, Loading, Page, PageTitle } from "@/components/Layout";
+import { OrgScopePicker } from "@/components/OrgScopePicker";
 import { PagesTable } from "@/components/PagesTable";
+import { useOrgFilter } from "@/lib/orgs";
 import { queries } from "@/lib/queries";
+import { usePath } from "@/lib/router";
 
-/** Every page with comments, across every project you can see. */
+/** Comments: every web page with comments, in the organisations picked (the one you're in, by default). */
 export function PagesPage() {
-  const pages = useQuery(queries.livePages());
+  const all = useQuery(queries.livePages());
+  const filter = useOrgFilter(usePath());
+  const pages = all.data?.filter((p) => filter.shows(p.organizationId));
 
   return (
     <Page>
-      <PageTitle>Pages</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageTitle>Comments</PageTitle>
+        <OrgScopePicker filter={filter} />
+      </div>
       <p className="mb-4 text-muted-foreground">
-        Every page with comments, in every project you can see. Open one to see its comments on the page.
+        Web pages with comments, in every product you can see. Open one to see its comments on the page.
       </p>
-      <ErrorText error={pages.error} />
-      {!pages.data && !pages.error && <Loading />}
-      {pages.data?.length === 0 && (
+      <ErrorText error={all.error} />
+      {!all.data && !all.error && <Loading />}
+      {pages?.length === 0 && (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No comments yet</EmptyTitle>
+            <EmptyTitle>No comments{all.data?.length ? ` in ${filter.label}` : " yet"}</EmptyTitle>
             <EmptyDescription>
               On any website, click the Inklayer toolbar button and choose "Comment on this page".
             </EmptyDescription>
           </EmptyHeader>
+          {!!all.data?.length && (
+            <EmptyContent>
+              <Button variant="outline" size="sm" onClick={() => filter.setScope({ kind: "all" })}>
+                Show all organisations
+              </Button>
+            </EmptyContent>
+          )}
         </Empty>
       )}
-      {pages.data && pages.data.length > 0 && <PagesTable pages={pages.data} showProject />}
+      {pages && pages.length > 0 && <PagesTable pages={pages} showProject />}
     </Page>
   );
 }

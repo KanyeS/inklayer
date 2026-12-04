@@ -6416,6 +6416,8 @@ export interface components {
             issueCount: number;
             /** Format: int32 */
             openIssueCount: number;
+            /** Format: uuid */
+            organizationId: string;
         };
         LiveProjectResponse: {
             /** Format: uuid */

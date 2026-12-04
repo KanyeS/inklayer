@@ -50,7 +50,7 @@ export function Popup() {
         <span className="font-heading text-base font-bold tracking-tight">Inklayer</span>
         <span className="truncate text-xs text-muted-foreground">{state?.me?.email}</span>
       </header>
-      <main className="flex flex-col gap-3 p-4 text-sm">{body}</main>
+      <main className="flex flex-col gap-2 p-4 text-sm">{body}</main>
     </div>
   );
 }

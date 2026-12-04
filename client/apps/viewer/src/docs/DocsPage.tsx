@@ -12,6 +12,7 @@ import { DocView } from "./DocView";
 import { DocIcon } from "./docIcons";
 import { type DocTree, docPath } from "./docsApi";
 import { QuickSwitcher } from "./QuickSwitcher";
+import { ExpandSidebar, useSidebarLayout } from "./sidebar/resize";
 import { Sidebar } from "./sidebar/Sidebar";
 
 // The board canvas (and its drawing library) loads only when a board is opened; a kanban's columns likewise.
@@ -38,6 +39,7 @@ export function DocsPage({ orgId, docId, deleted }: { orgId: string; docId?: str
   const [tag, setTag] = useState<string | null>(null);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const { me } = useMe();
+  const sidebar = useSidebarLayout();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -65,8 +67,10 @@ export function DocsPage({ orgId, docId, deleted }: { orgId: string; docId?: str
 
   const kind = docId ? kindOf(tree.data, docId) : undefined;
   return (
-    <div className="docs-layout">
+    <div className="docs-layout" style={sidebar.style}>
+      <ExpandSidebar layout={sidebar} />
       <Sidebar
+        layout={sidebar}
         orgId={orgId}
         orgName={org.data.name}
         tree={tree.data}

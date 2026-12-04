@@ -8789,7 +8789,8 @@
           "projectName",
           "organizationName",
           "issueCount",
-          "openIssueCount"
+          "openIssueCount",
+          "organizationId"
         ],
         "type": "object",
         "properties": {
@@ -8831,6 +8832,10 @@
           "openIssueCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

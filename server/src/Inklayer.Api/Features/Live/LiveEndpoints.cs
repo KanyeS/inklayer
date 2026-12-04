@@ -20,7 +20,7 @@ public sealed record LivePageAnnotationsResponse(Guid ProjectId, string PageUrl,
 /// <summary>A page with comments in one project: how many are open and resolved, and the issues made from them.</summary>
 public sealed record LivePageSummaryResponse(
     string PageUrl, int OpenCount, int ResolvedCount, DateTime LastActivityAt,
-    Guid ProjectId, string? ProjectName, string? OrganizationName, int IssueCount, int OpenIssueCount);
+    Guid ProjectId, string? ProjectName, string? OrganizationName, int IssueCount, int OpenIssueCount, Guid OrganizationId);
 
 /// <summary>
 /// Live mode: annotations on real pages, on any site, shown by the browser extension.
@@ -161,8 +161,8 @@ internal static class LiveEndpoints
             return check.Denied!;
         }
 
-        var name = await db.Projects.Where(p => p.Id == projectId).Select(p => p.Name).SingleAsync(ct);
-        return TypedResults.Ok(await SummariesAsync(db, new() { [projectId] = (name, "") }, ct));
+        var info = await db.Projects.Where(p => p.Id == projectId).Select(p => new { p.Name, p.OrganizationId }).SingleAsync(ct);
+        return TypedResults.Ok(await SummariesAsync(db, new() { [projectId] = (info.Name, "", info.OrganizationId) }, ct));
     }
 
     internal static async Task<IResult> AllPagesAsync(CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)
@@ -172,12 +172,12 @@ internal static class LiveEndpoints
             return TypedResults.Unauthorized();
         }
 
-        return TypedResults.Ok(await SummariesAsync(db, visible.ToDictionary(v => v.Project.Id, v => (v.Project.Name, v.OrganizationName)), ct));
+        return TypedResults.Ok(await SummariesAsync(db, visible.ToDictionary(v => v.Project.Id, v => (v.Project.Name, v.OrganizationName, v.Project.OrganizationId)), ct));
     }
 
-    /// <summary>Pages with comments in <paramref name="projects"/> (id → project and organisation names), most recently active first.</summary>
+    /// <summary>Pages with comments in <paramref name="projects"/> (id → project and organisation names, organisation id), most recently active first.</summary>
     private static async Task<List<LivePageSummaryResponse>> SummariesAsync(
-        InklayerDbContext db, Dictionary<Guid, (string Project, string Organization)> projects, CancellationToken ct)
+        InklayerDbContext db, Dictionary<Guid, (string Project, string Organization, Guid OrganizationId)> projects, CancellationToken ct)
     {
         var ids = projects.Keys.ToList();
         var pages = await db.Annotations.AsNoTracking()
@@ -202,8 +202,9 @@ internal static class LiveEndpoints
             .Select(p =>
             {
                 var linked = issues.GetValueOrDefault((p.ProjectId, p.PageUrl));
-                var (project, organization) = projects[p.ProjectId];
-                return new LivePageSummaryResponse(p.PageUrl, p.Open, p.Resolved, p.Last, p.ProjectId, project, organization, linked?.All ?? 0, linked?.Open ?? 0);
+                var (project, organization, organizationId) = projects[p.ProjectId];
+                return new LivePageSummaryResponse(
+                    p.PageUrl, p.Open, p.Resolved, p.Last, p.ProjectId, project, organization, linked?.All ?? 0, linked?.Open ?? 0, organizationId);
             })
             .OrderByDescending(p => p.LastActivityAt)];
     }

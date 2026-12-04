@@ -15,7 +15,6 @@ import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@inklayer/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
-import { BookText } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useMe } from "@/App";
 import { AccessMapButton } from "@/components/access/AccessMap";
@@ -50,7 +49,6 @@ function useUrlTab() {
 }
 
 export function OrganizationPage({ orgId }: { orgId: string }) {
-  const { me } = useMe();
   const [tab, setTab] = useUrlTab();
   const org = useQuery(queries.org(orgId));
   const projects = useQuery(queries.orgProjects(orgId));
@@ -84,15 +82,7 @@ export function OrganizationPage({ orgId }: { orgId: string }) {
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageTitle badge={<Badge variant="secondary">{org.data.myRole}</Badge>}>{org.data.name}</PageTitle>
-        {me.features.docs && (
-          <Button variant="outline" nativeButton={false} render={<Link to={`/orgs/${orgId}/docs`} />}>
-            <BookText data-icon="inline-start" />
-            Docs
-          </Button>
-        )}
-      </div>
+      <PageTitle badge={<Badge variant="secondary">{org.data.myRole}</Badge>}>{org.data.name}</PageTitle>
       <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
         <TabsList variant="line" className="mb-4">
           <TabsTrigger value="projects">Products</TabsTrigger>

@@ -3,14 +3,34 @@
    in the components layer so a utility class on the same element still wins. */
 
 @layer components {
-  /* The docs page: sidebar | doc | info panel (the panel only on wide screens). DocsPage.tsx */
+  /* The docs page: sidebar | doc | info panel (the panel only on wide screens). The sidebar's width comes from
+     --docs-sidebar-width, set by sidebar/resize.tsx (0 while collapsed). DocsPage.tsx */
   .docs-layout {
-    @apply grid min-h-[calc(100svh-3.5rem)] grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px];
+    @apply grid min-h-[calc(100svh-3.5rem)] grid-cols-1 md:grid-cols-[var(--docs-sidebar-width,260px)_minmax(0,1fr)] xl:grid-cols-[var(--docs-sidebar-width,260px)_minmax(0,1fr)_300px];
   }
 
-  /* The tree of docs on the left; scrolls on its own beside the doc on wider screens. DocsPage.tsx */
+  /* The tree of docs on the left; scrolls on its own beside the doc on wider screens. sidebar/Sidebar.tsx */
   .docs-sidebar {
-    @apply border-b bg-muted/30 md:sticky md:top-14 md:h-[calc(100svh-3.5rem)] md:overflow-y-auto md:border-r md:border-b-0;
+    @apply relative min-w-0 border-b bg-muted/30 md:sticky md:top-14 md:h-[calc(100svh-3.5rem)] md:border-r md:border-b-0;
+  }
+
+  /* Collapsed: the column is 0 wide; the sidebar stays in the grid (so the doc keeps its column) but isn't shown. */
+  .docs-sidebar-collapsed {
+    @apply md:invisible md:overflow-hidden md:border-r-0;
+  }
+
+  .docs-sidebar-scroll {
+    @apply md:h-full md:overflow-y-auto;
+  }
+
+  /* The sidebar's right edge, dragged to resize it. sidebar/resize.tsx */
+  .docs-sidebar-handle {
+    @apply absolute inset-y-0 -right-[3px] z-10 hidden w-1.5 cursor-col-resize outline-none transition-colors hover:bg-primary/40 focus-visible:bg-primary/60 md:block;
+  }
+
+  /* Brings a collapsed sidebar back, at the page's top left. sidebar/resize.tsx */
+  .docs-sidebar-expand {
+    @apply fixed top-[4.25rem] left-3 z-20 hidden bg-background/90 backdrop-blur md:inline-flex;
   }
 
   /* The title, edited in place. doc-view/DocHeader.tsx */

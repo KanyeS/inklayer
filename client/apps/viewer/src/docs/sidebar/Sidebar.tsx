@@ -1,18 +1,6 @@
 import { cn } from "@inklayer/ui/lib/utils";
-import {
-  Building2,
-  FilePlus2,
-  FolderPlus,
-  Globe,
-  LayoutDashboard,
-  Network,
-  Search,
-  SquareKanban,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Building2, Network, PanelLeftClose, Search, Trash2 } from "lucide-react";
 import { type DragEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useMe } from "@/App";
 import { ErrorText } from "@/components/Layout";
 import { useAction } from "@/lib/query";
 import { Link, navigate } from "@/lib/router";
@@ -22,7 +10,7 @@ import { ImportDialog } from "../importer/ImportDialog";
 import { rewriteLinks } from "../links";
 import { deletedDocsPath } from "../paths";
 import { TagPill, tagOf } from "../tags";
-import { DocRow, DraftInput, FolderChildren, IconButton } from "./FolderTree";
+import { AddMenu, DocRow, DraftInput, FolderChildren, IconButton } from "./FolderTree";
 import {
   buildTree,
   canDropFolder,
@@ -36,6 +24,7 @@ import {
   nameOf,
   parentOf,
 } from "./folders";
+import { ResizeHandle, type SidebarLayout } from "./resize";
 
 export interface SidebarProps {
   orgId: string;
@@ -47,6 +36,8 @@ export interface SidebarProps {
   onSearch: () => void;
   /** The deleted docs list is open (highlights its link). */
   showingDeleted?: boolean;
+  /** Its width and whether it's collapsed. */
+  layout: SidebarLayout;
 }
 
 /** Which folders are open, remembered per organisation in the browser. Opens the folders down to the doc shown. */
@@ -84,7 +75,17 @@ function useOpenFolders(orgId: string, tree: DocTree, activeId: string | undefin
  * The docs sidebar: the organisation, search and new-doc buttons, the folder tree (or the docs with one tag), and the
  * tags. Docs and folders can be dragged between folders; moving them rewrites links to them.
  */
-export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, showingDeleted }: SidebarProps) {
+export function Sidebar({
+  orgId,
+  orgName,
+  tree,
+  activeId,
+  tag,
+  onTag,
+  onSearch,
+  showingDeleted,
+  layout,
+}: SidebarProps) {
   const root = useMemo(() => buildTree(tree), [tree]);
   const { open, toggle, openFolder } = useOpenFolders(orgId, tree, activeId);
   const [draft, setDraft] = useState<Draft>(null);
@@ -113,7 +114,6 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
       await rewriteLinks(result.relinkDocs, [{ from: info, to: { folder, title: info.title } }]);
     });
 
-  const { me } = useMe();
   const createDoc = async (parent: string, title: string, kind: "doc" | "board" | "kanban" | "site" = "doc") => {
     const doc = await docsApi.create(orgId, title, parent, kind);
     navigate(docPath(orgId, doc.id));
@@ -148,115 +148,101 @@ export function Sidebar({ orgId, orgName, tree, activeId, tag, onTag, onSearch, 
   };
 
   return (
-    <aside className="docs-sidebar">
-      <div className="flex items-center justify-between gap-2 px-3 pt-4 pb-2">
-        <Link
-          to={`/orgs/${orgId}`}
-          className="truncate font-heading text-sm font-semibold hover:underline"
-          title="Organisation"
-        >
-          {orgName}
-        </Link>
-        <div className="flex shrink-0 items-center">
-          <IconButton title="Search (Ctrl K)" onClick={onSearch}>
-            <Search />
-          </IconButton>
-          <IconButton title="Graph of links" onClick={() => navigate(`/orgs/${orgId}/graph`)}>
-            <Network />
-          </IconButton>
-          {tree.canEdit && (
-            <>
-              <IconButton title="New doc" onClick={() => setDraft({ kind: "doc", parent: "" })}>
-                <FilePlus2 />
+    <aside
+      className={cn("docs-sidebar", layout.collapsed && "docs-sidebar-collapsed")}
+      aria-hidden={layout.collapsed || undefined}
+    >
+      {!layout.collapsed && <ResizeHandle layout={layout} />}
+      <div className="docs-sidebar-scroll">
+        <div className="flex items-center justify-between gap-2 px-3 pt-4 pb-2">
+          <Link
+            to={`/orgs/${orgId}`}
+            className="truncate font-heading text-sm font-semibold hover:underline"
+            title="Organisation"
+          >
+            {orgName}
+          </Link>
+          <div className="flex shrink-0 items-center">
+            <IconButton title="Search (Ctrl K)" onClick={onSearch}>
+              <Search />
+            </IconButton>
+            <IconButton title="Graph of links" onClick={() => navigate(`/orgs/${orgId}/graph`)}>
+              <Network />
+            </IconButton>
+            {tree.canEdit && (
+              <AddMenu onCreate={(kind) => setDraft({ kind, parent: "" })} onImport={() => setImportInto("")} />
+            )}
+            <span className="hidden md:contents">
+              <IconButton title="Hide sidebar (Ctrl \)" onClick={() => layout.setCollapsed(true)}>
+                <PanelLeftClose />
               </IconButton>
-              {me.features.boards && (
-                <IconButton title="New board" onClick={() => setDraft({ kind: "board", parent: "" })}>
-                  <LayoutDashboard />
-                </IconButton>
-              )}
-              {me.features.kanban && (
-                <IconButton title="New kanban" onClick={() => setDraft({ kind: "kanban", parent: "" })}>
-                  <SquareKanban />
-                </IconButton>
-              )}
-              {me.features.sites && (
-                <IconButton title="New hosted site" onClick={() => setDraft({ kind: "site", parent: "" })}>
-                  <Globe />
-                </IconButton>
-              )}
-              <IconButton title="New folder" onClick={() => setDraft({ kind: "folder", parent: "" })}>
-                <FolderPlus />
-              </IconButton>
-              <IconButton title="Import docs, kanbans or boards" onClick={() => setImportInto("")}>
-                <Upload />
-              </IconButton>
-            </>
-          )}
+            </span>
+          </div>
         </div>
-      </div>
-      <div className="px-3">
-        <ErrorText error={error} />
-      </div>
+        <div className="px-3">
+          <ErrorText error={error} />
+        </div>
 
-      {tag ? (
-        <TaggedDocs orgId={orgId} tree={tree} tag={tag} activeId={activeId} onClear={() => onTag(null)} />
-      ) : (
-        <nav className="px-2 pb-4" onDragOver={(e) => e.preventDefault()} onDrop={onDrop("")} aria-label="Docs">
-          {draft && draft.kind !== "rename" && draft.parent === "" && (
-            <DraftInput kind={draft.kind} depth={0} onSubmit={submitDraft} onCancel={() => setDraft(null)} />
-          )}
-          <FolderChildren
-            node={root}
-            depth={0}
+        {tag ? (
+          <TaggedDocs orgId={orgId} tree={tree} tag={tag} activeId={activeId} onClear={() => onTag(null)} />
+        ) : (
+          <nav className="px-2 pb-4" onDragOver={(e) => e.preventDefault()} onDrop={onDrop("")} aria-label="Docs">
+            {draft && draft.kind !== "rename" && draft.parent === "" && (
+              <DraftInput kind={draft.kind} depth={0} onSubmit={submitDraft} onCancel={() => setDraft(null)} />
+            )}
+            <FolderChildren
+              node={root}
+              depth={0}
+              orgId={orgId}
+              activeId={activeId}
+              open={open}
+              toggle={toggle}
+              draft={draft}
+              setDraft={setDraft}
+              canEdit={tree.canEdit}
+              onSubmitDraft={submitDraft}
+              onDrop={onDrop}
+              onDeleteFolder={(path) => run(() => docsApi.deleteFolder(orgId, path))}
+              onImport={(path) => setImportInto(path)}
+            />
+            {tree.docs.length === 0 && tree.folders.length === 0 && (
+              <p className="px-2 py-4 text-sm text-muted-foreground">
+                No docs yet.{tree.canEdit && " Add one with the + button."}
+              </p>
+            )}
+          </nav>
+        )}
+
+        {!tag && tree.shared && tree.shared.length > 0 && (
+          <SharedDocs orgId={orgId} docs={tree.shared} activeId={activeId} />
+        )}
+
+        {tags.length > 0 && <TagList tags={tags} active={tag} onTag={onTag} />}
+
+        <div className="border-t px-2 py-2">
+          <Link
+            to={deletedDocsPath(orgId)}
+            className={cn(
+              "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
+              showingDeleted && "bg-muted text-foreground",
+            )}
+          >
+            <Trash2 className="size-4" />
+            Deleted docs
+          </Link>
+        </div>
+        {tree.canEdit && (
+          <ImportDialog
             orgId={orgId}
-            activeId={activeId}
-            open={open}
-            toggle={toggle}
-            draft={draft}
-            setDraft={setDraft}
-            canEdit={tree.canEdit}
-            onSubmitDraft={submitDraft}
-            onDrop={onDrop}
-            onDeleteFolder={(path) => run(() => docsApi.deleteFolder(orgId, path))}
-            onImport={(path) => setImportInto(path)}
+            folder={importInto ?? ""}
+            tree={tree}
+            open={importInto !== null}
+            onOpenChange={(open) => {
+              if (!open) setImportInto(null);
+            }}
           />
-          {tree.docs.length === 0 && tree.folders.length === 0 && (
-            <p className="px-2 py-4 text-sm text-muted-foreground">
-              No docs yet.{tree.canEdit && " Create one with the + button."}
-            </p>
-          )}
-        </nav>
-      )}
-
-      {!tag && tree.shared && tree.shared.length > 0 && (
-        <SharedDocs orgId={orgId} docs={tree.shared} activeId={activeId} />
-      )}
-
-      {tags.length > 0 && <TagList tags={tags} active={tag} onTag={onTag} />}
-
-      <div className="border-t px-2 py-2">
-        <Link
-          to={deletedDocsPath(orgId)}
-          className={cn(
-            "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
-            showingDeleted && "bg-muted text-foreground",
-          )}
-        >
-          <Trash2 className="size-4" />
-          Deleted docs
-        </Link>
+        )}
       </div>
-      {tree.canEdit && (
-        <ImportDialog
-          orgId={orgId}
-          folder={importInto ?? ""}
-          tree={tree}
-          open={importInto !== null}
-          onOpenChange={(open) => {
-            if (!open) setImportInto(null);
-          }}
-        />
-      )}
     </aside>
   );
 }
