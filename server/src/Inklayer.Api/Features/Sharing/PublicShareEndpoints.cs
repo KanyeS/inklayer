@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Inklayer.Api.Access;
 using Inklayer.Api.Features.Docs;
 using Inklayer.Api.Features.Notifications;
 using Inklayer.Api.Hosting;
@@ -54,9 +55,11 @@ internal static class PublicShareEndpoints
         return share is not null && share.IsActive(now) ? share : null;
     }
 
-    private static IQueryable<Annotation> CommentsOf(InklayerDbContext db, ShareLink share)
+    /// <summary>The comments a page or product link shows: only those its maker can still see (not in features hidden from them).</summary>
+    private static async Task<IQueryable<Annotation>> CommentsOfAsync(InklayerDbContext db, ShareLink share, CancellationToken ct)
     {
-        var query = db.Annotations.AsNoTracking().Where(a => a.ProjectId == share.ProjectId && a.DeletedAt == null && a.Body != "");
+        var hidden = await FeatureAccess.HiddenAsync(db, share.CreatedByUserId, [share.OrganizationId], ct);
+        var query = db.Annotations.AsNoTracking().WithoutHidden(hidden).Where(a => a.ProjectId == share.ProjectId && a.DeletedAt == null && a.Body != "");
         if (!share.IncludeResolved)
         {
             query = query.Where(a => a.Status == AnnotationStatus.Open);
@@ -118,7 +121,7 @@ internal static class PublicShareEndpoints
             return Gone();
         }
 
-        var comments = await CommentsOf(db, share).OrderBy(a => a.CreatedAt).Take(MaxComments).ToListAsync(ct);
+        var comments = await (await CommentsOfAsync(db, share, ct)).OrderBy(a => a.CreatedAt).Take(MaxComments).ToListAsync(ct);
         var ids = comments.Select(c => c.Id).ToList();
         var replies = await db.AnnotationReplies.AsNoTracking().Where(r => ids.Contains(r.AnnotationId) && r.DeletedAt == null).OrderBy(r => r.CreatedAt).ToListAsync(ct);
         var people = comments.Select(c => c.AuthorUserId).Concat(replies.Select(r => r.AuthorUserId))
@@ -140,7 +143,7 @@ internal static class PublicShareEndpoints
     {
         var share = await FindAsync(db, token, clock.GetUtcNow().UtcDateTime, ct);
         if (share is null || share.Kind == ShareKinds.Doc || !await features.IsEnabledAsync(Feature.BugContext, ct)
-            || !await CommentsOf(db, share).AnyAsync(a => a.Id == commentId, ct))
+            || !await (await CommentsOfAsync(db, share, ct)).AnyAsync(a => a.Id == commentId, ct))
         {
             return TypedResults.NotFound();
         }

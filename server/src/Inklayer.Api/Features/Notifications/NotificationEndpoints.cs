@@ -99,12 +99,19 @@ internal static class NotificationEndpoints
         var actorIds = rows.Select(r => r.ActorUserId).OfType<Guid>().Distinct().ToList();
         var actors = await db.Users.AsNoTracking().Where(u => actorIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => new NotificationActor(u.Id, u.PreferredName ?? u.DisplayName, u.DisplayName), ct);
-        // Docs they've since lost access to (moved into a product they can't see, say) keep the notification but not its text.
+        // Docs they've since lost access to (moved into a product they can't see, say) keep the notification but not its text or link.
         var docIds = rows.Select(r => r.DocId).OfType<Guid>().Distinct().ToList();
         var visible = await Inklayer.Api.Access.DocAccess.VisibleAsync(db, userId, docIds, ct);
-        return TypedResults.Ok(new InboxResponse(unread, [.. rows.Select(n => n.DocId is { } d && !visible.Contains(d)
+        // Comments in features they can no longer see, likewise.
+        var commentIds = rows.Select(r => r.AnnotationId).OfType<Guid>().Distinct().ToList();
+        var inFeatures = await db.Annotations.AsNoTracking().Where(a => commentIds.Contains(a.Id) && a.FeatureId != null)
+            .Select(a => new { a.Id, a.OrganizationId, FeatureId = a.FeatureId!.Value }).ToListAsync(ct);
+        var hidden = await Inklayer.Api.Access.FeatureAccess.HiddenAsync(db, userId, [.. inFeatures.Select(a => a.OrganizationId).Distinct()], ct);
+        var hiddenComments = inFeatures.Where(a => hidden.Contains(a.FeatureId)).Select(a => a.Id).ToHashSet();
+        return TypedResults.Ok(new InboxResponse(unread, [.. rows.Select(n => (n.DocId is { } d && !visible.Contains(d)) || (n.AnnotationId is { } c && hiddenComments.Contains(c))
             ? new NotificationResponse(
-                n.Id, n.Kind, n.ActorUserId is { } a1 ? actors.GetValueOrDefault(a1) : null, n.OrganizationId, n.AnnotationId, null, "", "A doc you can no longer open",
+                n.Id, n.Kind, n.ActorUserId is { } a1 ? actors.GetValueOrDefault(a1) : null, n.OrganizationId, null, null, "",
+                n.DocId is not null ? "A doc you can no longer open" : "A comment you can no longer open",
                 n.CreatedAt, n.ReadAt is not null, n.ProjectId, n.TaskKey)
             : new NotificationResponse(
                 n.Id, n.Kind, n.ActorUserId is { } a ? actors.GetValueOrDefault(a) : null, n.OrganizationId, n.AnnotationId, n.DocId, n.Preview, n.Where, n.CreatedAt,

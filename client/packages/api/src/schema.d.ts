@@ -1283,6 +1283,46 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/features/{featureId}/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aim the feature at teams: Viewers and Commenters outside them stop seeing its comments and docs (Managers) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    featureId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetAudienceRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{orgId}/teams": {
         parameters: {
             query?: never;
@@ -6506,6 +6546,7 @@ export interface components {
              * @default 0
              */
             docs?: number;
+            audience?: null | string[];
         };
         FeatureSettingResponse: {
             feature: string;
@@ -7012,6 +7053,9 @@ export interface components {
             clientSecret?: null | string;
             url?: null | string;
             tenantId?: null | string;
+        };
+        SetAudienceRequest: {
+            teamIds: string[];
         };
         SetCommentFeatureRequest: {
             /** Format: uuid */
@@ -7626,6 +7670,7 @@ export type ReservedKeysResponse = components['schemas']['ReservedKeysResponse']
 export type Role = components['schemas']['Role'];
 export type SaveSignInProviderRequest = components['schemas']['SaveSignInProviderRequest'];
 export type SaveTrackerAppRequest = components['schemas']['SaveTrackerAppRequest'];
+export type SetAudienceRequest = components['schemas']['SetAudienceRequest'];
 export type SetCommentFeatureRequest = components['schemas']['SetCommentFeatureRequest'];
 export type SetGrantRequest = components['schemas']['SetGrantRequest'];
 export type SetRoleRequest = components['schemas']['SetRoleRequest'];

@@ -62,6 +62,11 @@ internal static class LiveEndpoints
     internal static Task<List<(Project Project, Role Role, string OrganizationName)>> VisibleProjectsAsync(User user, InklayerDbContext db, CancellationToken ct) =>
         AccessService.VisibleProjectsAsync(user, db, ct);
 
+    /// <summary>The features, in the organisations of <paramref name="visible"/>, whose comments the caller can't see.</summary>
+    internal static Task<HashSet<Guid>> HiddenFeaturesAsync(
+        CurrentUser currentUser, InklayerDbContext db, IEnumerable<(Project Project, Role Role, string OrganizationName)> visible, CancellationToken ct) =>
+        FeatureAccess.HiddenAsync(db, currentUser.Id!.Value, [.. visible.Select(v => v.Project.OrganizationId).Distinct()], ct);
+
     private static async Task<IResult> OriginsAsync(CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)
     {
         if (await VisibleProjectsAsync(currentUser, db, ct) is not { } visible)
@@ -70,7 +75,7 @@ internal static class LiveEndpoints
         }
 
         var ids = visible.Select(v => v.Project.Id).ToList();
-        var pages = await db.Annotations.AsNoTracking()
+        var pages = await db.Annotations.AsNoTracking().WithoutHidden(await HiddenFeaturesAsync(currentUser, db, visible, ct))
             .Where(a => ids.Contains(a.ProjectId) && a.DeletedAt == null)
             .Select(a => a.PageUrl)
             .Distinct()
@@ -104,7 +109,7 @@ internal static class LiveEndpoints
         }
 
         var ids = visible.Select(v => v.Project.Id).ToList();
-        var annotations = await db.Annotations.AsNoTracking()
+        var annotations = await db.Annotations.AsNoTracking().WithoutHidden(await HiddenFeaturesAsync(currentUser, db, visible, ct))
             .Where(a => ids.Contains(a.ProjectId) && keys.Contains(a.PageUrl) && a.DeletedAt == null)
             .OrderBy(a => a.CreatedAt)
             .ToListAsync(ct);
@@ -148,7 +153,13 @@ internal static class LiveEndpoints
             return InvalidUrl();
         }
 
-        var target = new AnnotationEndpoints.AnnotationTarget(projectId, project.OrganizationId, key, request.FeatureId);
+        var hidden = await access.GetHiddenFeaturesAsync(project.OrganizationId, ct);
+        if (request.FeatureId is { } featureId && hidden.Contains(featureId))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var target = new AnnotationEndpoints.AnnotationTarget(projectId, project.OrganizationId, key, request.FeatureId, hidden);
         return await AnnotationEndpoints.CreateCoreAsync(
             target, request.Kind!.Value, request.Body, request.Color, request.Anchor, request.Geometry, request.ViewportWidth, check.Role, currentUser, db, indexer, notifications, clock, ct);
     }
@@ -162,7 +173,8 @@ internal static class LiveEndpoints
         }
 
         var info = await db.Projects.Where(p => p.Id == projectId).Select(p => new { p.Name, p.OrganizationId }).SingleAsync(ct);
-        return TypedResults.Ok(await SummariesAsync(db, new() { [projectId] = (info.Name, "", info.OrganizationId) }, ct));
+        return TypedResults.Ok(await SummariesAsync(
+            db, new() { [projectId] = (info.Name, "", info.OrganizationId) }, await access.GetHiddenFeaturesAsync(info.OrganizationId, ct), ct));
     }
 
     internal static async Task<IResult> AllPagesAsync(CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)
@@ -172,15 +184,17 @@ internal static class LiveEndpoints
             return TypedResults.Unauthorized();
         }
 
-        return TypedResults.Ok(await SummariesAsync(db, visible.ToDictionary(v => v.Project.Id, v => (v.Project.Name, v.OrganizationName, v.Project.OrganizationId)), ct));
+        return TypedResults.Ok(await SummariesAsync(
+            db, visible.ToDictionary(v => v.Project.Id, v => (v.Project.Name, v.OrganizationName, v.Project.OrganizationId)),
+            await HiddenFeaturesAsync(currentUser, db, visible, ct), ct));
     }
 
     /// <summary>Pages with comments in <paramref name="projects"/> (id → project and organisation names, organisation id), most recently active first.</summary>
     private static async Task<List<LivePageSummaryResponse>> SummariesAsync(
-        InklayerDbContext db, Dictionary<Guid, (string Project, string Organization, Guid OrganizationId)> projects, CancellationToken ct)
+        InklayerDbContext db, Dictionary<Guid, (string Project, string Organization, Guid OrganizationId)> projects, IReadOnlySet<Guid> hidden, CancellationToken ct)
     {
         var ids = projects.Keys.ToList();
-        var pages = await db.Annotations.AsNoTracking()
+        var pages = await db.Annotations.AsNoTracking().WithoutHidden(hidden)
             .Where(a => ids.Contains(a.ProjectId) && a.DeletedAt == null)
             .GroupBy(a => new { a.ProjectId, a.PageUrl })
             .Select(g => new
@@ -192,7 +206,7 @@ internal static class LiveEndpoints
             })
             .ToListAsync(ct);
         var issues = (await (from i in db.AnnotationIssues.AsNoTracking()
-                             join a in db.Annotations.AsNoTracking() on i.AnnotationId equals a.Id
+                             join a in db.Annotations.AsNoTracking().WithoutHidden(hidden) on i.AnnotationId equals a.Id
                              where ids.Contains(a.ProjectId) && a.DeletedAt == null
                              group i by new { a.ProjectId, a.PageUrl } into g
                              select new { g.Key.ProjectId, g.Key.PageUrl, All = g.Count(), Open = g.Count(i => i.State == IssueStates.Open) })

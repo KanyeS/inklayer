@@ -107,7 +107,9 @@ internal static class ActivityEndpoints
         var items = new List<ActivityItemResponse>();
         if (kinds.Contains(ActivityKinds.Comments))
         {
-            items.AddRange(await CommentsAsync(db, visible.ToDictionary(v => v.Project.Id, v => v.Project.Name), siteOrigin, cursor, take, showEmails, ct));
+            items.AddRange(await CommentsAsync(
+                db, visible.ToDictionary(v => v.Project.Id, v => v.Project.Name), await LiveEndpoints.HiddenFeaturesAsync(currentUser, db, visible, ct),
+                siteOrigin, cursor, take, showEmails, ct));
         }
 
         if (kinds.Contains(ActivityKinds.Docs))
@@ -133,11 +135,12 @@ internal static class ActivityEndpoints
     }
 
     private static async Task<List<ActivityItemResponse>> CommentsAsync(
-        InklayerDbContext db, Dictionary<Guid, string> projects, string? siteOrigin, DateTime before, int take, bool showEmails, CancellationToken ct)
+        InklayerDbContext db, Dictionary<Guid, string> projects, IReadOnlySet<Guid> hidden, string? siteOrigin, DateTime before, int take, bool showEmails,
+        CancellationToken ct)
     {
         var ids = projects.Keys.ToList();
         var query = from r in db.AnnotationRevisions
-                    join a in db.Annotations on r.AnnotationId equals a.Id
+                    join a in db.Annotations.WithoutHidden(hidden) on r.AnnotationId equals a.Id
                     where ids.Contains(a.ProjectId) && r.OccurredAt < before
                     select new { r.Id, r.Action, r.OccurredAt, r.ActorUserId, r.State, a.ProjectId, a.PageUrl, AnnotationId = a.Id };
         if (siteOrigin is not null)
@@ -150,7 +153,7 @@ internal static class ActivityEndpoints
 
         // Replies, which have no revisions of their own.
         var replyQuery = from r in db.AnnotationReplies
-                         join a in db.Annotations on r.AnnotationId equals a.Id
+                         join a in db.Annotations.WithoutHidden(hidden) on r.AnnotationId equals a.Id
                          where ids.Contains(a.ProjectId) && r.DeletedAt == null && a.DeletedAt == null && r.CreatedAt < before
                          select new { r.Id, r.CreatedAt, r.AuthorUserId, r.Body, a.ProjectId, a.PageUrl, AnnotationId = a.Id };
         if (siteOrigin is not null)

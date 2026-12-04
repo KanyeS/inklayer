@@ -29,10 +29,14 @@ public sealed record DocRole(Role? HomeRole, Role? SharedRole, Guid Organization
 /// <summary>
 /// The spaces one person can see in one organisation, and their role in each: General (every member, with their
 /// organisation role) and each product they have access to (with their role on it). Admins and Owners see every space.
+/// Docs in a feature they can't see (<see cref="FeatureAccess"/>) are left out too.
 /// </summary>
-public sealed class DocScope(Guid organizationId, Role? generalRole, IReadOnlyDictionary<Guid, Role> projectRoles)
+public sealed class DocScope(Guid organizationId, Role? generalRole, IReadOnlyDictionary<Guid, Role> projectRoles, IReadOnlySet<Guid>? hiddenFeatures = null)
 {
     public static DocScope None(Guid organizationId) => new(organizationId, null, new Dictionary<Guid, Role>());
+
+    /// <summary>Features in their products whose docs they can't see.</summary>
+    public IReadOnlySet<Guid> HiddenFeatures { get; } = hiddenFeatures ?? new HashSet<Guid>();
 
     public Guid OrganizationId { get; } = organizationId;
 
@@ -48,13 +52,18 @@ public sealed class DocScope(Guid organizationId, Role? generalRole, IReadOnlyDi
 
     public bool CanSee(Guid? projectId) => RoleIn(projectId) is not null;
 
+    /// <summary>Whether they can see a doc in this space and feature.</summary>
+    public bool CanSee(Guid? projectId, Guid? featureId) => CanSee(projectId) && (featureId is not { } f || !HiddenFeatures.Contains(f));
+
     /// <summary>The organisation's docs among <paramref name="docs"/> that they can see in its own spaces (not counting shares).</summary>
     public IQueryable<Doc> Filter(IQueryable<Doc> docs)
     {
         var orgId = OrganizationId;
         var general = GeneralRole is not null;
         var projects = ProjectRoles.Keys.ToList();
-        return docs.Where(d => d.OrganizationId == orgId && (d.ProjectId == null ? general : projects.Contains(d.ProjectId.Value)));
+        var hidden = HiddenFeatures.ToList();
+        return docs.Where(d => d.OrganizationId == orgId && (d.ProjectId == null ? general : projects.Contains(d.ProjectId.Value))
+            && (d.FeatureId == null || !hidden.Contains(d.FeatureId.Value)));
     }
 }
 
@@ -86,11 +95,12 @@ internal static class DocAccess
         var grants = (await AccessService.GrantsAsync(db, userId, teamIds, [orgId], ct))
             .Where(g => g.ResourceType == AccessResourceType.Project)
             .ToLookup(g => g.ResourceId, g => g.Role);
-        return FromGrants(orgId, orgRole.Value, await db.Projects.AsNoTracking().Where(p => p.OrganizationId == orgId).Select(p => p.Id).ToListAsync(ct), grants);
+        return FromGrants(orgId, orgRole.Value, await db.Projects.AsNoTracking().Where(p => p.OrganizationId == orgId).Select(p => p.Id).ToListAsync(ct), grants,
+            user.IsSystemAdmin ? null : await FeatureAccess.HiddenAsync(db, userId, [orgId], ct));
     }
 
     /// <summary>A <see cref="DocScope"/> from what's already loaded: the organisation role, its products and the product grants.</summary>
-    public static DocScope FromGrants(Guid orgId, Role orgRole, IEnumerable<Guid> projectIds, ILookup<Guid, Role> projectGrants)
+    public static DocScope FromGrants(Guid orgId, Role orgRole, IEnumerable<Guid> projectIds, ILookup<Guid, Role> projectGrants, IReadOnlySet<Guid>? hiddenFeatures = null)
     {
         var roles = new Dictionary<Guid, Role>();
         foreach (var id in projectIds)
@@ -101,7 +111,7 @@ internal static class DocAccess
             }
         }
 
-        return new DocScope(orgId, orgRole, roles);
+        return new DocScope(orgId, orgRole, roles, hiddenFeatures);
     }
 
     /// <summary>The user's access to a doc, or null if they can't open it (or it doesn't exist).</summary>
@@ -109,13 +119,14 @@ internal static class DocAccess
     public static async Task<DocRole?> RoleAsync(InklayerDbContext db, Guid userId, Guid docId, bool includeDeleted, CancellationToken ct)
     {
         var doc = await db.Docs.AsNoTracking().Where(d => d.Id == docId && (includeDeleted || d.DeletedAt == null))
-            .Select(d => new { d.OrganizationId, d.ProjectId }).SingleOrDefaultAsync(ct);
+            .Select(d => new { d.OrganizationId, d.ProjectId, d.FeatureId }).SingleOrDefaultAsync(ct);
         if (doc is null)
         {
             return null;
         }
 
-        var home = (await ScopeAsync(db, userId, doc.OrganizationId, ct)).RoleIn(doc.ProjectId);
+        var scope = await ScopeAsync(db, userId, doc.OrganizationId, ct);
+        var home = scope.CanSee(doc.ProjectId, doc.FeatureId) ? scope.RoleIn(doc.ProjectId) : null;
         var sharedRole = await SharedRoleAsync(db, userId, docId, ct);
         return home is null && sharedRole is null ? null : new DocRole(home, sharedRole, doc.OrganizationId);
     }
@@ -150,12 +161,12 @@ internal static class DocAccess
             return [];
         }
 
-        var docs = await db.Docs.AsNoTracking().Where(d => docIds.Contains(d.Id)).Select(d => new { d.Id, d.OrganizationId, d.ProjectId }).ToListAsync(ct);
+        var docs = await db.Docs.AsNoTracking().Where(d => docIds.Contains(d.Id)).Select(d => new { d.Id, d.OrganizationId, d.ProjectId, d.FeatureId }).ToListAsync(ct);
         var visible = new HashSet<Guid>();
         foreach (var org in docs.GroupBy(d => d.OrganizationId))
         {
             var scope = await ScopeAsync(db, userId, org.Key, ct);
-            visible.UnionWith(org.Where(d => scope.CanSee(d.ProjectId)).Select(d => d.Id));
+            visible.UnionWith(org.Where(d => scope.CanSee(d.ProjectId, d.FeatureId)).Select(d => d.Id));
         }
 
         var rest = docs.Select(d => d.Id).Where(id => !visible.Contains(id)).ToList();

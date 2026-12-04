@@ -218,10 +218,11 @@ internal static class AccessEndpoints
             return null;
         }
 
-        // Features and docs get their own checks when they become things access is given on.
+        // Docs get their own check when access is given on them one by one.
         return type switch
         {
             AccessResourceType.Project => (type, await access.CheckProjectAsync(resourceId, permission, ct)),
+            AccessResourceType.Feature => (type, await access.CheckFeatureAsync(resourceId, permission, ct)),
             _ => null,
         };
     }

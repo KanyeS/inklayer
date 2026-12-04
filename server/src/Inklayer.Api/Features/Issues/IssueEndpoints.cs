@@ -329,7 +329,7 @@ internal static class IssueEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(comment.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(comment.ProjectId, comment.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -484,7 +484,7 @@ internal static class IssueEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(comment.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(comment.ProjectId, comment.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;

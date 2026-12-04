@@ -131,4 +131,83 @@ public sealed class FeatureTests(InklayerApiFactory factory)
             await admin.PostJsonAsync($"/api/orgs/{orgId}/docs", new { title = "Loose", featureId = checkout.Id }).ExpectAsync(HttpStatusCode.BadRequest);
         }
     }
+
+    public sealed record LivePageDto(Guid ProjectId, string PageUrl, List<FeatureCommentDto> Annotations);
+
+    public sealed record PageSummaryDto(string PageUrl, int OpenCount);
+
+    public sealed record TreeIdsDto(List<FeatureDocDto> Docs);
+
+    [Fact]
+    public async Task Restricted_features_and_audiences_hide_their_comments_and_docs()
+    {
+        using var admin = await factory.SignInAsAdminAsync();
+        var org = await Scenario.CreateOrganizationAsync(admin);
+        var product = await Scenario.CreateProjectAsync(admin, org.Id, "Shop");
+        var (ed, edMe) = await Scenario.AddMemberAsync(factory, admin, org.Id, "Viewer");
+        var (vi, viMe) = await Scenario.AddMemberAsync(factory, admin, org.Id, "Viewer");
+        var (fi, fiMe) = await Scenario.AddMemberAsync(factory, admin, org.Id, "Viewer");
+        var (ra, raMe) = await Scenario.AddMemberAsync(factory, admin, org.Id, "Viewer");
+        await Scenario.GrantAsync(admin, product.Id, edMe.Id, "Editor");
+        foreach (var id in new[] { viMe.Id, fiMe.Id, raMe.Id })
+        {
+            await Scenario.GrantAsync(admin, product.Id, id, "Commenter");
+        }
+
+        // Admin pages: restricted, and only Ra is given it. Billing: for the Finance team, which Fi is in.
+        using var created = await admin.PostJsonAsync($"/api/projects/{product.Id}/features", new { name = "Admin", urlPatterns = new[] { "shop.example.com/admin*" }, isRestricted = true });
+        var restricted = await created.ReadAsync<FeatureDto>(HttpStatusCode.Created);
+        await admin.PutJsonAsync($"/api/access/feature/{restricted.Id}/user/{raMe.Id}", new { role = "Commenter" }).ExpectAsync(HttpStatusCode.NoContent);
+        var billing = await CreateAsync(admin, product.Id, "Billing", "shop.example.com/billing*");
+        var finance = await Scenario.CreateTeamAsync(admin, org.Id, "Finance");
+        await admin.PutJsonAsync($"/api/teams/{finance.Id}/members/{fiMe.Id}", new { }).ExpectAsync(HttpStatusCode.NoContent);
+        await admin.PutJsonAsync($"/api/features/{billing.Id}/audience", new { teamIds = new[] { finance.Id } }).ExpectAsync(HttpStatusCode.NoContent);
+
+        var secret = await CommentAsync(ra, product.Id, "https://shop.example.com/admin/users");
+        Assert.Equal(restricted.Id, secret.FeatureId);
+        var invoice = await CommentAsync(fi, product.Id, "https://shop.example.com/billing/invoices");
+        Assert.Equal(billing.Id, invoice.FeatureId);
+
+        async Task<bool> SeesAsync(HttpClient client, FeatureCommentDto comment, string url)
+        {
+            using var one = await client.GetAsync(new Uri($"/api/annotations/{comment.Id}", UriKind.Relative));
+            var pages = await GetAsync<List<LivePageDto>>(client, $"/api/live/annotations?url={Uri.EscapeDataString(url)}");
+            var listed = pages.SelectMany(p => p.Annotations).Any(a => a.Id == comment.Id);
+            Assert.Equal(one.IsSuccessStatusCode, listed); // the list and the comment agree
+            return listed;
+        }
+
+        // Restricted: product grants don't reach it, not even Editor; its own grant and Admins do.
+        Assert.True(await SeesAsync(ra, secret, "https://shop.example.com/admin/users"));
+        Assert.False(await SeesAsync(ed, secret, "https://shop.example.com/admin/users"));
+        Assert.False(await SeesAsync(vi, secret, "https://shop.example.com/admin/users"));
+        Assert.True(await SeesAsync(admin, secret, "https://shop.example.com/admin/users"));
+
+        // Audience: Commenters outside Finance don't see it; Editors and above always do.
+        Assert.True(await SeesAsync(fi, invoice, "https://shop.example.com/billing/invoices"));
+        Assert.False(await SeesAsync(vi, invoice, "https://shop.example.com/billing/invoices"));
+        Assert.True(await SeesAsync(ed, invoice, "https://shop.example.com/billing/invoices"));
+
+        // Counts and the features list follow.
+        Assert.DoesNotContain(await GetAsync<List<PageSummaryDto>>(vi, $"/api/projects/{product.Id}/live/pages"), p => p.PageUrl.Contains("/admin", StringComparison.Ordinal));
+        Assert.Equal(new[] { "Admin", "Billing" }, (await GetAsync<List<FeatureDto>>(admin, $"/api/projects/{product.Id}/features")).Select(f => f.Name).Order());
+        Assert.Empty(await GetAsync<List<FeatureDto>>(vi, $"/api/projects/{product.Id}/features"));
+
+        // Docs in those features too.
+        using var doc = await admin.PostJsonAsync($"/api/orgs/{org.Id}/docs", new { title = "Admin runbook", projectId = product.Id, featureId = restricted.Id });
+        var runbook = await doc.ReadAsync<FeatureDocDto>(HttpStatusCode.Created);
+        await ed.GetAsync(new Uri($"/api/docs/{runbook.Id}", UriKind.Relative)).ExpectAsync(HttpStatusCode.NotFound);
+        Assert.DoesNotContain((await GetAsync<TreeIdsDto>(ed, $"/api/orgs/{org.Id}/docs")).Docs, d => d.Id == runbook.Id);
+        Assert.Contains((await GetAsync<TreeIdsDto>(ra, $"/api/orgs/{org.Id}/docs")).Docs, d => d.Id == runbook.Id);
+
+        // Nor can Vi put her own comment in a feature she can't see, or the server pick one for her.
+        var mine = await CommentAsync(vi, product.Id, "https://shop.example.com/admin/help");
+        Assert.Null(mine.FeatureId);
+        await vi.PutJsonAsync($"/api/annotations/{mine.Id}/feature", new { featureId = restricted.Id }).ExpectAsync(HttpStatusCode.BadRequest);
+
+        ed.Dispose();
+        vi.Dispose();
+        fi.Dispose();
+        ra.Dispose();
+    }
 }

@@ -212,6 +212,7 @@ internal static class DocEndpoints
         var products = await db.Projects.AsNoTracking().Where(p => ids.Contains(p.Id) && (!p.IsArchived || used.Contains(p.Id)))
             .Select(p => new { p.Id, p.Name }).ToListAsync(ct);
         var features = (await db.ProductFeatures.AsNoTracking().Where(f => ids.Contains(f.ProjectId)).Select(f => new { f.Id, f.ProjectId, f.Name }).ToListAsync(ct))
+            .Where(f => !scope.HiddenFeatures.Contains(f.Id))
             .ToLookup(f => f.ProjectId, f => new DocSpaceFeatureResponse(f.Id, f.Name));
         var spaces = new List<DocSpaceResponse>
         {
@@ -284,6 +285,11 @@ internal static class DocEndpoints
         if (await FeatureProblemAsync(db, request.ProjectId, request.FeatureId, ct) is { } badFeature)
         {
             return badFeature;
+        }
+
+        if (request.FeatureId is { } featureId && (await access.GetHiddenFeaturesAsync(orgId, ct)).Contains(featureId))
+        {
+            return TypedResults.NotFound();
         }
 
         var userId = currentUser.Id!.Value;
@@ -443,6 +449,11 @@ internal static class DocEndpoints
         if (await FeatureProblemAsync(db, request.ProjectId, request.FeatureId, ct) is { } badFeature)
         {
             return badFeature;
+        }
+
+        if (request.FeatureId is { } featureId && (await access.GetHiddenFeaturesAsync(doc.OrganizationId, ct)).Contains(featureId))
+        {
+            return TypedResults.NotFound();
         }
 
         if (doc.ProjectId == request.ProjectId)
@@ -978,6 +989,7 @@ internal static class DocEndpoints
 
         // Comments only appear if the caller can see them.
         var visibleProjects = (await LiveEndpoints.VisibleProjectsAsync(currentUser, db, ct) ?? []).Select(v => v.Project.Id).ToHashSet();
+        var hiddenFeatures = await access.GetHiddenFeaturesAsync(orgId, ct);
         var commentIds = links.Select(l => l.SourceAnnotationId ?? l.TargetAnnotationId).OfType<Guid>().Distinct().ToList();
 
         // Hosted sites link to the comments left on their pages (comments are kept by page address, which has the site's slug).
@@ -987,7 +999,7 @@ internal static class DocEndpoints
         foreach (var site in sites)
         {
             var path = "/sites/" + site.Slug;
-            siteComments.AddRange((await db.Annotations.AsNoTracking()
+            siteComments.AddRange((await db.Annotations.AsNoTracking().WithoutHidden(hiddenFeatures)
                 .Where(a => a.OrganizationId == orgId && a.DeletedAt == null && a.PageUrl.Contains(path) && visibleProjects.Contains(a.ProjectId))
                 .OrderByDescending(a => a.CreatedAt).Take(MaxSiteComments).Select(a => new { a.Id, a.PageUrl }).ToListAsync(ct))
                 .Where(a => Sites.SiteEndpoints.SlugInUrl().Match(a.PageUrl) is { Success: true } m && m.Groups[1].Value == site.Slug)
@@ -995,7 +1007,7 @@ internal static class DocEndpoints
         }
 
         commentIds = [.. commentIds.Union(siteComments.Select(c => c.AnnotationId))];
-        var comments = await db.Annotations.AsNoTracking()
+        var comments = await db.Annotations.AsNoTracking().WithoutHidden(hiddenFeatures)
             .Where(a => commentIds.Contains(a.Id) && a.DeletedAt == null && a.OrganizationId == orgId)
             .Select(a => new { a.Id, a.Body, a.ProjectId }).ToListAsync(ct);
         comments = [.. comments.Where(c => visibleProjects.Contains(c.ProjectId))];
@@ -1146,8 +1158,10 @@ internal static class DocEndpoints
             return [];
         }
 
-        var visible = (await LiveEndpoints.VisibleProjectsAsync(currentUser, db, ct) ?? []).ToDictionary(v => v.Project.Id, v => v.Project.Name);
-        var comments = await db.Annotations.AsNoTracking().Where(a => ids.Contains(a.Id) && a.DeletedAt == null).ToListAsync(ct);
+        var visibleProjects = await LiveEndpoints.VisibleProjectsAsync(currentUser, db, ct) ?? [];
+        var visible = visibleProjects.ToDictionary(v => v.Project.Id, v => v.Project.Name);
+        var comments = await db.Annotations.AsNoTracking().WithoutHidden(await LiveEndpoints.HiddenFeaturesAsync(currentUser, db, visibleProjects, ct))
+            .Where(a => ids.Contains(a.Id) && a.DeletedAt == null).ToListAsync(ct);
         comments = [.. comments.Where(a => visible.ContainsKey(a.ProjectId)).OrderByDescending(a => a.CreatedAt)];
         var authors = await ActorsAsync(db, comments.Select(a => a.AuthorUserId), ct);
         return [.. comments.Select(a => new DocCommentLinkResponse(

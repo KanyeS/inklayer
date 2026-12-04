@@ -169,13 +169,14 @@ internal static class MediaEndpoints
     private static async Task<IResult> GetAsync(
         Guid annotationId, string kind, HttpContext http, AccessService access, InklayerDbContext db, IMediaStore store, CancellationToken ct)
     {
-        var projectId = await db.Annotations.Where(a => a.Id == annotationId && a.DeletedAt == null).Select(a => (Guid?)a.ProjectId).SingleOrDefaultAsync(ct);
-        if (projectId is null)
+        var owner = await db.Annotations.Where(a => a.Id == annotationId && a.DeletedAt == null).Select(a => new { a.ProjectId, a.FeatureId }).SingleOrDefaultAsync(ct);
+        if (owner is null)
         {
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(projectId.Value, Permission.View, ct);
+        var projectId = owner.ProjectId;
+        var check = await access.CheckCommentAsync(owner.ProjectId, owner.FeatureId, Permission.View, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;

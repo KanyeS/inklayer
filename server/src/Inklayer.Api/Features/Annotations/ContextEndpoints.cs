@@ -155,13 +155,14 @@ internal static class ContextEndpoints
 
     internal static async Task<IResult> GetScreenshotAsync(Guid annotationId, HttpContext context, AccessService access, InklayerDbContext db, CancellationToken ct)
     {
-        var projectId = await db.Annotations.Where(a => a.Id == annotationId && a.DeletedAt == null).Select(a => (Guid?)a.ProjectId).SingleOrDefaultAsync(ct);
-        if (projectId is null)
+        var owner = await db.Annotations.Where(a => a.Id == annotationId && a.DeletedAt == null).Select(a => new { a.ProjectId, a.FeatureId }).SingleOrDefaultAsync(ct);
+        if (owner is null)
         {
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(projectId.Value, Permission.View, ct);
+        var projectId = owner.ProjectId;
+        var check = await access.CheckCommentAsync(owner.ProjectId, owner.FeatureId, Permission.View, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -196,13 +197,13 @@ internal static class ContextEndpoints
     internal static async Task<IResult?> AuthorsCommentAsync(Guid annotationId, AccessService access, CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)
     {
         var annotation = await db.Annotations.AsNoTracking().Where(a => a.Id == annotationId && a.DeletedAt == null)
-            .Select(a => new { a.ProjectId, a.AuthorUserId }).SingleOrDefaultAsync(ct);
+            .Select(a => new { a.ProjectId, a.FeatureId, a.AuthorUserId }).SingleOrDefaultAsync(ct);
         if (annotation is null)
         {
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied;

@@ -1264,6 +1264,40 @@
         }
       }
     },
+    "/api/features/{featureId}/audience": {
+      "put": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Aim the feature at teams: Viewers and Commenters outside them stop seeing its comments and docs (Managers)",
+        "parameters": [
+          {
+            "name": "featureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAudienceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/orgs/{orgId}/teams": {
       "get": {
         "tags": [
@@ -8455,6 +8489,16 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "audience": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -10358,6 +10402,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SetAudienceRequest": {
+        "required": [
+          "teamIds"
+        ],
+        "type": "object",
+        "properties": {
+          "teamIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

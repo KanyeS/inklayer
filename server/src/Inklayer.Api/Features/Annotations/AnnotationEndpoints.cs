@@ -43,7 +43,8 @@ internal static partial class AnnotationEndpoints
 
     /// <summary>Where a new annotation goes: a project, and the page's normalised URL.</summary>
     /// <param name="FeatureId">The feature picked for it; when null, the one whose URL patterns best match the page (if any).</param>
-    internal readonly record struct AnnotationTarget(Guid ProjectId, Guid OrganizationId, string PageUrl, Guid? FeatureId = null);
+    /// <param name="Hidden">Features the author can't see: never picked for them, or they couldn't see their own comment.</param>
+    internal readonly record struct AnnotationTarget(Guid ProjectId, Guid OrganizationId, string PageUrl, Guid? FeatureId = null, IReadOnlySet<Guid>? Hidden = null);
 
     /// <summary>Validates and saves a new annotation. The caller has already checked <see cref="Permission.Comment"/>.</summary>
     internal static async Task<IResult> CreateCoreAsync(
@@ -59,7 +60,8 @@ internal static partial class AnnotationEndpoints
             errors["color"] = ["Must be a hex colour like #f59e0b."];
         }
 
-        var features = await db.ProductFeatures.AsNoTracking().Where(f => f.ProjectId == target.ProjectId).ToListAsync(ct);
+        var features = (await db.ProductFeatures.AsNoTracking().Where(f => f.ProjectId == target.ProjectId).ToListAsync(ct))
+            .Where(f => target.Hidden?.Contains(f.Id) != true).ToList();
         if (target.FeatureId is { } picked && !features.Any(f => f.Id == picked))
         {
             errors["featureId"] = ["That feature isn't in this product."];
@@ -110,7 +112,7 @@ internal static partial class AnnotationEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -206,7 +208,7 @@ internal static partial class AnnotationEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -243,7 +245,7 @@ internal static partial class AnnotationEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.View, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.View, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -284,7 +286,7 @@ internal static partial class AnnotationEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -386,7 +388,7 @@ internal static partial class AnnotationEndpoints
             return (null, null, default, TypedResults.NotFound());
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.View, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.View, ct);
         if (!check.IsAllowed)
         {
             return (null, null, default, check.Denied);
@@ -490,13 +492,14 @@ internal static partial class AnnotationEndpoints
 
     private static async Task<IResult> HistoryAsync(Guid annotationId, AccessService access, InklayerDbContext db, CancellationToken ct)
     {
-        var projectId = await db.Annotations.Where(a => a.Id == annotationId).Select(a => (Guid?)a.ProjectId).SingleOrDefaultAsync(ct);
-        if (projectId is null)
+        var owner = await db.Annotations.Where(a => a.Id == annotationId).Select(a => new { a.ProjectId, a.FeatureId }).SingleOrDefaultAsync(ct);
+        if (owner is null)
         {
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(projectId.Value, Permission.View, ct);
+        var projectId = owner.ProjectId;
+        var check = await access.CheckCommentAsync(owner.ProjectId, owner.FeatureId, Permission.View, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;

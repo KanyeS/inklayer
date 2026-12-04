@@ -82,7 +82,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             <Pages project={project.data} />
           </TabsContent>
           <TabsContent value="features">
-            <FeaturesSection projectId={project.data.id} canManage={isManager} />
+            <FeaturesSection orgId={project.data.organizationId} projectId={project.data.id} canManage={isManager} />
           </TabsContent>
           {canShare && (
             <TabsContent value="sharing">

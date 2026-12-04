@@ -39,9 +39,10 @@ internal static class LivePullRequests
         }
 
         var ids = visible.Select(v => v.Project.Id).ToList();
+        var hidden = await LiveEndpoints.HiddenFeaturesAsync(currentUser, db, visible, ct);
         var urls = await (from i in db.AnnotationIssues.AsNoTracking()
                           where i.PullRequest
-                          join a in db.Annotations.AsNoTracking() on i.AnnotationId equals a.Id
+                          join a in db.Annotations.AsNoTracking().WithoutHidden(hidden) on i.AnnotationId equals a.Id
                           where ids.Contains(a.ProjectId) && a.DeletedAt == null
                           orderby i.CreatedAt descending
                           select i.Url).Distinct().Take(MaxPullRequests).ToListAsync(ct);
@@ -62,10 +63,11 @@ internal static class LivePullRequests
 
         var projects = visible.ToDictionary(v => v.Project.Id, v => v.Project.Name);
         var ids = projects.Keys.ToList();
+        var hidden = await LiveEndpoints.HiddenFeaturesAsync(currentUser, db, visible, ct);
         var rows = await (from i in db.AnnotationIssues.AsNoTracking()
                           where i.PullRequest && i.Url == url
                           join c in db.IssueTrackerConnections.AsNoTracking() on i.ConnectionId equals c.Id
-                          join a in db.Annotations.AsNoTracking() on i.AnnotationId equals a.Id
+                          join a in db.Annotations.AsNoTracking().WithoutHidden(hidden) on i.AnnotationId equals a.Id
                           where ids.Contains(a.ProjectId) && a.DeletedAt == null
                           orderby a.CreatedAt
                           select new { Link = i, c.Kind, Comment = a }).ToListAsync(ct);

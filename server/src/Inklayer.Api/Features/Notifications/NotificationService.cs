@@ -223,6 +223,21 @@ internal sealed class NotificationService(InklayerDbContext db, IEmailSender ema
             people = [.. people.Where(p => allowed.Contains(p.Id))];
         }
 
+        // About a comment in a feature: only people who can see that feature (it may be restricted, or for some teams).
+        if (comment?.FeatureId is { } featureId)
+        {
+            var allowed = new List<Guid>();
+            foreach (var person in people)
+            {
+                if (!(await Inklayer.Api.Access.FeatureAccess.HiddenAsync(db, person.Id, [comment.OrganizationId], ct)).Contains(featureId))
+                {
+                    allowed.Add(person.Id);
+                }
+            }
+
+            people = [.. people.Where(p => allowed.Contains(p.Id))];
+        }
+
         if (people.Count == 0)
         {
             return;

@@ -57,6 +57,7 @@ public sealed class AccessService(InklayerDbContext db, CurrentUser currentUser)
 {
     private readonly Dictionary<Guid, CallerAccess> _callers = [];
     private readonly Dictionary<Guid, DocScope> _scopes = [];
+    private readonly Dictionary<Guid, HashSet<Guid>> _hiddenFeatures = [];
 
     public async Task<Role?> GetOrganizationRoleAsync(Guid organizationId, CancellationToken cancellationToken)
     {
@@ -183,9 +184,58 @@ public sealed class AccessService(InklayerDbContext db, CurrentUser currentUser)
             : DocAccess.FromGrants(
                 organizationId, orgRole,
                 await db.Projects.Where(p => p.OrganizationId == organizationId).Select(p => p.Id).ToListAsync(cancellationToken),
-                caller.Grants.Where(g => g.ResourceType == AccessResourceType.Project).ToLookup(g => g.ResourceId, g => g.Role));
+                caller.Grants.Where(g => g.ResourceType == AccessResourceType.Project).ToLookup(g => g.ResourceId, g => g.Role),
+                await GetHiddenFeaturesAsync(organizationId, cancellationToken));
         _scopes[organizationId] = scope;
         return scope;
+    }
+
+    /// <summary>The features in an organisation whose comments and docs the caller can't see (<see cref="FeatureAccess"/>), loaded once per request.</summary>
+    public async Task<HashSet<Guid>> GetHiddenFeaturesAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        if (_hiddenFeatures.TryGetValue(organizationId, out var cached))
+        {
+            return cached;
+        }
+
+        var hidden = currentUser.Id is { } userId ? await FeatureAccess.HiddenAsync(db, userId, [organizationId], cancellationToken) : [];
+        _hiddenFeatures[organizationId] = hidden;
+        return hidden;
+    }
+
+    /// <summary>
+    /// The caller's access to a feature: their role in its product, checked against <paramref name="permission"/>. A
+    /// feature they can't see is 404; its product's Managers manage it (restricted or not) with Manage access there.
+    /// </summary>
+    public async Task<AccessResult> CheckFeatureAsync(Guid featureId, Permission permission, CancellationToken cancellationToken)
+    {
+        var projectId = await db.ProductFeatures.Where(f => f.Id == featureId).Select(f => (Guid?)f.ProjectId).SingleOrDefaultAsync(cancellationToken);
+        if (projectId is null)
+        {
+            return AccessResult.NotFound();
+        }
+
+        var check = await CheckProjectAsync(projectId.Value, permission, cancellationToken);
+        var manages = check.IsAllowed && check.Role.Grants(Permission.ManageAccess);
+        return !manages && check.OrganizationId != default && (await GetHiddenFeaturesAsync(check.OrganizationId, cancellationToken)).Contains(featureId)
+            ? AccessResult.NotFound()
+            : check;
+    }
+
+    /// <summary>
+    /// The caller's access to a comment: their role in its product, checked against <paramref name="permission"/>; and a
+    /// comment in a feature they can't see is 404, like one in a product they can't.
+    /// </summary>
+    public async Task<AccessResult> CheckCommentAsync(Guid projectId, Guid? featureId, Permission permission, CancellationToken cancellationToken)
+    {
+        var check = await CheckProjectAsync(projectId, permission, cancellationToken);
+        if (featureId is { } f && check.OrganizationId != default
+            && (await GetHiddenFeaturesAsync(check.OrganizationId, cancellationToken)).Contains(f))
+        {
+            return AccessResult.NotFound();
+        }
+
+        return check;
     }
 
     /// <summary>

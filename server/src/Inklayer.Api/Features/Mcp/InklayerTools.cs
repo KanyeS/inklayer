@@ -123,7 +123,8 @@ internal static class InklayerTools
             ToolResults.Ok(check.Denied!);
         }
 
-        var query = db.Annotations.AsNoTracking().Where(a => a.ProjectId == projectId && a.DeletedAt == null && a.Status == AnnotationStatus.Open);
+        var query = db.Annotations.AsNoTracking().WithoutHidden(await access.GetHiddenFeaturesAsync(check.OrganizationId, ct))
+            .Where(a => a.ProjectId == projectId && a.DeletedAt == null && a.Status == AnnotationStatus.Open);
         if (url is not null)
         {
             var keys = Domain.Projects.LivePageUrl.Candidates(url);
@@ -146,8 +147,8 @@ internal static class InklayerTools
             throw new McpException("Bug context (screenshots) is turned off on this server.");
         }
 
-        var projectId = await db.Annotations.Where(a => a.Id == commentId && a.DeletedAt == null).Select(a => (Guid?)a.ProjectId).SingleOrDefaultAsync(ct);
-        var check = projectId is null ? AccessResult.NotFound() : await access.CheckProjectAsync(projectId.Value, Permission.View, ct);
+        var owner = await db.Annotations.Where(a => a.Id == commentId && a.DeletedAt == null).Select(a => new { a.ProjectId, a.FeatureId }).SingleOrDefaultAsync(ct);
+        var check = owner is null ? AccessResult.NotFound() : await access.CheckCommentAsync(owner.ProjectId, owner.FeatureId, Permission.View, ct);
         if (!check.IsAllowed)
         {
             ToolResults.Ok(check.Denied!);

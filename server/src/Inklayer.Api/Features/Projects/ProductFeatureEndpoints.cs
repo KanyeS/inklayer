@@ -14,9 +14,13 @@ namespace Inklayer.Api.Features.Projects;
 /// <param name="IsRestricted">Only people given access to the feature itself (and Admins) see it.</param>
 /// <param name="OpenComments">Open comments in it.</param>
 /// <param name="Docs">Docs in it.</param>
+/// <param name="Audience">The teams it's aimed at: Viewers and Commenters outside them don't see it. Empty for everyone with access.</param>
 public sealed record FeatureResponse(
     Guid Id, Guid ProjectId, string Name, IReadOnlyList<string> UrlPatterns, IReadOnlyList<string> RepoPaths, bool IsRestricted, DateTime CreatedAt,
-    int OpenComments = 0, int Docs = 0);
+    int OpenComments = 0, int Docs = 0, IReadOnlyList<Guid>? Audience = null);
+
+/// <param name="TeamIds">The teams; empty for everyone with access.</param>
+public sealed record SetAudienceRequest(IReadOnlyList<Guid> TeamIds);
 
 public sealed record CreateFeatureRequest(
     [property: Required, StringLength(ProductFeature.MaxNameLength, MinimumLength = 1)] string Name,
@@ -47,6 +51,8 @@ internal static class ProductFeatureEndpoints
 
         var features = app.MapGroup("/api/features").WithTags("Features").RequireAuthorization();
         features.MapPatch("/{featureId:guid}", UpdateAsync).Produces<FeatureResponse>().WithSummary("Rename a feature or change its patterns (Managers)");
+        features.MapPut("/{featureId:guid}/audience", SetAudienceAsync).Produces(StatusCodes.Status204NoContent)
+            .WithSummary("Aim the feature at teams: Viewers and Commenters outside them stop seeing its comments and docs (Managers)");
         features.MapDelete("/{featureId:guid}", DeleteAsync).Produces(StatusCodes.Status204NoContent)
             .WithSummary("Delete a feature; its comments and docs stay in the product, with no feature (Managers)");
 
@@ -66,15 +72,19 @@ internal static class ProductFeatureEndpoints
             return check.Denied!;
         }
 
-        var features = await db.ProductFeatures.AsNoTracking().Where(f => f.ProjectId == projectId).ToListAsync(ct);
+        // Managers see every feature, to manage them; others only those they can see.
+        var hidden = check.Role.Grants(Permission.ManageAccess) ? [] : await access.GetHiddenFeaturesAsync(check.OrganizationId, ct);
+        var features = (await db.ProductFeatures.AsNoTracking().Where(f => f.ProjectId == projectId).ToListAsync(ct)).Where(f => !hidden.Contains(f.Id)).ToList();
         var ids = features.Select(f => f.Id).ToList();
+        var audiences = (await db.Audiences.AsNoTracking().Where(a => a.ResourceType == AccessResourceType.Feature && ids.Contains(a.ResourceId)).ToListAsync(ct))
+            .ToLookup(a => a.ResourceId, a => a.TeamId);
         var comments = await db.Annotations.AsNoTracking()
             .Where(a => a.FeatureId != null && ids.Contains(a.FeatureId.Value) && a.DeletedAt == null && a.Status == Domain.Annotations.AnnotationStatus.Open)
             .GroupBy(a => a.FeatureId!.Value).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var docs = await db.Docs.AsNoTracking().Where(d => d.FeatureId != null && ids.Contains(d.FeatureId.Value) && d.DeletedAt == null)
             .GroupBy(d => d.FeatureId!.Value).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         return TypedResults.Ok(features.OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(f => ToResponse(f, comments.GetValueOrDefault(f.Id), docs.GetValueOrDefault(f.Id))).ToList());
+            .Select(f => ToResponse(f, comments.GetValueOrDefault(f.Id), docs.GetValueOrDefault(f.Id)) with { Audience = [.. audiences[f.Id]] }).ToList());
     }
 
     private static async Task<IResult> CreateAsync(
@@ -170,6 +180,37 @@ internal static class ProductFeatureEndpoints
         return TypedResults.NoContent();
     }
 
+    private static async Task<IResult> SetAudienceAsync(
+        Guid featureId, SetAudienceRequest request, AccessService access, InklayerDbContext db, AuditLog audit, CancellationToken ct)
+    {
+        var feature = await db.ProductFeatures.AsNoTracking().SingleOrDefaultAsync(f => f.Id == featureId, ct);
+        if (feature is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var check = await access.CheckProjectAsync(feature.ProjectId, Permission.ManageAccess, ct);
+        if (!check.IsAllowed)
+        {
+            return check.Denied!;
+        }
+
+        var wanted = request.TeamIds.Distinct().ToList();
+        if (await db.Teams.CountAsync(t => wanted.Contains(t.Id) && t.OrganizationId == feature.OrganizationId, ct) != wanted.Count)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["teamIds"] = ["Teams must be in this organisation."] });
+        }
+
+        await db.Audiences.Where(a => a.ResourceType == AccessResourceType.Feature && a.ResourceId == featureId).ExecuteDeleteAsync(ct);
+        db.Audiences.AddRange(wanted.Select(t => new Audience
+        {
+            ResourceType = AccessResourceType.Feature, ResourceId = featureId, TeamId = t, OrganizationId = feature.OrganizationId,
+        }));
+        audit.Record(AuditActions.FeatureUpdated, feature.OrganizationId, "feature", featureId, new { audience = wanted });
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+
     /// <summary>For the extension: which product and feature a page belongs to, so it can pick them for a new comment.</summary>
     private static async Task<IResult> MatchAsync(Guid orgId, string? url, AccessService access, InklayerDbContext db, CancellationToken ct)
     {
@@ -186,7 +227,8 @@ internal static class ProductFeatureEndpoints
 
         var roles = await access.GetProjectRolesAsync(orgId, ct);
         var commentable = roles.Where(r => r.Value.Grants(Permission.Comment)).Select(r => r.Key).ToList();
-        var features = await db.ProductFeatures.AsNoTracking().Where(f => commentable.Contains(f.ProjectId)).ToListAsync(ct);
+        var hidden = await access.GetHiddenFeaturesAsync(orgId, ct);
+        var features = (await db.ProductFeatures.AsNoTracking().Where(f => commentable.Contains(f.ProjectId)).ToListAsync(ct)).Where(f => !hidden.Contains(f.Id)).ToList();
         var projects = await db.Projects.AsNoTracking().Where(p => commentable.Contains(p.Id) && !p.IsArchived).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
         var best = FeaturePatterns.Best(features.Where(f => projects.ContainsKey(f.ProjectId)), key);
         return best is null ? TypedResults.NoContent() : TypedResults.Ok(new FeatureMatchResponse(best.ProjectId, projects[best.ProjectId], best.Id, best.Name));
@@ -201,13 +243,15 @@ internal static class ProductFeatureEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckProjectAsync(annotation.ProjectId, Permission.Comment, ct);
+        var check = await access.CheckCommentAsync(annotation.ProjectId, annotation.FeatureId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
         }
 
-        if (request.FeatureId is { } featureId && !await db.ProductFeatures.AnyAsync(f => f.Id == featureId && f.ProjectId == annotation.ProjectId, ct))
+        if (request.FeatureId is { } featureId
+            && (!await db.ProductFeatures.AnyAsync(f => f.Id == featureId && f.ProjectId == annotation.ProjectId, ct)
+                || (await access.GetHiddenFeaturesAsync(annotation.OrganizationId, ct)).Contains(featureId)))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["featureId"] = ["That feature isn't in this comment's product."] });
         }
