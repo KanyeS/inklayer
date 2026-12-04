@@ -1,7 +1,7 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMe } from "@/App";

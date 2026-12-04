@@ -2,7 +2,7 @@
 	email {$ACME_EMAIL}
 }
 
-{$INKLAYER_DOMAIN} {
+{$PINMELD_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy server:8080
 

@@ -1,9 +1,9 @@
-import { enhance } from "@inklayer/docs/enhance";
-import type { FormatId } from "@inklayer/docs/formatting";
-import { MARKDOWN_EXAMPLES, type MarkdownExample } from "@inklayer/docs/markdownExamples";
-import { renderMarkdown } from "@inklayer/docs/reading";
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
+import { enhance } from "@pinmeld/docs/enhance";
+import type { FormatId } from "@pinmeld/docs/formatting";
+import { MARKDOWN_EXAMPLES, type MarkdownExample } from "@pinmeld/docs/markdownExamples";
+import { renderMarkdown } from "@pinmeld/docs/reading";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
 import { Check, Copy, CornerDownLeft } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 

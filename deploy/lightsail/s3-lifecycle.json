@@ -2,21 +2,21 @@
   "Rules": [
     {
       "ID": "litestream-level-1-past-snapshots",
-      "Filter": { "Prefix": "inklayer.db/0001/" },
+      "Filter": { "Prefix": "pinmeld.db/0001/" },
       "Status": "Enabled",
       "Expiration": { "Days": 8 },
       "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
     },
     {
       "ID": "litestream-unused-levels",
-      "Filter": { "Prefix": "inklayer.db/0002/" },
+      "Filter": { "Prefix": "pinmeld.db/0002/" },
       "Status": "Enabled",
       "Expiration": { "Days": 1 },
       "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
     },
     {
       "ID": "litestream-unused-levels-3",
-      "Filter": { "Prefix": "inklayer.db/0003/" },
+      "Filter": { "Prefix": "pinmeld.db/0003/" },
       "Status": "Enabled",
       "Expiration": { "Days": 1 },
       "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }

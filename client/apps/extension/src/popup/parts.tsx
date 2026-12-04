@@ -1,7 +1,8 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { type ReactNode, useEffect, useState } from "react";
 import { send } from "@/lib/messages";
 import { openInNewTab, requestSiteAccess, SITE_ACCESS } from "./browser";
+import { OpenIcon, SparklesIcon } from "./icons";
 
 /** Small pieces several popup screens use. */
 
@@ -46,7 +47,7 @@ export function ScreenshotAccess() {
   );
 }
 
-/** Opens the organisation's docs in the web viewer. With several organisations, lists them to pick from. */
+/** Opens the organisation in the web app (its docs, boards, kanbans and sites). With several organisations, lists them to pick from. */
 export function OpenDocs({
   serverUrl,
   organizations,
@@ -60,14 +61,16 @@ export function OpenDocs({
   if (organizations.length === 1 && only) {
     return (
       <Button variant="outline" onClick={() => openDocs(only.id)}>
-        Open docs
+        <OpenIcon />
+        Open Pinmeld
       </Button>
     );
   }
   return (
     <>
       <Button variant={picking ? "secondary" : "outline"} aria-expanded={picking} onClick={() => setPicking(!picking)}>
-        Open docs
+        <OpenIcon />
+        Open Pinmeld
       </Button>
       {picking && (
         <div className="flex flex-col gap-1">
@@ -95,11 +98,15 @@ export function ConnectAssistant({ serverUrl }: { serverUrl: string }) {
   }, []);
   if (connected !== 0) return null;
   return (
-    <>
-      <Button variant="outline" onClick={() => void openInNewTab(`${serverUrl}/#connected-apps`)}>
-        Connect an AI assistant
-      </Button>
-      <Hint>Let Claude or your editor read and resolve comments for you.</Hint>
-    </>
+    <Button
+      variant="ghost"
+      size="sm"
+      className="self-center text-muted-foreground"
+      title="Let Claude or your editor read and resolve comments for you."
+      onClick={() => void openInNewTab(`${serverUrl}/#connected-apps`)}
+    >
+      <SparklesIcon />
+      Connect an AI assistant
+    </Button>
   );
 }

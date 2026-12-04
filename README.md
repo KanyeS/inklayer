@@ -1,6 +1,6 @@
-# Inklayer
+# Pinmeld
 
-**[inklayer.online](https://inklayer.online)**: see every feature in action, and try the extension on the page.
+**[pinmeld.online](https://pinmeld.online)**: see every feature in action, and try the extension on the page.
 
 Open-source, self-hosted web page annotation for UX designers, developers and QA.
 
@@ -16,7 +16,7 @@ Comment on any web page, right on the page, with the browser extension (Chrome o
 | `client/packages/overlay/` | Annotation overlay drawn on pages: anchoring, drawing tools, and the small DOM helpers the extension and site share |
 | `client/packages/docs/` | Docs core shared by the viewer and the site: Markdown rendering, the live editor, formatting |
 | `client/packages/ui/` | The theme and shadcn components |
-| `client/apps/site/` | The showcase at [inklayer.online](https://inklayer.online), built on the overlay package (`pnpm build:site`) |
+| `client/apps/site/` | The showcase at [pinmeld.online](https://pinmeld.online), built on the overlay package (`pnpm build:site`) |
 | `deploy/` | Dockerfile, docker-compose, reverse-proxy examples |
 
 ## Self-hosting
@@ -26,15 +26,15 @@ cd deploy
 docker compose up -d          # serves on http://localhost:8080
 ```
 
-**Set up sign-in next.** Inklayer stores no passwords, so nobody can sign in until it has a sign-in provider. Until then the server says so in its log and on its sign-in page. Choose one of these, and set `INKLAYER_BOOTSTRAP_ADMINS` to your email so you become the administrator:
+**Set up sign-in next.** Pinmeld stores no passwords, so nobody can sign in until it has a sign-in provider. Until then the server says so in its log and on its sign-in page. Choose one of these, and set `PINMELD_BOOTSTRAP_ADMINS` to your email so you become the administrator:
 
 - **Google:** a Google OAuth client, with no extra server.
 - **Your company's provider:** JumpCloud, Okta, Microsoft Entra ID, Keycloak, Authentik, Auth0, or any OpenID Connect provider.
-- **Just you, or a few people:** the small Dex identity server that comes with Inklayer (`docker-compose.dex.yml`).
+- **Just you, or a few people:** the small Dex identity server that comes with Pinmeld (`docker-compose.dex.yml`).
 
-Once you can sign in, administrators can add more providers under **Admin → Sign-in providers**, with no restart. The steps for each are in [docs/sso-oidc.md](docs/sso-oidc.md). An AI coding assistant can do the setup for you: open this repository in it and say *"Set up sign-in for my Inklayer server by following docs/sso-oidc.md, starting with 'Instructions for AI assistants'."*
+Once you can sign in, administrators can add more providers under **Admin → Sign-in providers**, with no restart. The steps for each are in [docs/sso-oidc.md](docs/sso-oidc.md). An AI coding assistant can do the setup for you: open this repository in it and say *"Set up sign-in for my Pinmeld server by following docs/sso-oidc.md, starting with 'Instructions for AI assistants'."*
 
-All data (a SQLite database) lives on the `inklayer-data` volume. Run a single replica on local disk, and put a TLS reverse proxy in front (see `deploy/Caddyfile.example`).
+All data (a SQLite database) lives on the `pinmeld-data` volume. Run a single replica on local disk, and put a TLS reverse proxy in front (see `deploy/Caddyfile.example`).
 
 **Production on AWS for about $7/month:** see [docs/deploy-aws-lightsail.md](docs/deploy-aws-lightsail.md). It covers Lightsail with Caddy HTTPS and Litestream backups to S3. To find out how much load that box can take, see [docs/load-testing.md](docs/load-testing.md).
 
@@ -45,7 +45,7 @@ Requires the .NET 10 SDK.
 ```bash
 cd server
 dotnet test                                  # unit + integration tests
-dotnet run --project src/Inklayer.Api        # app on http://localhost:5048 (data in server/.data/)
+dotnet run --project src/Pinmeld.Api        # app on http://localhost:5048 (data in server/.data/)
 ```
 
 Build the web app into the server's `wwwroot` first (once, or after client changes):
@@ -57,13 +57,13 @@ cd client && pnpm install && pnpm build
 To sign in locally, create a Google OAuth client (type "Web application") with redirect URI `http://localhost:5048/auth/callback/google`, then:
 
 ```bash
-cd server/src/Inklayer.Api
-dotnet user-secrets set "Inklayer:Auth:Google:ClientId" "<client id>"
-dotnet user-secrets set "Inklayer:Auth:Google:ClientSecret" "<client secret>"
-dotnet user-secrets set "Inklayer:Auth:BootstrapAdmins" "you@gmail.com"
+cd server/src/Pinmeld.Api
+dotnet user-secrets set "Pinmeld:Auth:Google:ClientId" "<client id>"
+dotnet user-secrets set "Pinmeld:Auth:Google:ClientSecret" "<client secret>"
+dotnet user-secrets set "Pinmeld:Auth:BootstrapAdmins" "you@gmail.com"
 ```
 
-To use another OpenID Connect provider instead of, or as well as, Google, or to run your own small identity server when you use Inklayer by yourself, see [docs/sso-oidc.md](docs/sso-oidc.md).
+To use another OpenID Connect provider instead of, or as well as, Google, or to run your own small identity server when you use Pinmeld by yourself, see [docs/sso-oidc.md](docs/sso-oidc.md).
 
 Then open <http://localhost:5048/auth/login>.
 
@@ -101,14 +101,14 @@ To install it:
 2. **Connect it.** Open the extension popup, enter your server address, and grant site access. Site access is how it reaches your server and shows comments on the pages you visit.
 3. **Sign in.**
 
-The server always allows the official extension's sign-in addresses, so there's nothing to configure. They're fixed: in Chrome `https://cihhaaceflhcncmeoiembekghkhbgfio.chromiumapp.org/` (the manifest's `key` pins the ID, for Web Store installs and builds from source alike), in Firefox `https://01fc551d14085f05b25b6448f79709265f7c52ab.extensions.allizom.org/` (from the add-on ID). Only if you build the extension with a different ID (a fork), add its address to `Inklayer:Auth:ExtensionRedirectUris` (`INKLAYER_EXTENSION_REDIRECT_URIS` in Docker), comma-separated.
+The server always allows the official extension's sign-in addresses, so there's nothing to configure. They're fixed: in Chrome `https://cihhaaceflhcncmeoiembekghkhbgfio.chromiumapp.org/` (the manifest's `key` pins the ID, for Web Store installs and builds from source alike), in Firefox `https://493ea9e17cc9c409881464a5a17534273282d4d2.extensions.allizom.org/` (from the add-on ID). Only if you build the extension with a different ID (a fork), add its address to `Pinmeld:Auth:ExtensionRedirectUris` (`PINMELD_EXTENSION_REDIRECT_URIS` in Docker), comma-separated.
 
 ### Commenting
 
 People with the extension can see and add comments **directly on any website**.
 
-- **See comments.** On a page that has comments in your projects, an **Inklayer** button appears in the bottom-right corner, with the number of open comments.
-- **Add comments.** On any page, click the Inklayer toolbar button and choose **Comment on this page**. Pick the project in the panel; Commenters and above can add comments, Viewers can only see them.
+- **See comments.** On a page that has comments in your projects, an **Pinmeld** button appears in the bottom-right corner, with the number of open comments.
+- **Add comments.** On any page, click the Pinmeld toolbar button and choose **Comment on this page**. Pick the project in the panel; Commenters and above can add comments, Viewers can only see them.
 - **Which address.** When a page's address has a query string or #hash, the person commenting chooses where the comment belongs: every version of the page (`youtube.com/watch`) or only that exact address (`youtube.com/watch?v=bm33vG-QHvE`). Only the parts they choose are stored, so tracking parameters and tokens stay out unless someone picks them. Each comment shows the address it belongs to.
 
 **Privacy:** the extension keeps a list of the sites (domains only) that have comments you can see. It only sends the server a page's full address on those sites, or when you choose **Comment on this page**. The server stores only the parts of an address that make a different page. Each project lists its commented pages under **Pages** in the web app.
@@ -142,27 +142,27 @@ People with the extension can see and add comments **directly on any website**.
 **On the page:** the overlay and panel live in closed shadow roots, so the page's CSS and scripts can't restyle or read them. The page never sees an access token: the extension's background worker makes every API call, checked against the page's real origin.
 
 ### How sign-in and access work
-- **Single sign-on only.** People sign in with Google, an OpenID Connect provider such as JumpCloud or Okta, or the bundled Dex identity server ([setup](docs/sso-oidc.md)). Inklayer stores no passwords.
+- **Single sign-on only.** People sign in with Google, an OpenID Connect provider such as JumpCloud or Okta, or the bundled Dex identity server ([setup](docs/sso-oidc.md)). Pinmeld stores no passwords.
 - **Who can get in:**
-  - instance administrators listed in `Inklayer:Auth:BootstrapAdmins`;
+  - instance administrators listed in `Pinmeld:Auth:BootstrapAdmins`;
   - people with an invitation for their verified email;
   - Google Workspace users, or users of an SSO provider [verified for their domain](docs/sso-oidc.md#verified-domains), whose domain an organisation has allowed. They join automatically with that organisation's default role.
 - **Roles:** Viewer < Commenter < Editor < Admin < Owner. Viewers only see comments; Commenters and Editors can add them (Editor is kept for compatibility and currently grants the same as Commenter). A project can raise or lower a Viewer, Commenter or Editor; Admins and Owners keep their role everywhere.
 - **Clients:**
-  - **The web viewer** uses an HttpOnly session cookie. State-changing requests must send the `X-Inklayer-Csrf` header.
+  - **The web viewer** uses an HttpOnly session cookie. State-changing requests must send the `X-Pinmeld-Csrf` header.
   - **The extension** uses short-lived bearer tokens with rotating refresh tokens.
   - **AI assistants (MCP)** use the same kind of tokens, issued only for the MCP endpoint and only after the person allows the app (see below).
 - **Revocation:** disabling a user or "sign out everywhere" ends every cookie and token immediately.
 - **Network access (VPN), optional:** instance administrators can limit the whole server, including the viewer, the API, sign-in and the extension, to certain networks such as the company VPN. They manage the list under **Admin → Network access**.
   - **Format:** addresses or CIDR ranges, IPv4 or IPv6. An empty list allows every network. Requests from elsewhere get a 403 that shows the caller's address.
-  - **Starting list:** set `INKLAYER_ALLOWED_NETWORKS` (e.g. `10.8.0.0/16, 203.0.113.7`) to start with a list. Once an administrator saves a list, it replaces this one.
-  - **Lockout protection:** an administrator can't save a list that leaves out their own address. If everyone is locked out anyway, set `INKLAYER_NETWORK_RESTRICTION_DISABLED=true`, restart, fix the list, then remove it.
+  - **Starting list:** set `PINMELD_ALLOWED_NETWORKS` (e.g. `10.8.0.0/16, 203.0.113.7`) to start with a list. Once an administrator saves a list, it replaces this one.
+  - **Lockout protection:** an administrator can't save a list that leaves out their own address. If everyone is locked out anyway, set `PINMELD_NETWORK_RESTRICTION_DISABLED=true`, restart, fix the list, then remove it.
   - **Always allowed:** health checks (`/health/*`) and the server itself (loopback).
-  - **Behind a reverse proxy:** the proxy's network must be in `ForwardedHeaders:KnownNetworks` (`INKLAYER_TRUSTED_PROXY_NETWORK` in the compose file; the Lightsail compose file sets it), or every request appears to come from the proxy over plain HTTP. The server logs a warning when that happens, and the Admin page shows "Your address" as the server sees it, so you can check. Only the proxy should reach the server: don't publish port 8080 to the internet.
+  - **Behind a reverse proxy:** the proxy's network must be in `ForwardedHeaders:KnownNetworks` (`PINMELD_TRUSTED_PROXY_NETWORK` in the compose file; the Lightsail compose file sets it), or every request appears to come from the proxy over plain HTTP. The server logs a warning when that happens, and the Admin page shows "Your address" as the server sees it, so you can check. Only the proxy should reach the server: don't publish port 8080 to the internet.
 
 ### Bug context
 When someone saves a comment, the extension attaches what a developer needs to reproduce the problem:
-- a screenshot of the area around the comment (the page and its marks, not the Inklayer panel);
+- a screenshot of the area around the comment (the page and its marks, not the Pinmeld panel);
 - the browser, OS, window size and pixel ratio;
 - the element's selector and HTML, with anything typed into forms left out;
 - the page's last console errors and warnings, and its failed requests. Addresses are kept without their query strings.
@@ -190,9 +190,9 @@ Organisation Admins can add as many integrations as they like under the organisa
 
 | Integration | What it does |
 |---|---|
-| **Email** | Emails people their own notifications. The server needs SMTP settings (`INKLAYER_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`; Amazon SES works). Each person can turn emails off in Settings. |
+| **Email** | Emails people their own notifications. The server needs SMTP settings (`PINMELD_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`; Amazon SES works). Each person can turn emails off in Settings. |
 | **Slack** | Posts to a channel through an incoming webhook. You choose the events (new comments, mentions, replies, resolved, issues) and, optionally, one project. |
-| **Webhook** | Posts JSON to any https address, signed with `X-Inklayer-Signature: sha256=…` (HMAC-SHA256 of the body with the secret shown when you add it). Use it for Teams, Discord or your own tools. |
+| **Webhook** | Posts JSON to any https address, signed with `X-Pinmeld-Signature: sha256=…` (HMAC-SHA256 of the body with the secret shown when you add it). Use it for Teams, Discord or your own tools. |
 
 Messages wait in an outbox and are retried with growing gaps, up to 8 tries. The last error shows on the integration. Webhook addresses and secrets are stored encrypted.
 
@@ -213,13 +213,13 @@ Project Admins connect trackers under the project's **Settings** tab, as many as
 Step-by-step setup for each tracker: [docs/integrations.md](docs/integrations.md#issue-trackers).
 
 How it works:
-- **Connecting:** Inklayer checks the credentials before saving them. Tokens are stored encrypted, and only their last four characters are shown again.
+- **Connecting:** Pinmeld checks the credentials before saving them. Tokens are stored encrypted, and only their last four characters are shown again.
 - **Creating issues:** Commenters and above choose **Create issue** on a comment, in the extension or on the comment's page. The issue gets the comment, its replies, the page address, a link back to the comment, and the page details (browser, window size, console errors, failed requests). The issue then shows on the comment.
-- **Linking existing issues:** instead of creating one, choose **Link existing issue** and search the tracker's open issues, or paste the issue's address or number. Inklayer can add the comment to the issue as a note.
-- **Your own account:** people can connect their own GitHub, GitLab, Codeberg/Forgejo, Jira, Linear and Azure DevOps accounts (**Settings → Tracker accounts**), so the issues, replies and closes they make from Inklayer show as them. The connection's token becomes an optional shared fallback. The server needs an OAuth app per tracker: [setup](docs/integrations.md#your-own-tracker-account).
-- **Comments both ways:** comments written on a linked issue in the tracker show in the Inklayer thread, and notify the people in it. Replies written in Inklayer are posted to the issue too, if the connection is set to.
+- **Linking existing issues:** instead of creating one, choose **Link existing issue** and search the tracker's open issues, or paste the issue's address or number. Pinmeld can add the comment to the issue as a note.
+- **Your own account:** people can connect their own GitHub, GitLab, Codeberg/Forgejo, Jira, Linear and Azure DevOps accounts (**Settings → Tracker accounts**), so the issues, replies and closes they make from Pinmeld show as them. The connection's token becomes an optional shared fallback. The server needs an OAuth app per tracker: [setup](docs/integrations.md#your-own-tracker-account).
+- **Comments both ways:** comments written on a linked issue in the tracker show in the Pinmeld thread, and notify the people in it. Replies written in Pinmeld are posted to the issue too, if the connection is set to.
 - **Closing:** resolving a comment closes its issues, unless the connection is set to leave them open. An issue linked to several comments closes when the last of them is resolved.
-- **Keeping in step:** trackers can't reach a server behind the VPN, so Inklayer asks them every 5 minutes instead. An issue closed in the tracker resolves its comment, with a reply saying so, and notifies the comment's author and the person who created the issue. An issue reopened there reopens the comment.
+- **Keeping in step:** trackers can't reach a server behind the VPN, so Pinmeld asks them every 5 minutes instead. An issue closed in the tracker resolves its comment, with a reply saying so, and notifies the comment's author and the person who created the issue. An issue reopened there reopens the comment.
 
 ### Sharing read-only links
 People without an account can read comments and docs through a link, even from outside your network:
@@ -237,7 +237,7 @@ What guests see:
 Safety:
 - **Links:** long random tokens, stored hashed (and encrypted, so people who can see a link can copy it again). Turning a link off stops it at once, and every view is counted.
 - **Who manages them:** the project's Sharing tab lists its links; whoever made a link, or a project Admin, can turn it off. Instance administrators see every working link under **Admin → Shared links**.
-- **Requests:** share pages and their API aren't indexed by search engines, send no referrer, and are limited to 60 requests a minute per address (`Inklayer:Sharing:PublicRequestsPerMinute`).
+- **Requests:** share pages and their API aren't indexed by search engines, send no referrer, and are limited to 60 requests a minute per address (`Pinmeld:Sharing:PublicRequestsPerMinute`).
 - **Network:** with the network allow list on, only `/s/…` (share pages), `/api/public/…` (their API) and `/assets/…` (the app's scripts and styles) are reachable from outside it, and only while Sharing is on. Turning **Sharing** off under **Admin → Features** stops every link and closes that way in.
 
 ### Turning features on and off
@@ -259,25 +259,25 @@ To start with features off, set them when the server starts. These are starting 
 
 | Feature | Docker Compose (`.env`) | Configuration / command line |
 |---|---|---|
-| Docs | `INKLAYER_FEATURE_DOCS=false` | `Inklayer:Features:Docs=false` |
-| Live cursors | `INKLAYER_FEATURE_LIVE_CURSORS=false` | `Inklayer:Features:LiveCursors=false` |
-| AI assistants | `INKLAYER_FEATURE_MCP=false` | `Inklayer:Features:Mcp=false` |
-| Bug context | `INKLAYER_FEATURE_BUG_CONTEXT=false` | `Inklayer:Features:BugContext=false` |
-| Issue trackers | `INKLAYER_FEATURE_ISSUE_TRACKERS=false` | `Inklayer:Features:IssueTrackers=false` |
-| Sharing | `INKLAYER_FEATURE_SHARING=false` | `Inklayer:Features:Sharing=false` |
-| Boards | `INKLAYER_FEATURE_BOARDS=false` | `Inklayer:Features:Boards=false` |
+| Docs | `PINMELD_FEATURE_DOCS=false` | `Pinmeld:Features:Docs=false` |
+| Live cursors | `PINMELD_FEATURE_LIVE_CURSORS=false` | `Pinmeld:Features:LiveCursors=false` |
+| AI assistants | `PINMELD_FEATURE_MCP=false` | `Pinmeld:Features:Mcp=false` |
+| Bug context | `PINMELD_FEATURE_BUG_CONTEXT=false` | `Pinmeld:Features:BugContext=false` |
+| Issue trackers | `PINMELD_FEATURE_ISSUE_TRACKERS=false` | `Pinmeld:Features:IssueTrackers=false` |
+| Sharing | `PINMELD_FEATURE_SHARING=false` | `Pinmeld:Features:Sharing=false` |
+| Boards | `PINMELD_FEATURE_BOARDS=false` | `Pinmeld:Features:Boards=false` |
 
-For example, `dotnet Inklayer.Api.dll --Inklayer:Features:Mcp=false`, or the environment variable `Inklayer__Features__Mcp=false`.
+For example, `dotnet Pinmeld.Api.dll --Pinmeld:Features:Mcp=false`, or the environment variable `Pinmeld__Features__Mcp=false`.
 
 ### Improving comments with Claude
 
-The comment box can have an **Improve** button that rewrites a rough draft ("button broke") into a clear comment the team can act on. It keeps your meaning, @mentions, [[doc links]] and #tags. It reads the page around the comment, so when a draft asks for ideas ("the intro could be better, what alternatives might work?"), it adds concrete options built from the page's own content. After each rewrite it shows what it used: the model, tokens, the cost at API prices (on a Claude plan it counts towards your plan's limits instead), and the time. It uses the [Claude Code](https://claude.com/claude-code) CLI already signed in on your computer, so it runs on your own Claude plan. The draft goes from the browser to Claude Code and back into the box, and nothing reaches the Inklayer server until you click Save. **Undo** puts your words back.
+The comment box can have an **Improve** button that rewrites a rough draft ("button broke") into a clear comment the team can act on. It keeps your meaning, @mentions, [[doc links]] and #tags. It reads the page around the comment, so when a draft asks for ideas ("the intro could be better, what alternatives might work?"), it adds concrete options built from the page's own content. After each rewrite it shows what it used: the model, tokens, the cost at API prices (on a Claude plan it counts towards your plan's limits instead), and the time. It uses the [Claude Code](https://claude.com/claude-code) CLI already signed in on your computer, so it runs on your own Claude plan. The draft goes from the browser to Claude Code and back into the box, and nothing reaches the Pinmeld server until you click Save. **Undo** puts your words back.
 
 It's off by default, and works in Chrome, Edge, Brave and Firefox on Linux, macOS and Windows. Each person needs [Claude Code](https://claude.com/claude-code) (signed in) and Node.js, and sets it up once:
 
 1. Click **✨ Improve with Claude: set up** under the comment box (it opens the setup in a tab), or open the extension popup's **Settings**. Then click **Improve comments with Claude**, and allow the permission it asks for. The link shows until it's set up; **Don't show this** hides it for good.
 2. Set up the helper, one of these ways (the popup shows both, filled in for your server):
-   - **With Claude Code:** run `claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@inklayer --config server_url=https://<your server>`, then restart Claude Code. The [plugin](claude-plugin/README.md) registers the helper with your browsers each time Claude Code starts, and also brings the review helper below.
+   - **With Claude Code:** run `claude plugin marketplace add KanyeS/pinmeld && claude plugin install pinmeld@pinmeld --config server_url=https://<your server>`, then restart Claude Code. The [plugin](claude-plugin/README.md) registers the helper with your browsers each time Claude Code starts, and also brings the review helper below.
    - **With an installer:** click **Download installer** and open it. On a Mac it's a zip with the installer in it; on Windows a `.cmd`; on Linux a `.sh` you run with `sh`. They aren't signed, so macOS and Windows warn before opening them.
 3. Click **Check again**. The popup says **Ready** once it finds the helper.
 
@@ -285,14 +285,14 @@ From a copy of this repository, `node claude-plugin/improve/install.cjs` does th
 
 ### Reviewing pages with Claude
 
-Claude Code can try a page or feature in a real browser and leave Inklayer comments on what it finds, as you. Each comment is anchored to the element it's about, with a screenshot of it, the page's details (console errors, failed requests) and, if Claude recorded the steps, a video.
+Claude Code can try a page or feature in a real browser and leave Pinmeld comments on what it finds, as you. Each comment is anchored to the element it's about, with a screenshot of it, the page's details (console errors, failed requests) and, if Claude recorded the steps, a video.
 
-This runs on your computer through the review helper in [client/apps/review](client/apps/review/README.md), a small MCP server that drives Playwright's Chromium. It uses Claude Code's own plan. It signs in to Inklayer as a built-in app ("Inklayer review helper"): your browser opens the first time, and you allow it once. It's listed under **Settings → AI assistants**, where you can disconnect it.
+This runs on your computer through the review helper in [client/apps/review](client/apps/review/README.md), a small MCP server that drives Playwright's Chromium. It uses Claude Code's own plan. It signs in to Pinmeld as a built-in app ("Pinmeld review helper"): your browser opens the first time, and you allow it once. It's listed under **Settings → AI assistants**, where you can disconnect it.
 
-To set it up, install Inklayer's Claude Code plugin (the same one as for **Improve** above), then restart Claude Code:
+To set it up, install Pinmeld's Claude Code plugin (the same one as for **Improve** above), then restart Claude Code:
 
 ```sh
-claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@inklayer --config server_url=https://<your server>
+claude plugin marketplace add KanyeS/pinmeld && claude plugin install pinmeld@pinmeld --config server_url=https://<your server>
 npx -y playwright-core@1.65.1 install chromium   # once: the browser the helper drives
 ```
 
@@ -300,26 +300,26 @@ The viewer's **Settings → Browser reviews** page has these filled in for your 
 
 Then ask Claude Code to review a page, for example "review the settings page on staging and comment on anything broken". The plugin's `review-feature` skill tells it how. For sites that need a login, Claude opens a window for you to sign in once, and remembers the sign-in. Claude never sees the password.
 
-### Using Inklayer from Claude (MCP)
-Inklayer is an MCP server at `https://<your server>/api/mcp`. An assistant signs in as you and can do what your role allows:
+### Using Pinmeld from Claude (MCP)
+Pinmeld is an MCP server at `https://<your server>/api/mcp`. An assistant signs in as you and can do what your role allows:
 - **Read:** comments and replies on a page, pages with comments, docs (search, read, links and backlinks), tags, history and activity.
 - **Write:** reply to, resolve and edit comments, create issues from comments in a connected tracker or link existing ones, and create, edit, rename, move and delete docs. Doc edits appear live to anyone editing the doc in the browser.
 
 To connect (**Settings → AI assistants** has these filled in for your server, with copy buttons):
-- **Claude Code:** run `claude mcp add --transport http inklayer https://<your server>/api/mcp`, then `/mcp` to sign in.
-- **Claude Code, signing in on start:** with Node.js installed, run `claude mcp add inklayer -- npx -y mcp-remote https://<your server>/api/mcp --static-oauth-client-metadata '{"token_endpoint_auth_method":"none"}'`. It opens the browser to sign in the first time Claude Code starts. The flag is needed because Inklayer only registers public (PKCE) clients.
+- **Claude Code:** run `claude mcp add --transport http pinmeld https://<your server>/api/mcp`, then `/mcp` to sign in.
+- **Claude Code, signing in on start:** with Node.js installed, run `claude mcp add pinmeld -- npx -y mcp-remote https://<your server>/api/mcp --static-oauth-client-metadata '{"token_endpoint_auth_method":"none"}'`. It opens the browser to sign in the first time Claude Code starts. The flag is needed because Pinmeld only registers public (PKCE) clients.
 - **VS Code or Cursor:** use **Add to VS Code** or **Add to Cursor** under **Settings → AI assistants**. The editor opens the browser to sign in.
 - **Claude Desktop or claude.ai:** add a custom connector with the same address.
 
 More detail: [docs/integrations.md](docs/integrations.md#ai-assistants-mcp).
 
 How sign-in works:
-- **Signing in:** the app registers itself (OAuth dynamic client registration), your browser opens, you sign in as usual, and Inklayer asks whether to allow the app. You're asked once per app.
+- **Signing in:** the app registers itself (OAuth dynamic client registration), your browser opens, you sign in as usual, and Pinmeld asks whether to allow the app. You're asked once per app.
 - **Disconnecting:** connected apps are listed under **Settings → AI assistants**, where you can disconnect them.
 - **Token scope:** apps that register themselves only get tokens for MCP: they must ask for `/api/mcp` as the resource, and those tokens only work there. The rest of the API refuses them.
 - **Network access:** clients that run on your machine, like Claude Code, work through the VPN. claude.ai and Claude Desktop connectors reach the server from Anthropic's cloud, so they can't connect while the network allow list is on.
 
-Licence check: `dotnet tool restore && dotnet nuget-license -i Inklayer.slnx -t -a ../.github/licenses/allowed-licenses.json -override ../.github/licenses/nuget-overrides.json`
+Licence check: `dotnet tool restore && dotnet nuget-license -i Pinmeld.slnx -t -a ../.github/licenses/allowed-licenses.json -override ../.github/licenses/nuget-overrides.json`
 
 ## Licence
 

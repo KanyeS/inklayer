@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { browserOf, osOf, screenshotArea } from "@inklayer/overlay";
+import { browserOf, osOf, screenshotArea } from "@pinmeld/overlay";
 import type { Page } from "playwright-core";
 import type { Api, LiveProject } from "./api";
 import { deleteRecording, fileSize, type LogEntry, type NetworkEntry, type Recording } from "./browser";

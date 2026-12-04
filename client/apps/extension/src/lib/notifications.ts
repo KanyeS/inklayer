@@ -1,4 +1,4 @@
-import type { InboxResponse, NotificationResponse } from "@inklayer/api";
+import type { InboxResponse, NotificationResponse } from "@pinmeld/api";
 import { api } from "./api";
 import { getSettings, isPaused } from "./settings";
 
@@ -10,11 +10,11 @@ import { getSettings, isPaused } from "./settings";
 export type InboxItem = NotificationResponse;
 
 export interface Inbox extends InboxResponse {
-  /** The Inklayer server, for opening a notification in the web app. */
+  /** The Pinmeld server, for opening a notification in the web app. */
   serverUrl: string;
 }
 
-const ALARM = "inklayer-notifications";
+const ALARM = "pinmeld-notifications";
 
 export function startNotifications(): void {
   chrome.alarms.onAlarm.addListener((alarm) => {

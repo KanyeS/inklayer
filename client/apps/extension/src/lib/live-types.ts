@@ -2,11 +2,12 @@ import type {
   ActivityItemResponse,
   ActivityResponse,
   DocSummaryResponse,
+  FeatureMatchResponse,
   LivePageAnnotationsResponse,
   LiveProjectResponse,
   PullRequestPageResponse,
-} from "@inklayer/api";
-import type { AnnotationKind, Rect } from "@inklayer/overlay";
+} from "@pinmeld/api";
+import type { AnnotationKind, Rect } from "@pinmeld/overlay";
 import type { Features } from "./api";
 import type { PageForImprove } from "./claude-helper";
 import type { CarriedDraft } from "./recorder-protocol";
@@ -27,7 +28,7 @@ export type {
   PullRequestPageResponse as PullRequestPage,
   ReplyResponse as LiveReply,
   TrackerChoiceResponse as TrackerChoice,
-} from "@inklayer/api";
+} from "@pinmeld/api";
 
 /** A doc suggested while typing [[ in a comment. */
 export type DocLookup = Pick<DocSummaryResponse, "id" | "folder" | "title">;
@@ -41,11 +42,13 @@ export interface LiveInit {
   lastProjectId: string | null;
   /** The products whose comments this site shows (the user's last pick here); empty for all products. */
   siteProjectIds?: string[];
-  /** The Inklayer server, for links to docs and comments. */
+  /** The product (one they can comment in) and feature whose page addresses match this page, if any. */
+  match?: FeatureMatchResponse | null;
+  /** The Pinmeld server, for links to docs and comments. */
   serverUrl: string;
   /** Which major features are on for this server. */
   features: Features;
-  /** On a pull request's page: the Inklayer comments linked to it. */
+  /** On a pull request's page: the Pinmeld comments linked to it. */
   pullRequest: PullRequestPageResponse | null;
   /** Whether the Improve button shows: the person turned on the local Claude helper and it's installed. */
   claudeImprove?: boolean;
@@ -71,7 +74,10 @@ export type LiveRequest =
       viewportWidth: number;
       includeQuery: boolean;
       includeHash: boolean;
+      /** The feature picked; left out to let the server pick by the page's address. */
+      featureId?: string;
     }
+  | { type: "live.features"; projectId: string }
   | { type: "live.update"; id: string; version: number; status?: "Open" | "Resolved"; body?: string }
   | { type: "live.delete"; id: string; version: number }
   | { type: "live.activity"; thisSite: boolean; kind?: ActivityItem["kind"]; before?: string }

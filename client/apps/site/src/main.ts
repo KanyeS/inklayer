@@ -1,6 +1,6 @@
 /**
- * The showcase page at https://inklayer.online. One module per section; each sets up its mock page and starts its demo.
- * Marks, cursors and comment cards are the extension's own code (@inklayer/overlay); see lib/stage.ts.
+ * The showcase page at https://pinmeld.online. One module per section; each sets up its mock page and starts its demo.
+ * Marks, cursors and comment cards are the extension's own code (@pinmeld/overlay); see lib/stage.ts.
  */
 import "./styles.css";
 import outfit from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
@@ -40,7 +40,7 @@ import { threads } from "./sections/threads";
 import { tools } from "./sections/tools";
 
 // The overlay's badges and cards use the extension's font name for Outfit.
-void new FontFace("Inklayer Outfit", `url(${outfit})`, { weight: "100 900", display: "swap" })
+void new FontFace("Pinmeld Outfit", `url(${outfit})`, { weight: "100 900", display: "swap" })
   .load()
   .then((face) => document.fonts.add(face));
 

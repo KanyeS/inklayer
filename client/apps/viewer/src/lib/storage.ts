@@ -4,7 +4,7 @@ import type {
   StorageItemsResponse,
   StorageOverviewResponse,
   StoragePreviewResponse,
-} from "@inklayer/api";
+} from "@pinmeld/api";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "./api";
 

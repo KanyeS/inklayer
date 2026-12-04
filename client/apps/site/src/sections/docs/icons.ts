@@ -1,6 +1,6 @@
 /** The Lucide icons the docs demo draws (the app picks from all of Lucide; the demo only needs these). */
 
-import type { FormatId } from "@inklayer/docs/formatting";
+import type { FormatId } from "@pinmeld/docs/formatting";
 import {
   AtSign,
   Bold,

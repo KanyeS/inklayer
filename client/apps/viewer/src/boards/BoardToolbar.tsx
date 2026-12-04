@@ -1,5 +1,5 @@
-import { Input } from "@inklayer/ui/components/input";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Input } from "@pinmeld/ui/components/input";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Panel, useReactFlow } from "@xyflow/react";
 import {
   Columns3,
@@ -18,6 +18,7 @@ import type * as Y from "yjs";
 import { DocIcon } from "@/docs/docIcons";
 import { type DocTree, docsApi } from "@/docs/docsApi";
 import { fuzzyScore } from "@/docs/fuzzy";
+import { spaceOf } from "@/docs/links";
 import { refreshAll } from "@/lib/query";
 import { useBoard } from "./boardContext";
 import type { addCard } from "./boardModel";
@@ -211,7 +212,7 @@ function DocPicker({
 
   const create = async () => {
     try {
-      const created = await docsApi.create(orgId, q.trim(), folder);
+      const created = await docsApi.create(orgId, q.trim(), folder, "doc", spaceOf(tree, boardId));
       await refreshAll();
       onAddDoc(created.id, undefined, true);
       onDone();

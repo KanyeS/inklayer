@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/** A fake Inklayer server: just the requests the extension makes on pages and in the popup, all answered as one user. */
+/** A fake Pinmeld server: just the requests the extension makes on pages and in the popup, all answered as one user. */
 
 const FEATURES = { docs: true, liveCursors: true, mcp: true, bugContext: true, issueTrackers: true, sharing: true };
 const PROJECT = {
@@ -14,7 +14,7 @@ const PROJECT = {
 };
 const ME = {
   id: "u1",
-  email: "e2e@inklayer.test",
+  email: "e2e@pinmeld.test",
   displayName: "E2E",
   fullName: "E2E Tester",
   preferredName: null,

@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Button } from "@pinmeld/ui/components/button";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useCallback, useEffect, useState } from "react";
 import { INBOX_TEXT, inboxActor, inboxItemUrl } from "@/lib/inbox-text";
 import { send } from "@/lib/messages";

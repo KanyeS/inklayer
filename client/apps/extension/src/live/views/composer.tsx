@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import type { Tool } from "@inklayer/overlay";
+import type { Tool } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import type { LiveProject } from "../../lib/live";
 import { type Scope, type ScopeOption, scopeOptions } from "../format";
@@ -101,7 +101,7 @@ export function scopeChooser(
         <label key={option.address} title={option.address}>
           <input
             type="radio"
-            name="inklayer-scope"
+            name="pinmeld-scope"
             checked={isChosen(option, chosen)}
             onChange={() => onChange(option.scope)}
           />
@@ -136,6 +136,8 @@ export interface DraftBoxOptions {
   onRecordInWindow(): void;
   onCloseRecorder(): void;
   onRemoveRecording(): void;
+  /** Which feature of the product it's about (see FeaturePick); null while the product has none. */
+  feature?: ComponentChild;
   /** Issue trackers are on: say that the first line becomes an issue's title. */
   issueTitleHint: boolean;
   /** The Improve button (the local Claude helper); null when it's off. */
@@ -154,6 +156,7 @@ export function draftBox(o: DraftBoxOptions): ComponentChild {
       {improveArea(o.input, o.improve)}
       {o.issueTitleHint && <p className="hint">The first line becomes the title of any issue made from it.</p>}
       {o.scope}
+      {o.feature}
       {o.attachContext !== null && (
         <label
           className="attach"

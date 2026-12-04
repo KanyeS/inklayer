@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { stopPropagation } from "@inklayer/overlay";
+import { stopPropagation } from "@pinmeld/overlay";
 import { type ComponentChild, Fragment } from "preact";
 import { personTitle } from "../../lib/people";
 import { docUrl, type PageAnnotation, type PanelContext } from "../context";

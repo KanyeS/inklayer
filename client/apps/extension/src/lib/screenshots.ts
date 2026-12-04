@@ -1,4 +1,4 @@
-import type { Rect } from "@inklayer/overlay";
+import type { Rect } from "@pinmeld/overlay";
 import { apiBytes, putBytes } from "./api";
 import { bytesToBase64 } from "./base64";
 
@@ -66,7 +66,7 @@ async function uploadScreenshot(
 function captureError(error: unknown): unknown {
   if (!/all_urls|activeTab|permission/i.test(String(error))) return error;
   return new Error(
-    'Inklayer isn\'t allowed to take screenshots yet. Click the Inklayer toolbar button, then "Allow screenshots".',
+    'Pinmeld isn\'t allowed to take screenshots yet. Click the Pinmeld toolbar button, then "Allow screenshots".',
   );
 }
 

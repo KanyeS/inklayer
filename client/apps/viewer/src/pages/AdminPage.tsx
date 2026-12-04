@@ -1,8 +1,8 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, HardDrive, KeyRound, Link2, Mail, Network, PlugZap, ToggleRight, Users } from "lucide-react";
 import { type FormEvent, useState } from "react";

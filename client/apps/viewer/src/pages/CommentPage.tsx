@@ -1,7 +1,7 @@
-import type { AnnotationContextResponse, AuthorSummary } from "@inklayer/api";
-import { commentParts, openOnPageUrl } from "@inklayer/overlay";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
+import type { AnnotationContextResponse, AuthorSummary } from "@pinmeld/api";
+import { commentParts, openOnPageUrl } from "@pinmeld/overlay";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, FileText, MessageSquare } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";

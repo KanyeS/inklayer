@@ -2,7 +2,7 @@ import effectsCss from "./styles/effects.css?inline";
 
 /**
  * While the tab is being recorded: rings where the person clicks, so viewers can see the clicks, and a pen that draws
- * lines that fade, for pointing things out. Drawn on the page (just under Inklayer's panel) so they're in the recording;
+ * lines that fade, for pointing things out. Drawn on the page (just under Pinmeld's panel) so they're in the recording;
  * nothing shows when it isn't recording.
  */
 
@@ -65,7 +65,7 @@ export class RecordingEffects {
 
   #ensureHost(): void {
     if (this.#host?.isConnected) return;
-    const host = document.createElement("inklayer-effects");
+    const host = document.createElement("pinmeld-effects");
     host.setAttribute("style", "all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none;");
     const root = host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");

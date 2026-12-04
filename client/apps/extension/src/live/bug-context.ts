@@ -7,7 +7,7 @@ import {
   resolveElement,
   resolveRange,
   screenshotArea,
-} from "@inklayer/overlay";
+} from "@pinmeld/overlay";
 import type { PageContext } from "../lib/live";
 
 import { call, messageOf } from "./call";
@@ -75,7 +75,7 @@ export function pageScripts(doc: Document = document): string[] {
   return built.slice(0, MAX_SCRIPTS);
 }
 
-/** Takes the screenshot with `hide` (Inklayer's own panel and bubbles) hidden, so it shows the page and the marks only. */
+/** Takes the screenshot with `hide` (Pinmeld's own panel and bubbles) hidden, so it shows the page and the marks only. */
 async function captureWithout(hide: HTMLElement[], annotationId: string, area: Rect): Promise<void> {
   for (const el of hide) el.style.visibility = "hidden";
   try {
@@ -137,7 +137,7 @@ function hideFixed(except: HTMLElement[]): () => void {
 
 /**
  * Takes a screenshot of the whole page, top to bottom, for a just-saved comment: scrolls through it a screen at a time
- * (Inklayer's own panel hidden, and the page's fixed headers after the first screen), then puts the page back as it was.
+ * (Pinmeld's own panel hidden, and the page's fixed headers after the first screen), then puts the page back as it was.
  * Returns null once it's uploaded, or a note saying why there isn't one.
  */
 export async function attachFullPage(annotationId: string, hide: HTMLElement[]): Promise<string | null> {

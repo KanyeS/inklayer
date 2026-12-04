@@ -1,10 +1,10 @@
-import { type Anchor, elementHtml, resolveElement } from "@inklayer/overlay";
+import { type Anchor, elementHtml, resolveElement } from "@pinmeld/overlay";
 import type { PageForImprove } from "../lib/claude-helper";
 
 /**
  * What the page says around a comment, for Improve: Claude names things accurately with it and, when the draft asks
  * for options, suggests some from the page's own words. Only text a visitor can read (titles, headings, the section
- * the comment is on, the element) plus the element's HTML without anything typed into forms; Inklayer's own panel is
+ * the comment is on, the element) plus the element's HTML without anything typed into forms; Pinmeld's own panel is
  * in a closed shadow root, so it never shows up here. Unit-tested: test/improve-context.test.ts.
  */
 

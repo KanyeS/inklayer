@@ -1,4 +1,4 @@
-/* Marks, badges and the drawing surface (Overlay). Colours follow the Inklayer theme (packages/ui tokens): --primary for
+/* Marks, badges and the drawing surface (Overlay). Colours follow the Pinmeld theme (packages/ui tokens): --primary for
    hover, --foreground for drafts and selection. --c is each mark's own colour. */
 :host {
   all: initial;
@@ -87,7 +87,7 @@
   background: var(--c);
   color: #fff;
   font:
-    600 12px / 22px "Inklayer Outfit",
+    600 12px / 22px "Pinmeld Outfit",
     system-ui,
     -apple-system,
     sans-serif;

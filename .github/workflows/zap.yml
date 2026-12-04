@@ -36,22 +36,22 @@ jobs:
           context: .
           file: deploy/Dockerfile
           load: true
-          tags: inklayer-server:zap
+          tags: pinmeld-server:zap
           build-args: VERSION=0.0.0-zap.${{ github.run_number }}
           cache-from: type=gha
 
       # Plain HTTP on localhost, so the HTTPS requirement is relaxed for this copy only.
       - name: Start a throwaway server
         run: |
-          docker run -d --name inklayer -p 8080:8080 \
+          docker run -d --name pinmeld -p 8080:8080 \
             -e ASPNETCORE_ENVIRONMENT=Production \
-            -e Inklayer__Auth__AllowInsecureHttp=true \
-            inklayer-server:zap
+            -e Pinmeld__Auth__AllowInsecureHttp=true \
+            pinmeld-server:zap
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8080/health/ready > /dev/null; then echo "Server is ready."; exit 0; fi
             sleep 2
           done
-          docker logs inklayer
+          docker logs pinmeld
           echo "::error::The server didn't become ready."
           exit 1
 
@@ -81,7 +81,7 @@ jobs:
 
       - name: Server log
         if: ${{ !cancelled() }}
-        run: docker logs inklayer > server.log 2>&1 || true
+        run: docker logs pinmeld > server.log 2>&1 || true
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

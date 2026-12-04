@@ -1,11 +1,11 @@
-import { followColorScheme, keepTyping, stopPropagation } from "@inklayer/overlay";
+import { followColorScheme, keepTyping, stopPropagation } from "@pinmeld/overlay";
 import type { PageContext } from "../lib/live";
 import { call } from "./call";
 
 /** Data the live panel fetches from the background or the page itself: screenshots, page logs and the panel font. */
 
 /** The font the panel asks for, registered on the page under a name of its own so it never clashes with the site's. */
-export const PANEL_FONT = "Inklayer Outfit";
+export const PANEL_FONT = "Pinmeld Outfit";
 
 /** Decodes base64 (as the background sends binary data) into bytes. */
 export function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
@@ -64,7 +64,7 @@ export function pageLogs(): Promise<PageLogs> {
   return new Promise((resolve) => {
     const nonce = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`; // randomUUID needs https
     const done = (value: PageLogs) => {
-      document.removeEventListener("inklayer:context-response", onResponse);
+      document.removeEventListener("pinmeld:context-response", onResponse);
       clearTimeout(timer);
       resolve(value);
     };
@@ -77,8 +77,8 @@ export function pageLogs(): Promise<PageLogs> {
       }
     };
     const timer = window.setTimeout(() => done({ console: [], network: [] }), PAGE_LOGS_TIMEOUT_MS);
-    document.addEventListener("inklayer:context-response", onResponse);
-    document.dispatchEvent(new CustomEvent("inklayer:context-request", { detail: nonce }));
+    document.addEventListener("pinmeld:context-response", onResponse);
+    document.dispatchEvent(new CustomEvent("pinmeld:context-request", { detail: nonce }));
   });
 }
 
@@ -89,7 +89,7 @@ export function nextPaint(): Promise<void> {
 
 /** The panel's element on the page, its closed shadow root (with `styles`), and the root the panel is drawn in. */
 export function panelHost(styles: string): [HTMLElement, ShadowRoot, HTMLDivElement] {
-  const host = document.createElement("inklayer-live");
+  const host = document.createElement("pinmeld-live");
   host.setAttribute("style", "all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;");
   const shadow = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");

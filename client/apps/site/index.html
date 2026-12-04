@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inklayer: comment on any web page, right on the page</title>
+<title>Pinmeld: comment on any web page, right on the page</title>
 <meta name="description" content="Open-source, self-hosted web page annotation for designers, developers and QA. Pin comments, highlight text and draw on any website with the Chrome or Firefox extension, with live cursors, bug context, issue trackers and Claude (MCP).">
-<link rel="canonical" href="https://inklayer.online/">
+<link rel="canonical" href="https://pinmeld.online/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#5b21b6">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://inklayer.online/">
-<meta property="og:title" content="Inklayer: comment on any web page, right on the page">
+<meta property="og:url" content="https://pinmeld.online/">
+<meta property="og:title" content="Pinmeld: comment on any web page, right on the page">
 <meta property="og:description" content="Open-source, self-hosted page annotation with live cursors, bug context, issue trackers and Claude (MCP).">
-<meta property="og:image" content="https://inklayer.online/assets/og.png">
+<meta property="og:image" content="https://pinmeld.online/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- The theme's dark palette applies under .dark; set it before anything paints. -->
 <script>document.documentElement.classList.toggle("dark", matchMedia("(prefers-color-scheme: dark)").matches)</script>
@@ -22,7 +22,7 @@
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="assets/icon.svg" alt="">Inklayer</a>
+    <a class="brand" href="#top"><img src="assets/icon.svg" alt="">Pinmeld</a>
     <nav class="nav-links" aria-label="Features">
       <a href="#tools">Tools</a>
       <a href="#presence">Live cursors</a>
@@ -40,7 +40,7 @@
         <span class="label">Demo people</span>
         <input type="checkbox" id="people-toggle" checked>
       </label>
-      <a class="btn sm" href="https://github.com/KanyeS/inklayer" aria-label="Inklayer on GitHub">
+      <a class="btn sm" href="https://github.com/KanyeS/pinmeld" aria-label="Pinmeld on GitHub">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
         <span>GitHub</span>
       </a>
@@ -57,19 +57,19 @@
     <div class="copy">
       <span class="eyebrow">Open source · Self-hosted · Apache-2.0</span>
       <h1 id="hero-title">Comment on <span class="ink">any web page</span>, right on the page.</h1>
-      <p class="lede">Inklayer is a browser extension and a small server for designers, developers and QA. Pin comments, highlight text and draw on any website. Your team sees them in place, live, with everything a developer needs to fix it.</p>
+      <p class="lede">Pinmeld is a browser extension and a small server for designers, developers and QA. Pin comments, highlight text and draw on any website. Your team sees them in place, live, with everything a developer needs to fix it.</p>
       <div class="cta">
-        <a class="btn primary" id="dl-chrome" href="https://github.com/KanyeS/inklayer/releases/latest">
+        <a class="btn primary" id="dl-chrome" href="https://github.com/KanyeS/pinmeld/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M21.17 8H12M3.95 6.06 8.54 14M10.88 21.94 15.46 14"/></svg>
           Get it for Chrome
         </a>
-        <a class="btn" id="dl-firefox" href="https://github.com/KanyeS/inklayer/releases/latest">
+        <a class="btn" id="dl-firefox" href="https://github.com/KanyeS/pinmeld/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10c0-1.5-.3-2.8-.9-4-.6 1.6-1.6 2.3-1.6 2.3s.2-3.4-2.5-6C15 2.5 13 3 13 3s2 2 1 4c-.6-1.1-2.5-1.4-3.5-.5-1 1-.5 2.5-.5 2.5S8 9 7.5 7C6 8.3 5.5 10 5.5 12a6.5 6.5 0 0 0 13 0"/></svg>
           Firefox
         </a>
         <a class="btn" href="#self-host">Run your server</a>
       </div>
-      <p class="fineprint" id="dl-note">Chrome, Edge, Brave and Firefox. The extension connects to your own Inklayer server.</p>
+      <p class="fineprint" id="dl-note">Chrome, Edge, Brave and Firefox. The extension connects to your own Pinmeld server.</p>
     </div>
 
     <div class="hero-stage stage" id="hero-stage">
@@ -109,12 +109,12 @@
         <h3>This page is a playground. Comment on it for real.</h3>
         <p>Everything on this page is fake people and real HTML. If you have the extension installed and signed in to your server:</p>
         <ol>
-          <li>Click the Inklayer toolbar button and choose <b>Comment on this page</b>.</li>
+          <li>Click the Pinmeld toolbar button and choose <b>Comment on this page</b>.</li>
           <li>Pin, highlight or draw on anything below. The broken checkout button in <a href="#bug-context">Bug context</a> really fails, so you'll see real console errors in your comment.</li>
           <li>Turn off <b>Demo people</b> at the top to see only your own team.</li>
         </ol>
       </div>
-      <a class="btn" href="https://github.com/KanyeS/inklayer#browser-extension">Install guide</a>
+      <a class="btn" href="https://github.com/KanyeS/pinmeld#browser-extension">Install guide</a>
     </div>
   </div>
 </section>
@@ -343,8 +343,8 @@
         </div>
         <div class="integrations">
           <div class="card integ"><h5><span class="integ-icon" style="background:#7c3aed"><i data-lucide="mail"></i></span>Email</h5><p>People get their own notifications by email, and can turn it off in Settings. Amazon SES works.</p><div class="outbox"><span class="fail"></span><span class="fail"></span><span class="ok"></span>Retried, delivered</div></div>
-          <div class="card integ"><h5><span class="integ-icon" style="background:#4a154b"><i data-lucide="hash"></i></span>Slack</h5><p>Post chosen events to a channel, for one project or all.</p><div class="slack-msg"><i></i><span><b>Inklayer</b> Leo mentioned Michael on shop.example/checkout</span></div></div>
-          <div class="card integ"><h5><span class="integ-icon" style="background:#0f766e"><i data-lucide="webhook"></i></span>Webhook</h5><p>Signed JSON for Teams, Discord or your own tools.</p><pre>X-Inklayer-Signature: sha256=9f2c…e71a
+          <div class="card integ"><h5><span class="integ-icon" style="background:#4a154b"><i data-lucide="hash"></i></span>Slack</h5><p>Post chosen events to a channel, for one project or all.</p><div class="slack-msg"><i></i><span><b>Pinmeld</b> Leo mentioned Michael on shop.example/checkout</span></div></div>
+          <div class="card integ"><h5><span class="integ-icon" style="background:#0f766e"><i data-lucide="webhook"></i></span>Webhook</h5><p>Signed JSON for Teams, Discord or your own tools.</p><pre>X-Pinmeld-Signature: sha256=9f2c…e71a
 {"event":"mention","page":"…"}</pre></div>
         </div>
         <p style="margin:0;color:var(--muted-foreground);font-size:14px">You hear about: mentions in comments, replies and docs · replies in your threads · your comment being resolved · a linked issue being closed. Messages wait in an outbox and are retried with growing gaps, up to 8 tries.</p>
@@ -430,7 +430,7 @@
       </div>
       <div>
         <div class="browser guest">
-          <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url" id="guest-url">inklayer.your-company.com/s/…</div></div>
+          <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url" id="guest-url">pinmeld.your-company.com/s/…</div></div>
           <div class="page">
             <div class="gbar"><img src="assets/icon.svg" alt=""><span>Shared by <b>Leo</b> · shop.example/summer-sale · expires in 30 days</span><span class="views" id="views">0 views</span></div>
             <div class="gc"><div class="meta"><span class="badge" style="--c:var(--john)">1</span><b>John</b> · 3h</div>Hero image is soft on retina. Export at 2x.<div class="thumb"></div></div>
@@ -492,7 +492,7 @@
     <div class="copy reveal">
       <span class="eyebrow">Claude and MCP</span>
       <h2>Let your AI assistant read the comments and fix the bugs.</h2>
-      <p>Inklayer is an MCP server. Connect Claude Code, Claude Desktop or claude.ai, sign in as yourself, and the assistant can do what your role allows: read open comments with their screenshots and page details, reply, resolve, file issues, and read or write docs.</p>
+      <p>Pinmeld is an MCP server. Connect Claude Code, Claude Desktop or claude.ai, sign in as yourself, and the assistant can do what your role allows: read open comments with their screenshots and page details, reply, resolve, file issues, and read or write docs.</p>
       <div class="mcp-tools">
         <code>list_open_comments</code><code>get_comment_screenshot</code><code>reply_to_comment</code><code>set_comment_status</code><code>create_issue_from_comment</code><code>search_docs</code><code>edit_doc</code><code>edit_board</code><code>recent_activity</code>
       </div>
@@ -516,7 +516,7 @@
     <div class="copy reveal">
       <span class="eyebrow">Sign-in and security</span>
       <h2>Your server, your sign-in, your rules.</h2>
-      <p>Inklayer stores no passwords. People sign in with Google or your own single sign-on, and roles decide what they can do in each organisation and project.</p>
+      <p>Pinmeld stores no passwords. People sign in with Google or your own single sign-on, and roles decide what they can do in each organisation and project.</p>
     </div>
     <div class="sec-grid reveal">
       <div class="card sec"><div class="ic"><i data-lucide="log-in"></i></div><h4>Single sign-on only</h4><p>Google, or any OpenID Connect provider. Verified domains let a whole company join automatically.</p><div class="chips"><span>Google</span><span>JumpCloud</span><span>Okta</span><span>Entra ID</span><span>Any OIDC</span></div></div>
@@ -568,23 +568,23 @@
     </div>
     <div class="host-grid reveal">
       <pre class="code"><span class="c"># Run the server</span>
-<span class="p">$</span> git clone https://github.com/KanyeS/inklayer
-<span class="p">$</span> cd inklayer/deploy
+<span class="p">$</span> git clone https://github.com/KanyeS/pinmeld
+<span class="p">$</span> cd pinmeld/deploy
 <span class="p">$</span> docker compose up -d
 <span class="c">  → http://localhost:8080</span>
 
 <span class="c"># .env: Google, or your own SSO</span>
 GOOGLE_CLIENT_ID=…
 GOOGLE_CLIENT_SECRET=…
-INKLAYER_BOOTSTRAP_ADMINS=you@company.com
+PINMELD_BOOTSTRAP_ADMINS=you@company.com
 
 <span class="c"># Connect Claude Code</span>
-<span class="p">$</span> claude mcp add --transport http inklayer \
-    https://inklayer.your-company.com/api/mcp</pre>
+<span class="p">$</span> claude mcp add --transport http pinmeld \
+    https://pinmeld.your-company.com/api/mcp</pre>
       <div class="host-cards">
-        <div class="card"><h4>Docker Compose <span>any server</span></h4><p>All data on the <code>inklayer-data</code> volume. Run one replica on local disk. Caddyfile example included.</p></div>
-        <div class="card"><h4>AWS Lightsail <span>about $7/month</span></h4><p>Caddy for HTTPS and Litestream for continuous backups to S3. <a href="https://github.com/KanyeS/inklayer/blob/main/docs/deploy-aws-lightsail.md">Step-by-step guide</a>.</p></div>
-        <div class="card"><h4>Browser extension <span>Chrome · Firefox</span></h4><p>Download the zips from the latest release, load them, and point them at your server. <a href="https://github.com/KanyeS/inklayer#browser-extension">Install guide</a>.</p></div>
+        <div class="card"><h4>Docker Compose <span>any server</span></h4><p>All data on the <code>pinmeld-data</code> volume. Run one replica on local disk. Caddyfile example included.</p></div>
+        <div class="card"><h4>AWS Lightsail <span>about $7/month</span></h4><p>Caddy for HTTPS and Litestream for continuous backups to S3. <a href="https://github.com/KanyeS/pinmeld/blob/main/docs/deploy-aws-lightsail.md">Step-by-step guide</a>.</p></div>
+        <div class="card"><h4>Browser extension <span>Chrome · Firefox</span></h4><p>Download the zips from the latest release, load them, and point them at your server. <a href="https://github.com/KanyeS/pinmeld#browser-extension">Install guide</a>.</p></div>
       </div>
     </div>
   </div>
@@ -596,8 +596,8 @@ INKLAYER_BOOTSTRAP_ADMINS=you@company.com
     <h2>Stop describing the bug. Point at it.</h2>
     <p>Free and open source. Run it on your own server, connect your sign-in, and comment on any page your team works on.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/KanyeS/inklayer/releases/latest">Download the extension</a>
-      <a class="btn" href="https://github.com/KanyeS/inklayer">Star on GitHub</a>
+      <a class="btn primary" href="https://github.com/KanyeS/pinmeld/releases/latest">Download the extension</a>
+      <a class="btn" href="https://github.com/KanyeS/pinmeld">Star on GitHub</a>
     </div>
   </div>
 </section>
@@ -606,14 +606,14 @@ INKLAYER_BOOTSTRAP_ADMINS=you@company.com
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="assets/icon.svg" alt="">Inklayer</a>
+    <a class="brand" href="#top"><img src="assets/icon.svg" alt="">Pinmeld</a>
     <span>Apache-2.0. The people on this page are pretend.</span>
     <nav>
-      <a href="https://github.com/KanyeS/inklayer">GitHub</a>
-      <a href="https://github.com/KanyeS/inklayer/releases">Releases</a>
-      <a href="https://github.com/KanyeS/inklayer/blob/main/docs/sso-oidc.md">SSO setup</a>
-      <a href="https://github.com/KanyeS/inklayer/blob/main/docs/deploy-aws-lightsail.md">Deploy guide</a>
-      <a href="https://github.com/KanyeS/inklayer/blob/main/LICENSE">Licence</a>
+      <a href="https://github.com/KanyeS/pinmeld">GitHub</a>
+      <a href="https://github.com/KanyeS/pinmeld/releases">Releases</a>
+      <a href="https://github.com/KanyeS/pinmeld/blob/main/docs/sso-oidc.md">SSO setup</a>
+      <a href="https://github.com/KanyeS/pinmeld/blob/main/docs/deploy-aws-lightsail.md">Deploy guide</a>
+      <a href="https://github.com/KanyeS/pinmeld/blob/main/LICENSE">Licence</a>
       <a href="privacy.html">Privacy</a>
     </nav>
   </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prepares a fresh Lightsail Ubuntu 24.04 instance for Inklayer. Run once as the default user:
-#   curl -fsSLO https://raw.githubusercontent.com/OWNER/inklayer/main/deploy/lightsail/bootstrap.sh
+# Prepares a fresh Lightsail Ubuntu 24.04 instance for Pinmeld. Run once as the default user:
+#   curl -fsSLO https://raw.githubusercontent.com/OWNER/pinmeld/main/deploy/lightsail/bootstrap.sh
 #   less bootstrap.sh   # read it first
 #   sudo bash bootstrap.sh
 set -euo pipefail
@@ -11,8 +11,8 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 TARGET_USER="${SUDO_USER:-ubuntu}"
-INSTALL_DIR="/opt/inklayer"
-REPO_RAW="${INKLAYER_REPO_RAW:-https://raw.githubusercontent.com/OWNER/inklayer/main}"
+INSTALL_DIR="/opt/pinmeld"
+REPO_RAW="${PINMELD_REPO_RAW:-https://raw.githubusercontent.com/OWNER/pinmeld/main}"
 
 echo "==> Swap (1 GB). 512 MB of RAM is tight; swap absorbs spikes."
 if ! swapon --show | grep -q /swapfile; then
@@ -21,7 +21,7 @@ if ! swapon --show | grep -q /swapfile; then
   mkswap /swapfile
   swapon /swapfile
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
-  echo 'vm.swappiness=10' > /etc/sysctl.d/99-inklayer.conf
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-pinmeld.conf
   sysctl --system >/dev/null
 fi
 

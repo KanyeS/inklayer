@@ -1,4 +1,4 @@
-import { resolveElement } from "@inklayer/overlay";
+import { resolveElement } from "@pinmeld/overlay";
 import { describe, expect, it } from "vitest";
 import { describe as describeElement } from "../src/page/describe";
 

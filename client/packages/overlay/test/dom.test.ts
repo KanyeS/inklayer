@@ -103,7 +103,7 @@ describe("copying", () => {
 });
 
 describe("keepTyping", () => {
-  /** A text box in a closed shadow root, as Inklayer's panel has, on a page that cancels some keys on the way in. */
+  /** A text box in a closed shadow root, as Pinmeld's panel has, on a page that cancels some keys on the way in. */
   function setUp(cancels: (e: KeyboardEvent) => boolean) {
     const host = document.createElement("div");
     const root = document.createElement("div");

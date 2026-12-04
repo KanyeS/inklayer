@@ -1,4 +1,5 @@
 import outfitLatinUrl from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
+import type { FeatureMatchResponse } from "@pinmeld/api";
 import { api } from "./api";
 import { NotSignedInError } from "./auth";
 import { bytesToBase64 } from "./base64";
@@ -42,8 +43,8 @@ export type * from "./live-types";
  * </ul>
  */
 
-const SCRIPT_ID = "inklayer-live";
-const CAPTURE_SCRIPT_ID = "inklayer-capture";
+const SCRIPT_ID = "pinmeld-live";
+const CAPTURE_SCRIPT_ID = "pinmeld-capture";
 const ALL_SITES = ["https://*/*", "http://*/*"];
 const CACHE_MS = 5 * 60 * 1000;
 const ACTIVITY_PAGE_SIZE = 30;
@@ -116,7 +117,7 @@ async function signedIn(): Promise<boolean> {
 
 /**
  * Registers the live script for every site (if the user granted site access), or unregisters it when signed out or
- * paused, so no Inklayer code loads on pages at all.
+ * paused, so no Pinmeld code loads on pages at all.
  */
 export async function syncLiveScript(): Promise<void> {
   const allowed =
@@ -164,7 +165,7 @@ export async function stopLive(): Promise<void> {
 /** Opens the live panel in a tab, injecting the script first if the page loaded before it was registered. */
 export async function openLiveInTab(tabId: number, view: "comments" | "activity" = "comments"): Promise<void> {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["live.js"] }); // a no-op if it's already there
-  await chrome.tabs.sendMessage(tabId, { type: "inklayer.live.open", view });
+  await chrome.tabs.sendMessage(tabId, { type: "pinmeld.live.open", view });
 }
 
 /* -------------------------------------------------------------- requests from the content script */
@@ -198,10 +199,10 @@ export async function handleLive(
   if (!origin) throw new Error("Unknown page.");
   if ("url" in request && safeOrigin(request.url) !== origin && !(await carriedElsewhere(request, senderTabId)))
     throw new Error("Wrong page.");
-  // A tab that loaded before Inklayer was paused may still ask: the quiet check finds nothing, the rest is refused.
+  // A tab that loaded before Pinmeld was paused may still ask: the quiet check finds nothing, the rest is refused.
   if (await isPaused()) {
     if (request.type === "live.check") return null;
-    throw new Error("Inklayer is paused. Resume it from the toolbar.");
+    throw new Error("Pinmeld is paused. Resume it from the toolbar.");
   }
   const handler = HANDLERS[request.type] as Handler<typeof request.type>;
   return handler(request as never, { origin, windowId: senderWindowId, tabId: senderTabId });
@@ -257,6 +258,10 @@ const HANDLERS: Handlers = {
     await chrome.storage.local.set({ lastLiveProjectId: projectId });
     return created;
   },
+  "live.features": async (r) =>
+    (await api.get("/api/projects/{projectId}/features", { params: { path: { projectId: r.projectId } } })).map(
+      (f) => ({ id: f.id, name: f.name }),
+    ),
   "live.update": ({ id, version, status, body }) =>
     api.patch("/api/annotations/{annotationId}", {
       params: { path: { annotationId: id } },
@@ -314,7 +319,7 @@ const HANDLERS: Handlers = {
   },
   // A recording of the tab, made outside the page so it carries on across page changes (see recorder-session.ts): kept
   // until the comment is saved, then uploaded with it. It starts from the bar on the page: Chrome records hidden,
-  // Firefox in Inklayer's sidebar. Elsewhere, a small window.
+  // Firefox in Pinmeld's sidebar. Elsewhere, a small window.
   "live.recordStart": async (_, sender) => {
     if (canRecordHidden() || canRecordInSidebar()) return "bar";
     await startWindow(tabOf(sender));
@@ -471,9 +476,24 @@ function panelFont(): Promise<string> {
   return panelFontData;
 }
 
+/**
+ * The product and feature whose page addresses match `url`, in the first organisation (of those the user comments in)
+ * that has one. Null when none do, or the server can't say.
+ */
+async function featureMatch(url: string): Promise<FeatureMatchResponse | null> {
+  const orgIds = [...new Set((await projects.get()).filter((p) => p.canComment).map((p) => p.organizationId))];
+  for (const orgId of orgIds) {
+    const found = await api
+      .get("/api/orgs/{orgId}/features/match", { params: { path: { orgId }, query: { url } } })
+      .catch(() => null);
+    if (found) return found;
+  }
+  return null;
+}
+
 /** Everything the panel needs to start on a page: the user's projects, the page's comments, and settings. */
 async function init(url: string): Promise<LiveInit> {
-  const [all, pages, stored, settings, on, pullRequest, claudeImprove] = await Promise.all([
+  const [all, pages, stored, settings, on, pullRequest, claudeImprove, match] = await Promise.all([
     projects.get(),
     pageComments(url),
     chrome.storage.local.get(["lastLiveProjectId", SITE_PRODUCTS_KEY, IMPROVE_HINT_HIDDEN]),
@@ -481,6 +501,7 @@ async function init(url: string): Promise<LiveInit> {
     features.get(),
     pullRequestOf(url),
     helperEnabled(),
+    featureMatch(url),
   ]);
   const last = stored.lastLiveProjectId as string | undefined;
   return {
@@ -488,6 +509,7 @@ async function init(url: string): Promise<LiveInit> {
     pages,
     lastProjectId: last && all.some((p) => p.id === last && p.canComment) ? last : null,
     siteProjectIds: siteProductsFor(stored[SITE_PRODUCTS_KEY], safeOrigin(url), all),
+    match,
     serverUrl: new URL(settings.serverUrl ?? "").origin,
     features: on,
     pullRequest,

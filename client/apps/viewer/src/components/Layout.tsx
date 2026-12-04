@@ -1,5 +1,5 @@
-import { Spinner } from "@inklayer/ui/components/spinner";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Spinner } from "@pinmeld/ui/components/spinner";
+import { cn } from "@pinmeld/ui/lib/utils";
 import type { ReactNode } from "react";
 import { AppHeader } from "@/components/AppHeader";
 

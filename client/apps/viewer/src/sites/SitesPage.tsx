@@ -1,17 +1,19 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Ban, CheckCircle2, ExternalLink, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ErrorText, Loading, Page, PageTitle } from "@/components/Layout";
+import { OrgScopePicker } from "@/components/OrgScopePicker";
 import { DocIcon } from "@/docs/docIcons";
 import { docPath } from "@/docs/paths";
 import { dateTime, timeAgo } from "@/lib/format";
-import { Link } from "@/lib/router";
+import { useOrgFilter } from "@/lib/orgs";
+import { Link, usePath } from "@/lib/router";
 import { type SiteSummary, siteQueries } from "./siteApi";
 
 /** The viewer's address for the list. (/sites/ itself is where the sites are served.) */
@@ -38,29 +40,42 @@ const matches: Record<Filter, (s: SiteSummary) => boolean> = {
   empty: (s) => s.liveVersion == null,
 };
 
-/** Every hosted site you can see, in every organisation: what each one is, its live version and its comments. */
+/** Every hosted site in the organisations picked (the one you're in, by default): what each one is, its live version and its comments. */
 export function SitesPage() {
-  const sites = useQuery(siteQueries.list());
+  const all = useQuery(siteQueries.list());
+  const filter = useOrgFilter(usePath());
+  const sites = all.data?.filter((s) => filter.shows(s.organizationId, s.projectId ?? null));
   return (
     <Page>
-      <PageTitle>Sites</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageTitle>Sites</PageTitle>
+        <OrgScopePicker filter={filter} />
+      </div>
       <p className="mb-4 text-muted-foreground">
-        Prototypes uploaded to Inklayer, in every organisation you're in. Open one to comment on it with the extension.
-        New sites are made in an organisation's docs.
+        Prototypes uploaded to Pinmeld. Open one to comment on it with the extension. New sites are made in an
+        organisation's docs.
       </p>
-      <ErrorText error={sites.error} />
-      {!sites.data && !sites.error && <Loading />}
-      {sites.data?.length === 0 && (
+      <ErrorText error={all.error} />
+      {!all.data && !all.error && <Loading />}
+      {sites?.length === 0 && (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No hosted sites yet</EmptyTitle>
+            <EmptyTitle>No hosted sites{all.data?.length ? ` in ${filter.label}` : " yet"}</EmptyTitle>
             <EmptyDescription>
-              In an organisation's docs, choose "New hosted site" in the sidebar and upload a built prototype as a zip.
+              In an organisation's docs, choose + then "Hosted site" in the sidebar and upload a built prototype as a
+              zip.
             </EmptyDescription>
           </EmptyHeader>
+          {!!all.data?.length && (
+            <EmptyContent>
+              <Button variant="outline" size="sm" onClick={() => filter.setScope({ kind: "all" })}>
+                Show all organisations
+              </Button>
+            </EmptyContent>
+          )}
         </Empty>
       )}
-      {sites.data && sites.data.length > 0 && <SitesTable sites={sites.data} />}
+      {sites && sites.length > 0 && <SitesTable sites={sites} />}
     </Page>
   );
 }

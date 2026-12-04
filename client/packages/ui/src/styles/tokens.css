@@ -1,4 +1,4 @@
-/* Inklayer's colour tokens (shadcn preset b79zvJ9PSC), as plain CSS so non-Tailwind surfaces can use them too:
+/* Pinmeld's colour tokens (shadcn preset b79zvJ9PSC), as plain CSS so non-Tailwind surfaces can use them too:
    the extension's in-page panel loads this file into its shadow root, with :root and .dark rewritten to :host. */
 
 :root {

@@ -1,7 +1,7 @@
 import type { Auth } from "./auth";
 
 /**
- * Inklayer's API as the signed-in person. A 401 renews the token once (refresh, or sign in again) and retries.
+ * Pinmeld's API as the signed-in person. A 401 renews the token once (refresh, or sign in again) and retries.
  * Unit-tested: test/api.test.ts.
  */
 

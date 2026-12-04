@@ -1,6 +1,6 @@
-import type { PersonResponse } from "@inklayer/api";
-import { encodeMentions } from "@inklayer/overlay";
-import { Textarea } from "@inklayer/ui/components/textarea";
+import type { PersonResponse } from "@pinmeld/api";
+import { encodeMentions } from "@pinmeld/overlay";
+import { Textarea } from "@pinmeld/ui/components/textarea";
 import { type ComponentProps, forwardRef, type KeyboardEvent, useImperativeHandle, useRef, useState } from "react";
 import { lookupPeople } from "@/lib/api";
 

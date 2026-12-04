@@ -19,7 +19,7 @@ export async function uploadImage(boardId: string, file: Blob): Promise<string> 
   const response = await fetch(`/api/boards/${boardId}/media`, {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": file.type, "X-Inklayer-Csrf": "1" },
+    headers: { "Content-Type": file.type, "X-Pinmeld-Csrf": "1" },
     body: file,
   });
   if (!response.ok) {

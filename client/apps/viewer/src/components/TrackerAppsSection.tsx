@@ -1,8 +1,8 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -72,7 +72,7 @@ export function TrackerAppsSection() {
       <SectionTitle>Tracker apps</SectionTitle>
       <p className="mb-3 max-w-2xl text-sm text-muted-foreground">
         Set up a tracker here and people can connect their own account to it under Tracker accounts on the home page, so
-        what they do from Inklayer shows as them. It works as soon as you save. Apps set in the server's configuration
+        what they do from Pinmeld shows as them. It works as soon as you save. Apps set in the server's configuration
         are changed there. <GuideLink section="registering-the-oauth-apps" />
       </p>
       <Table>

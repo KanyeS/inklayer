@@ -26,7 +26,7 @@ const TRACKERS: Tracker[] = [
     open: "Open",
     closed: "Closed",
     closeLabel: "Close issue",
-    createdBy: "Rosie opened this via Inklayer",
+    createdBy: "Rosie opened this via Pinmeld",
   },
   {
     id: "jira",
@@ -35,7 +35,7 @@ const TRACKERS: Tracker[] = [
     open: "To Do",
     closed: "Done",
     closeLabel: "Move to Done",
-    createdBy: "Reporter: Rosie · Bug · created via Inklayer",
+    createdBy: "Reporter: Rosie · Bug · created via Pinmeld",
   },
   {
     id: "linear",
@@ -44,17 +44,17 @@ const TRACKERS: Tracker[] = [
     open: "Todo",
     closed: "Done",
     closeLabel: "Mark as Done",
-    createdBy: "Created by Rosie via Inklayer",
+    createdBy: "Created by Rosie via Pinmeld",
   },
 ];
 
-/** What Inklayer puts in the issue: the comment, its replies and the page details. */
+/** What Pinmeld puts in the issue: the comment, its replies and the page details. */
 const DETAILS: [string, string][] = [
   ["Page", "shop.example/checkout"],
   ["Browser", "Safari 17 · iOS 17.4"],
   ["Window", "375 × 667 @3x"],
   ["Console", "TypeError: banner.offsetHeight is undefined"],
-  ["Inklayer", "Open comment #4"],
+  ["Pinmeld", "Open comment #4"],
 ];
 
 export function issues(): void {
@@ -126,7 +126,7 @@ export function issues(): void {
       await rosie.moveTo(ctx, { el: comment, x: 0.2, y: 1.3 }, 1200);
       await ctx.sleep(1200);
 
-      // Closed in the tracker: Inklayer resolves the comment and says why.
+      // Closed in the tracker: Pinmeld resolves the comment and says why.
       await michael.moveTo(ctx, { el: close }, 1300);
       replay(close, "press");
       state.classList.add("closed");
@@ -138,7 +138,7 @@ export function issues(): void {
       status.replaceChildren(pill("ok", "Resolved"));
       autoReply.hidden = false;
       autoReply.replaceChildren(
-        h("b", { textContent: "Inklayer" }),
+        h("b", { textContent: "Pinmeld" }),
         ` ${tracker.name} ${tracker.key} was closed, so this comment was resolved.`,
       );
       await michael.moveTo(ctx, { el: issue, x: 0.9, y: 1.05 }, 1200);

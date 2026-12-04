@@ -1,6 +1,13 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Input } from "@inklayer/ui/components/input";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Button } from "@pinmeld/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@pinmeld/ui/components/dropdown-menu";
+import { Input } from "@pinmeld/ui/components/input";
+import { cn } from "@pinmeld/ui/lib/utils";
 import {
   ChevronDown,
   ChevronRight,
@@ -9,7 +16,9 @@ import {
   FolderPlus,
   Globe,
   LayoutDashboard,
+  type LucideIcon,
   Pencil,
+  Plus,
   SquareKanban,
   Trash2,
   Upload,
@@ -20,9 +29,11 @@ import { Link } from "@/lib/router";
 import { DocIcon } from "../docIcons";
 import { type DocSummary, docPath } from "../docsApi";
 import { pathOf } from "../links";
-import { DRAG_DOC, DRAG_FOLDER, type Draft, type FolderNode, INDENT_PX, isEmpty } from "./folders";
+import { DRAG_DOC, DRAG_FOLDER, DRAG_SPACE, type Draft, type FolderNode, INDENT_PX, isEmpty } from "./folders";
 
 export interface FolderTreeProps {
+  /** The space these folders are in: a product's id, or null for General. */
+  space: string | null;
   node: FolderNode;
   depth: number;
   orgId: string;
@@ -87,6 +98,7 @@ function FolderItem(props: FolderTreeProps & { folder: FolderNode }) {
 
 /** A folder's row: open/close it, drag it, drop docs and folders on it; on hover, new doc/folder, rename and delete. */
 function FolderRow({
+  space,
   folder,
   depth,
   isOpen,
@@ -97,7 +109,6 @@ function FolderRow({
   onDeleteFolder,
   onImport,
 }: FolderTreeProps & { folder: FolderNode; isOpen: boolean }) {
-  const { me } = useMe();
   const createHere = (kind: "doc" | "board" | "kanban" | "site" | "folder") => {
     setDraft({ kind, parent: folder.path });
     if (!isOpen) toggle(folder.path);
@@ -108,7 +119,10 @@ function FolderRow({
       className="group flex items-center rounded-md hover:bg-muted"
       style={{ paddingLeft: depth * INDENT_PX }}
       draggable={canEdit}
-      onDragStart={(e) => e.dataTransfer.setData(DRAG_FOLDER, folder.path)}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_FOLDER, folder.path);
+        e.dataTransfer.setData(DRAG_SPACE, space ?? "");
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.stopPropagation();
@@ -125,31 +139,8 @@ function FolderRow({
         <span className="truncate">{folder.name}</span>
       </button>
       {canEdit && (
-        <span className="hidden shrink-0 items-center pr-1 group-hover:flex">
-          <IconButton small title="New doc here" onClick={() => createHere("doc")}>
-            <FilePlus2 />
-          </IconButton>
-          {me.features.boards && (
-            <IconButton small title="New board here" onClick={() => createHere("board")}>
-              <LayoutDashboard />
-            </IconButton>
-          )}
-          {me.features.kanban && (
-            <IconButton small title="New kanban here" onClick={() => createHere("kanban")}>
-              <SquareKanban />
-            </IconButton>
-          )}
-          {me.features.sites && (
-            <IconButton small title="New hosted site here" onClick={() => createHere("site")}>
-              <Globe />
-            </IconButton>
-          )}
-          <IconButton small title="New folder here" onClick={() => createHere("folder")}>
-            <FolderPlus />
-          </IconButton>
-          <IconButton small title="Import into this folder" onClick={() => onImport(folder.path)}>
-            <Upload />
-          </IconButton>
+        <span className="hidden shrink-0 items-center pr-1 group-hover:flex has-data-popup-open:flex">
+          <AddMenu small where="in this folder" onCreate={createHere} onImport={() => onImport(folder.path)} />
           <IconButton small title="Rename" onClick={() => setDraft({ kind: "rename", path: folder.path })}>
             <Pencil />
           </IconButton>
@@ -281,5 +272,111 @@ export function IconButton({
     >
       {children}
     </Button>
+  );
+}
+
+type NewKind = "doc" | "board" | "kanban" | "site" | "folder";
+
+/** What the add menu offers, in order, with a line on what each is for. */
+const ADD_OPTIONS: {
+  kind: NewKind;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  feature?: "boards" | "kanban" | "sites";
+}[] = [
+  { kind: "doc", label: "Doc", description: "A page of text, edited live together", icon: FilePlus2 },
+  {
+    kind: "board",
+    label: "Board",
+    description: "A whiteboard for shapes, notes and diagrams",
+    icon: LayoutDashboard,
+    feature: "boards",
+  },
+  {
+    kind: "kanban",
+    label: "Kanban",
+    description: "Cards in columns, for tracking work",
+    icon: SquareKanban,
+    feature: "kanban",
+  },
+  {
+    kind: "site",
+    label: "Hosted site",
+    description: "Upload a built prototype to share and comment on",
+    icon: Globe,
+    feature: "sites",
+  },
+  { kind: "folder", label: "Folder", description: "Group docs together", icon: FolderPlus },
+];
+
+/** One "+" button that opens a menu of everything that can be created, plus import. */
+export function AddMenu({
+  onCreate,
+  onImport,
+  small,
+  where,
+}: {
+  onCreate: (kind: NewKind) => void;
+  onImport: () => void;
+  small?: boolean;
+  /** Added to the button's title, e.g. "in this folder". */
+  where?: string;
+}) {
+  const { me } = useMe();
+  const title = where ? `Add ${where}` : "Add";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={small ? "size-6 [&_svg]:size-3.5" : "size-8"}
+            title={title}
+            aria-label={title}
+          />
+        }
+      >
+        <Plus />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-72">
+        {ADD_OPTIONS.filter((o) => !o.feature || me.features[o.feature]).map(
+          ({ kind, label, description, icon: Icon }) => (
+            <AddItem key={kind} icon={Icon} label={label} description={description} onClick={() => onCreate(kind)} />
+          ),
+        )}
+        <DropdownMenuSeparator />
+        <AddItem
+          icon={Upload}
+          label="Import"
+          description="Markdown, Notion or Obsidian exports, kanban CSVs, boards"
+          onClick={onImport}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function AddItem({
+  icon: Icon,
+  label,
+  description,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  description: string;
+  onClick: () => void;
+}) {
+  return (
+    <DropdownMenuItem className="items-start gap-2.5 py-2" onClick={onClick}>
+      <Icon className="mt-0.5 text-muted-foreground" />
+      <span className="flex min-w-0 flex-col">
+        <span className="font-medium">{label}</span>
+        <span className="text-xs text-muted-foreground">{description}</span>
+      </span>
+    </DropdownMenuItem>
   );
 }

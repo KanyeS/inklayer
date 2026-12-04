@@ -3,7 +3,7 @@
  * - marks (pins, outlines, highlights, boxes, arrows, ink) by Overlay, with the real drawing tools;
  * - live cursors and selections by PresenceLayer;
  * - comment cards beside the marks by BubbleLayer.
- * All three come from @inklayer/overlay, scoped to the stage with their `within` option. Comments are kept here, in
+ * All three come from @pinmeld/overlay, scoped to the stage with their `within` option. Comments are kept here, in
  * memory: nothing is saved anywhere. The marks, cursors and cards are built in marks.ts, cursor.ts and cards.ts.
  */
 import {
@@ -16,7 +16,7 @@ import {
   type OverlayMessage,
   PresenceLayer,
   type Tool,
-} from "@inklayer/overlay";
+} from "@pinmeld/overlay";
 import { CARD_STYLES, commentCard } from "./cards";
 import { Cursor } from "./cursor";
 import type { Comment, Mark } from "./marks";

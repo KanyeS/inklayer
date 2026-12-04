@@ -71,7 +71,7 @@ export async function setPresence(tabId: number, on: boolean): Promise<void> {
   await chrome.storage.session.set({ [STORAGE_KEY]: [...tabs] });
   await showBadge(tabId, on);
   if (on) await chrome.scripting.executeScript({ target: { tabId }, files: ["live.js"] }); // a no-op if it's already there
-  await chrome.tabs.sendMessage(tabId, { type: "inklayer.presence", on }).catch(() => undefined);
+  await chrome.tabs.sendMessage(tabId, { type: "pinmeld.presence", on }).catch(() => undefined);
 }
 
 /** Signed out: every tab stops sharing. */
@@ -80,7 +80,7 @@ export async function stopPresence(): Promise<void> {
   await chrome.storage.session.remove(STORAGE_KEY);
   for (const tabId of tabs) {
     await showBadge(tabId, false);
-    await chrome.tabs.sendMessage(tabId, { type: "inklayer.presence", on: false }).catch(() => undefined);
+    await chrome.tabs.sendMessage(tabId, { type: "pinmeld.presence", on: false }).catch(() => undefined);
   }
   for (const tab of ports) tab.port.disconnect();
   ports.clear();
@@ -197,7 +197,7 @@ function connect(): Promise<void> {
   if (connection) return Promise.resolve(); // starting or connected; pages are joined when it's ready
   starting ??= (async () => {
     const { serverUrl } = await getSettings();
-    if (!serverUrl) throw new Error("Not signed in to Inklayer.");
+    if (!serverUrl) throw new Error("Not signed in to Pinmeld.");
     // Turned off by an administrator: say so, and don't keep retrying.
     if (!(await api.get("/api/features")).liveCursors) {
       toAll({ t: "status", status: "offline", error: "Live cursors are turned off on this server." });
@@ -237,13 +237,13 @@ function connect(): Promise<void> {
       await Promise.race([
         hub.start(),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error("Timed out connecting to Inklayer.")), CONNECT_TIMEOUT_MS);
+          timer = setTimeout(() => reject(new Error("Timed out connecting to Pinmeld.")), CONNECT_TIMEOUT_MS);
         }),
       ]);
     } catch (error) {
       if (current()) {
         connection = null;
-        toAll({ t: "status", status: "offline", error: "Couldn't connect to Inklayer. Trying again…" });
+        toAll({ t: "status", status: "offline", error: "Couldn't connect to Pinmeld. Trying again…" });
         scheduleRetry();
       }
       void hub.stop().catch(() => undefined); // may never settle if the socket is stuck; it's abandoned either way

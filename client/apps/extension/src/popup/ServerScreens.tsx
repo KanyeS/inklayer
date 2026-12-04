@@ -1,7 +1,7 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Field, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { Spinner } from "@inklayer/ui/components/spinner";
+import { Button } from "@pinmeld/ui/components/button";
+import { Field, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { Spinner } from "@pinmeld/ui/components/spinner";
 import { type FormEvent, useState } from "react";
 import { type StateResponse, send } from "@/lib/messages";
 import { normaliseServerUrl, updateSettings } from "@/lib/settings";
@@ -11,7 +11,7 @@ import { ErrorText, ServerLine } from "./parts";
 
 /** Connecting to a server and signing in to it. */
 
-/** Which Inklayer server to use. Connecting asks for site access, which reaching it and showing comments need. */
+/** Which Pinmeld server to use. Connecting asks for site access, which reaching it and showing comments need. */
 export function Setup({ state, onDone }: { state: StateResponse; onDone: () => Promise<void> }) {
   const [url, setUrl] = useState(state.serverUrl ?? "");
   const [error, setError] = useState("");
@@ -20,7 +20,7 @@ export function Setup({ state, onDone }: { state: StateResponse; onDone: () => P
     e.preventDefault();
     try {
       const serverUrl = normaliseServerUrl(url);
-      if (!(await requestSiteAccess())) throw new Error("Inklayer needs site access to show comments on pages.");
+      if (!(await requestSiteAccess())) throw new Error("Pinmeld needs site access to show comments on pages.");
       await updateSettings({ serverUrl, tokens: null });
       await onDone();
     } catch (err) {
@@ -32,11 +32,11 @@ export function Setup({ state, onDone }: { state: StateResponse; onDone: () => P
     <>
       <form className="flex flex-col gap-3" onSubmit={connect}>
         <Field>
-          <FieldLabel htmlFor="server-url">Inklayer server</FieldLabel>
+          <FieldLabel htmlFor="server-url">Pinmeld server</FieldLabel>
           <Input
             id="server-url"
             type="url"
-            placeholder="https://inklayer.example.com"
+            placeholder="https://pinmeld.example.com"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             required

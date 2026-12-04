@@ -1,5 +1,5 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@inklayer/ui/components/popover";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@pinmeld/ui/components/popover";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Check, Plus, UserRound } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import type { KanbanPerson } from "./kanbanApi";

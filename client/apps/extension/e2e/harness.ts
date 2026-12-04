@@ -52,7 +52,7 @@ export class Harness {
   notificationAlarm(): Promise<unknown> {
     return this.#driver
       .extension()
-      .evaluate<unknown>('chrome.alarms.get("inklayer-notifications").then((a) => a ?? null)');
+      .evaluate<unknown>('chrome.alarms.get("pinmeld-notifications").then((a) => a ?? null)');
   }
 }
 

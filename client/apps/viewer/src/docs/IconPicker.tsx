@@ -1,7 +1,7 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
-import { Input } from "@inklayer/ui/components/input";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
+import { Input } from "@pinmeld/ui/components/input";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { DEFAULT_ICONS, ICON_COLORS, IconSvg, useIcons } from "./docIcons";

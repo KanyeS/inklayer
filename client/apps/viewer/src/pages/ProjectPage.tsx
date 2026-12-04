@@ -1,4 +1,4 @@
-import { Badge } from "@inklayer/ui/components/badge";
+import { Badge } from "@pinmeld/ui/components/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,17 +6,18 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@inklayer/ui/components/breadcrumb";
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
-import { Field, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@inklayer/ui/components/tabs";
+} from "@pinmeld/ui/components/breadcrumb";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
+import { Field, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pinmeld/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useMe } from "@/App";
 import { AccessSection } from "@/components/access/AccessSection";
 import { RequestAccess } from "@/components/access/RequestAccess";
+import { FeaturesSection } from "@/components/features/FeaturesSection";
 import { IssueTrackersSection } from "@/components/Issues";
 import { ErrorText, Loading, Page, PageTitle } from "@/components/Layout";
 import { PagesTable } from "@/components/PagesTable";
@@ -72,12 +73,16 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         <Tabs defaultValue={window.location.hash === "#access" ? "access" : "pages"}>
           <TabsList variant="line" className="mb-4">
             <TabsTrigger value="pages">Pages</TabsTrigger>
+            <TabsTrigger value="features">Features</TabsTrigger>
             {canShare && <TabsTrigger value="sharing">Sharing</TabsTrigger>}
             <TabsTrigger value="access">Access</TabsTrigger>
             {isManager && <TabsTrigger value="settings">Settings</TabsTrigger>}
           </TabsList>
           <TabsContent value="pages">
             <Pages project={project.data} />
+          </TabsContent>
+          <TabsContent value="features">
+            <FeaturesSection orgId={project.data.organizationId} projectId={project.data.id} canManage={isManager} />
           </TabsContent>
           {canShare && (
             <TabsContent value="sharing">
@@ -106,7 +111,7 @@ function Pages({ project }: { project: Project }) {
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">
-        Pages people have commented on with the Inklayer extension. Open one to see its comments on the page. An address
+        Pages people have commented on with the Pinmeld extension. Open one to see its comments on the page. An address
         without a query string, like <code>/watch</code>, holds comments for every version of that page.
       </p>
       <ErrorText error={pages.error} />
@@ -115,7 +120,7 @@ function Pages({ project }: { project: Project }) {
           <EmptyHeader>
             <EmptyTitle>No comments yet</EmptyTitle>
             <EmptyDescription>
-              On any website, click the Inklayer toolbar button and choose "Comment on this page".
+              On any website, click the Pinmeld toolbar button and choose "Comment on this page".
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

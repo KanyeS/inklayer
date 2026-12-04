@@ -1,4 +1,4 @@
-/* The Tailwind entry point shared by every Inklayer app: Tailwind, shadcn's variants, the fonts and the theme. */
+/* The Tailwind entry point shared by every Pinmeld app: Tailwind, shadcn's variants, the fonts and the theme. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn.css";

@@ -1,4 +1,4 @@
-import type { Tool } from "@inklayer/overlay";
+import type { Tool } from "@pinmeld/overlay";
 import type { ActivityItem, LinkedIssue } from "../lib/live";
 
 /** Text shown in the live panel, and the fixed choices it offers. */

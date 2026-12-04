@@ -1,6 +1,6 @@
 /**
  * A kanban's Yjs document: its columns, tasks and the links between tasks. The server only relays the bytes, but it reads
- * them too (server/src/Inklayer.Api/Features/Kanban/KanbanDoc.cs), for "My tasks", reminders and the Jira sync: the two
+ * them too (server/src/Pinmeld.Api/Features/Kanban/KanbanDoc.cs), for "My tasks", reminders and the Jira sync: the two
  * must agree on these names.
  *
  * - `columns`: id → Y.Map of `name`, `category` (todo, doing, done), `rank`, optional `wip` (a limit on cards).

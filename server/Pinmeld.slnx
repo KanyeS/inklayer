@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pinmeld.Api/Pinmeld.Api.csproj" />
+    <Project Path="src/Pinmeld.Domain/Pinmeld.Domain.csproj" />
+    <Project Path="src/Pinmeld.Infrastructure/Pinmeld.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pinmeld.Tests/Pinmeld.Tests.csproj" />
+  </Folder>
+</Solution>

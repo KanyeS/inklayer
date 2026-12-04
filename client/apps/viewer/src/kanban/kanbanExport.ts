@@ -1,4 +1,4 @@
-import type { ExportContext } from "@inklayer/docs/docExport";
+import type { ExportContext } from "@pinmeld/docs/docExport";
 import type * as Y from "yjs";
 import { exportContext, save } from "@/docs/doc-view/docExports";
 import { type DocTree, docPath } from "@/docs/docsApi";
@@ -227,7 +227,7 @@ export function kanbanJson(data: KanbanExportData): string {
 
 /** The board as columns of cards, then every task's details with its description rendered (diagrams and all). */
 export async function kanbanHtml(data: KanbanExportData): Promise<string> {
-  const { escapeHtml: esc, exportPage, renderForExport } = await import("@inklayer/docs/docExport");
+  const { escapeHtml: esc, exportPage, renderForExport } = await import("@pinmeld/docs/docExport");
   const columns = data.columns.map((column) => {
     const tasks = data.tasks.filter((t) => t.column === column.id);
     const cards = tasks.map((task) => {
@@ -260,7 +260,7 @@ ${cards.join("\n") || '<div class="kanban-export-empty">No tasks</div>'}</sectio
     const doc = f.doc ? ` · <a href="${esc(f.doc.url)}">${esc(f.doc.title)}</a>` : "";
     details.push(`<article class="kanban-export-task" id="task-${esc(task.key)}">
 <h3><span class="kanban-export-key">${esc(task.key)}</span> ${esc(task.title)}</h3>
-<p class="kanban-export-meta">${esc(parts.join(" · "))}${doc} · <a href="${esc(data.taskUrl(task.key))}">open in Inklayer</a></p>
+<p class="kanban-export-meta">${esc(parts.join(" · "))}${doc} · <a href="${esc(data.taskUrl(task.key))}">open in Pinmeld</a></p>
 ${body}
 </article>`);
   }
@@ -289,7 +289,7 @@ async function exportData(
   tasks.push(...[...taskMap.values()].filter((t) => !placed.has(t.id)));
   const descriptions = new Map(tasks.map((t) => [t.id, t.description?.toString() ?? ""]));
   const context: ExportContext = await exportContext(orgId, tree, [...descriptions.values()].join("\n\n"), people);
-  const { portableMarkdown } = await import("@inklayer/docs/docExport");
+  const { portableMarkdown } = await import("@pinmeld/docs/docExport");
   const origin = window.location.origin;
   return {
     title,
@@ -311,7 +311,7 @@ export async function exportKanban(
   format: KanbanExportFormat,
   options: { orgId: string; kanbanId: string; title: string; doc: Y.Doc; tree: DocTree; people: Map<string, string> },
 ): Promise<void> {
-  const { exportFileName, printHtml } = await import("@inklayer/docs/docExport");
+  const { exportFileName, printHtml } = await import("@pinmeld/docs/docExport");
   const data = await exportData(
     options.orgId,
     options.kanbanId,

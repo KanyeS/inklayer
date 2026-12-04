@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A stand-in for GitLab's API, for the load test's issues: takes uploads and new issues, answers the reads the server makes.
 
-Uploads are read to the end and thrown away, so the load test measures what Inklayer spends sending a comment's
+Uploads are read to the end and thrown away, so the load test measures what Pinmeld spends sending a comment's
 screenshots and recordings to a tracker (up to about 58 MB a comment), not this server. Standard library only.
 """
 import json

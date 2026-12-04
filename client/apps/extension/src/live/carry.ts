@@ -1,4 +1,4 @@
-import type { Draft } from "@inklayer/overlay";
+import type { Draft } from "@pinmeld/overlay";
 import type { CarriedDraft } from "../lib/recorder-protocol";
 import { call } from "./call";
 import type { TextDraft } from "./suggestions";

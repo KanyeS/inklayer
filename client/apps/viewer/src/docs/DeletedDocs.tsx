@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Button } from "@pinmeld/ui/components/button";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { ArchiveRestore } from "lucide-react";
 import { ErrorText, Loading } from "@/components/Layout";

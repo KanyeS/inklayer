@@ -83,6 +83,8 @@ function routes(me: Me): Route<(params: Params) => ReactNode>[] {
     { pattern: "/admin/:section", page: (p) => <AdminPage section={param(p, "section")} /> },
     { pattern: "/settings", page: () => <SettingsPage /> },
     { pattern: "/settings/:section", page: (p) => <SettingsPage section={param(p, "section")} /> },
+    { pattern: "/comments", page: () => <PagesPage /> },
+    // The list's old address.
     { pattern: "/pages", page: () => <PagesPage /> },
     // Not /sites: that's where the sites themselves are served.
     { pattern: "/hosted-sites", enabled: sitesOn, page: () => <SitesPage /> },

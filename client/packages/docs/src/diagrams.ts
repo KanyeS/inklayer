@@ -232,6 +232,14 @@ export function describeError(e: unknown): DiagramError {
   return new DiagramError(summarise(detail), line, detail);
 }
 
+/** Why `source` can't be drawn, from mermaid's error `e`, with the line kept inside the diagram's text. */
+export function diagramProblem(source: string, e: unknown): DiagramError {
+  const error = describeError(e);
+  // Mermaid reads one line past the end when something is left open: point at the last line instead.
+  const lines = source.replace(/\n+$/, "").split("\n").length;
+  return error.line !== null && error.line > lines ? new DiagramError(error.message, lines, error.detail) : error;
+}
+
 /**
  * One readable line from mermaid's message. Its parse errors start "Parse error on line 3:" (we show the line anyway)
  * and end with what it expected and what it found instead, so that's what to say.
@@ -300,10 +308,7 @@ export function renderDiagram(
       const { svg } = await mermaid.render(`doc-diagram-${++drawCount}`, source);
       return svg;
     } catch (e) {
-      const error = describeError(e);
-      // Mermaid reads one line past the end when something is left open: point at the last line instead.
-      const lines = source.replace(/\n+$/, "").split("\n").length;
-      throw error.line !== null && error.line > lines ? new DiagramError(error.message, lines, error.detail) : error;
+      throw diagramProblem(source, e);
     }
   });
   drawn.set(key, result);

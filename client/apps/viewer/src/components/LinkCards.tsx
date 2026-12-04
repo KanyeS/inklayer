@@ -1,5 +1,5 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Card } from "@inklayer/ui/components/card";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Card } from "@pinmeld/ui/components/card";
 import { ChevronRightIcon } from "lucide-react";
 import { Link } from "@/lib/router";
 

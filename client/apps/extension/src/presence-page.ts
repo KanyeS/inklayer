@@ -1,4 +1,4 @@
-import { type Anchor, type CursorPosition, cursorPositionAt, PresenceLayer, selectionAnchor } from "@inklayer/overlay";
+import { type Anchor, type CursorPosition, cursorPositionAt, PresenceLayer, selectionAnchor } from "@pinmeld/overlay";
 import { PRESENCE_PORT, type PresenceDown, type PresenceUp } from "./lib/presence-protocol";
 
 /**
@@ -26,7 +26,7 @@ export class PresenceClient {
   #reanchorTimer = 0;
   #listeners: (() => void)[] = [];
 
-  /** @param ownElements Inklayer's own elements on the page (the panel), which aren't pointed at or selected. */
+  /** @param ownElements Pinmeld's own elements on the page (the panel), which aren't pointed at or selected. */
   constructor(ownElements: () => Element[] = () => []) {
     this.#isOwn = (el) => this.#layer?.owns(el) === true || ownElements().some((own) => own === el || own.contains(el));
   }

@@ -1,5 +1,5 @@
 /**
- * Markdown from elsewhere made into Inklayer docs: one file, or a whole zip of them (Obsidian vaults, Notion and GitHub
+ * Markdown from elsewhere made into Pinmeld docs: one file, or a whole zip of them (Obsidian vaults, Notion and GitHub
  * wiki exports, our own exports). What it does is the export's portable Markdown in reverse:
  *  - links to this app's docs, comments and tasks become [[Doc]], [[comment:…]] and [[task:…]];
  *  - links between the imported files become [[Folder/Title]] links to the docs they become;
@@ -78,7 +78,7 @@ function wikiLink(target: string, text: string, heading?: string): string {
   return !shown || shown === name || shown === target ? `[[${full}]]` : `[[${full}|${shown.replace(/[[\]|]/g, " ")}]]`;
 }
 
-/** One Markdown link or picture, as Inklayer has it (or as it was, if there's nothing better). */
+/** One Markdown link or picture, as Pinmeld has it (or as it was, if there's nothing better). */
 function convertLink(
   whole: string,
   bang: string,
@@ -113,7 +113,7 @@ function convertLink(
   return target ? wikiLink(target, text, heading) : whole;
 }
 
-/** The file's Markdown as an Inklayer doc's: links, pictures and mentions made Inklayer's own. `path` is where it was in the zip. */
+/** The file's Markdown as a Pinmeld doc's: links, pictures and mentions made Pinmeld's own. `path` is where it was in the zip. */
 export function importableMarkdown(text: string, path: string, ctx: ImportContext): string {
   const code = codeRanges(text);
   const inCode = (at: number) => code.some(([a, b]) => at >= a && at < b);

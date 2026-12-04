@@ -38,6 +38,11 @@ const diagramHooks = new WeakMap<HTMLElement, DiagramHooks>();
 let watchingTheme = false;
 
 async function diagrams(root: HTMLElement, hooks: DiagramHooks): Promise<void> {
+  // Numbered from 1 in the doc's order, as the server counts them (diagram problems, links with ?diagram=2), so a
+  // browser can find one: [data-diagram="2"].
+  root.querySelectorAll<HTMLElement>(".mermaid-diagram[data-source]").forEach((el, i) => {
+    el.dataset.diagram = String(i + 1);
+  });
   const elements = root.querySelectorAll<HTMLElement>(".mermaid-diagram[data-source]:not([data-done])");
   if (elements.length === 0) return;
   // Diagrams on the page are redrawn in the new colours when the theme changes.

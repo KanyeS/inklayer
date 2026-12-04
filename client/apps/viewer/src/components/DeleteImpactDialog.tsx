@@ -1,4 +1,4 @@
-import type { StoragePreviewResponse } from "@inklayer/api";
+import type { StoragePreviewResponse } from "@pinmeld/api";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -7,10 +7,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@inklayer/ui/components/alert-dialog";
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { Spinner } from "@inklayer/ui/components/spinner";
+} from "@pinmeld/ui/components/alert-dialog";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { Spinner } from "@pinmeld/ui/components/spinner";
 import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorText } from "@/components/Layout";

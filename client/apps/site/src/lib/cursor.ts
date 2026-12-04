@@ -1,4 +1,4 @@
-import { anchorFor, documentBox, type Point } from "@inklayer/overlay";
+import { anchorFor, documentBox, type Point } from "@pinmeld/overlay";
 import { textRange } from "./dom";
 import type { Person } from "./people";
 import type { Ctx } from "./scene";

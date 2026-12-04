@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { commentParts, stopPropagation } from "@inklayer/overlay";
+import { commentParts, stopPropagation } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { TrackerChoice } from "../../lib/live";
@@ -102,7 +102,7 @@ export class CommentParts {
     if (!this.#ctx.init.features.bugContext) return null;
     const kinds = new Set(a.media?.map((m) => m.kind));
     if (!a.hasScreenshot && kinds.size === 0) return null;
-    // The full-page screenshot opens on the comment's page in Inklayer (which signs you in if needed).
+    // The full-page screenshot opens on the comment's page in Pinmeld (which signs you in if needed).
     const fullPage = kinds.has("fullpage") && (
       <a
         className="link"

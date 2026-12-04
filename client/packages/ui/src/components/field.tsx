@@ -1,7 +1,7 @@
 "use client";
 
-import { Label } from "@inklayer/ui/components/label";
-import { Separator } from "@inklayer/ui/components/separator";
+import { Label } from "@pinmeld/ui/components/label";
+import { Separator } from "@pinmeld/ui/components/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { useMemo } from "react";

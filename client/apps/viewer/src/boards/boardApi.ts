@@ -1,4 +1,4 @@
-import type { BoardDocCardResponse } from "@inklayer/api";
+import type { BoardDocCardResponse } from "@pinmeld/api";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 

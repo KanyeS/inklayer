@@ -69,7 +69,7 @@ export class PresenceLayer {
   constructor(doc: Document, options: { within?: HTMLElement; avatars?: boolean } = {}) {
     this.#doc = doc;
     this.#within = options.within ?? null;
-    this.#host = doc.createElement("inklayer-presence");
+    this.#host = doc.createElement("pinmeld-presence");
     this.#host.setAttribute(
       "style",
       this.#within
@@ -92,7 +92,7 @@ export class PresenceLayer {
     this.#renderAvatars();
   }
 
-  /** True for Inklayer's own presence elements. */
+  /** True for Pinmeld's own presence elements. */
   owns(el: Element): boolean {
     return el === this.#host;
   }

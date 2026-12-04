@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function tokenFile(contents?: object): string {
-  const dir = mkdtempSync(join(tmpdir(), "inklayer-auth-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "pinmeld-auth-test-"));
   dirs.push(dir);
   const file = join(dir, "review.json");
   if (contents) writeFileSync(file, JSON.stringify(contents));
@@ -30,12 +30,12 @@ function tokenServer() {
   return { forms, fetch: fetchImpl as unknown as typeof fetch };
 }
 
-const SERVER = "https://inklayer.example/some/path";
+const SERVER = "https://pinmeld.example/some/path";
 
 describe("review helper sign-in", () => {
   it("uses a saved token while it's valid", async () => {
     const file = tokenFile({
-      "https://inklayer.example": { accessToken: "saved", refreshToken: "r", expiresAt: Date.now() + 600_000 },
+      "https://pinmeld.example": { accessToken: "saved", refreshToken: "r", expiresAt: Date.now() + 600_000 },
     });
     const server = tokenServer();
     const auth = new Auth({ serverUrl: SERVER, file, fetch: server.fetch });
@@ -45,7 +45,7 @@ describe("review helper sign-in", () => {
 
   it("refreshes an expired token, and saves the new one where only the person can read it", async () => {
     const file = tokenFile({
-      "https://inklayer.example": { accessToken: "old", refreshToken: "refresh-old", expiresAt: Date.now() - 1 },
+      "https://pinmeld.example": { accessToken: "old", refreshToken: "refresh-old", expiresAt: Date.now() - 1 },
       "https://other.example": { accessToken: "other", refreshToken: null, expiresAt: 0 },
     });
     const server = tokenServer();
@@ -57,7 +57,7 @@ describe("review helper sign-in", () => {
       client_id: CLIENT_ID,
     });
     const saved = JSON.parse(readFileSync(file, "utf8"));
-    expect(saved["https://inklayer.example"].refreshToken).toBe("refresh-1");
+    expect(saved["https://pinmeld.example"].refreshToken).toBe("refresh-1");
     expect(saved["https://other.example"].accessToken).toBe("other");
     expect(statSync(file).mode & 0o777).toBe(0o600);
   });
@@ -85,7 +85,7 @@ describe("review helper sign-in", () => {
 
     expect(await auth.accessToken()).toBe("access-1");
     const asked = new URL(opened[0] ?? "");
-    expect(asked.origin + asked.pathname).toBe("https://inklayer.example/connect/authorize");
+    expect(asked.origin + asked.pathname).toBe("https://pinmeld.example/connect/authorize");
     expect(asked.searchParams.get("client_id")).toBe(CLIENT_ID);
     expect(asked.searchParams.get("code_challenge_method")).toBe("S256");
     expect(asked.searchParams.get("redirect_uri")).toMatch(/^http:\/\/127\.0\.0\.1:4782[123]\/callback$/);
@@ -117,7 +117,7 @@ describe("review helper sign-in", () => {
 
   it("says when the server refuses", async () => {
     const file = tokenFile({
-      "https://inklayer.example": { accessToken: "old", refreshToken: "revoked", expiresAt: 0 },
+      "https://pinmeld.example": { accessToken: "old", refreshToken: "revoked", expiresAt: 0 },
     });
     const refused = vi.fn(async () =>
       Response.json({ error: "invalid_grant", error_description: "The token was revoked." }, { status: 400 }),

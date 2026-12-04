@@ -10,8 +10,8 @@ import {
   type OverlayMessage,
   shadowTokens,
   type Tool,
-} from "@inklayer/overlay";
-import themeTokens from "@inklayer/ui/tokens.css?inline";
+} from "@pinmeld/overlay";
+import themeTokens from "@pinmeld/ui/tokens.css?inline";
 import { type ComponentChild, render } from "preact";
 import type { LiveAnnotation, LiveInit, LivePage, LiveProject, PullRequestPage } from "../lib/live";
 import type { RecorderState } from "../lib/recorder-protocol";
@@ -20,6 +20,7 @@ import { Captures } from "./captures";
 import { Carry, scopeFor } from "./carry";
 import { commentActions } from "./comment-actions";
 import type { PageAnnotation, PanelContext, View } from "./context";
+import { FeaturePick, startingProduct } from "./feature-pick";
 import { FlashNote } from "./flash-note";
 import type { Scope } from "./format";
 import { HoverBubbles } from "./hover-bubbles";
@@ -137,6 +138,7 @@ export class LiveSession {
   #error = "";
   /** A short message under the header (sharing results, how to move the panel). */
   readonly #note = new FlashNote(() => this.#render());
+  readonly #features = new FeaturePick(() => this.#render());
   /** The last "Share this page" link, shown until closed. */
   readonly #share = new ShareFlow(
     () => this.#render(),
@@ -163,12 +165,8 @@ export class LiveSession {
     this.#init = init;
     this.#pullRequest = init.pullRequest;
     this.#projects = new Map(init.projects.map((p) => [p.id, p]));
-    const commentable = init.projects.filter((p) => p.canComment);
     this.#site = new SiteProduct((init.siteProjectIds ?? []).filter((id) => this.#projects.has(id)));
-    // New comments go where they last went, preferring the products this site shows, so they stay in view.
-    const shown = commentable.filter((p) => this.#site.shows(p.id));
-    const pick = (list: LiveProject[]) => list.find((p) => p.id === init.lastProjectId) ?? list[0];
-    this.#target = pick(shown) ?? pick(commentable) ?? null;
+    this.#target = startingProduct(init, (id) => this.#site.shows(id));
     this.#setPages(init.pages);
 
     [this.#host, this.#shadow, this.#root] = panelHost(PANEL_STYLES);
@@ -329,7 +327,7 @@ export class LiveSession {
     );
   }
 
-  /** Inklayer was paused: takes the panel, marks and bubbles off the page, and stops following it. */
+  /** Pinmeld was paused: takes the panel, marks and bubbles off the page, and stops following it. */
   stop(): void {
     if (this.#stopping.signal.aborted) return;
     this.#stopping.abort();
@@ -558,6 +556,7 @@ export class LiveSession {
         anchor: draft.anchor,
         geometry: draft.geometry,
         viewportWidth: draft.viewportWidth,
+        ...this.#features.request(this.#draftNumber, from?.projectId ?? target.id),
       });
       const note = await this.#captures.attach(created.id, draft, [this.#host, this.#bubbles.host], !from);
       this.#carry.clear();
@@ -601,8 +600,7 @@ export class LiveSession {
 
   /* ------------------------------------------------------------------ rendering */
 
-  /** Redraws the panel and bubbles. Preact updates what changed, so boxes being typed in keep their text and focus. */
-  /** Draws the panel; places it and (unless only it changed, as when typing) the bubbles in the next frame. */
+  /** Draws the panel (Preact keeps typed text and focus); places it and, unless only it changed, the bubbles next frame. */
   #render(bubbles = true): void {
     render(this.#draw(), this.#root);
     this.#nextFrame.request(bubbles);
@@ -734,6 +732,7 @@ export class LiveSession {
         this.#scope = scope;
         this.#render();
       }),
+      feature: this.#target && this.#features.view(this.#draftNumber, this.#target.id),
       busy: this.#busy,
       issueTitleHint: this.#init.features.issueTrackers,
       improve: this.#improver.forDraft(),

@@ -1,8 +1,8 @@
-import type { ShareResponse } from "@inklayer/api";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
+import type { ShareResponse } from "@pinmeld/api";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, Globe, Link2 } from "lucide-react";
 import { useState } from "react";

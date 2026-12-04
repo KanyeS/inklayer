@@ -64,8 +64,8 @@ export const MARKDOWN_EXAMPLES: { title: string; examples: MarkdownExample[] }[]
   {
     title: "Links, images, tables and code",
     examples: [
-      { label: "Link", snippet: "[Inklayer](https://inklayer.online)", format: "link" },
-      { label: "Bare address", snippet: "https://inklayer.online", note: "Becomes a link by itself." },
+      { label: "Link", snippet: "[Pinmeld](https://pinmeld.online)", format: "link" },
+      { label: "Bare address", snippet: "https://pinmeld.online", note: "Becomes a link by itself." },
       {
         label: "Image",
         snippet: "![Checkout on iPhone SE](https://example.com/checkout.png)",
@@ -108,7 +108,7 @@ export const MARKDOWN_EXAMPLES: { title: string; examples: MarkdownExample[] }[]
     ],
   },
   {
-    title: "Inklayer",
+    title: "Pinmeld",
     examples: [
       {
         label: "Link a doc",

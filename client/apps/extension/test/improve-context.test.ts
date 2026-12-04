@@ -1,4 +1,4 @@
-import { anchorFor } from "@inklayer/overlay";
+import { anchorFor } from "@pinmeld/overlay";
 import { afterEach, describe, expect, it } from "vitest";
 import { capPage } from "../src/lib/claude-helper";
 import { pageForImprove } from "../src/live/improve-context";

@@ -1,13 +1,13 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { cn } from "@inklayer/ui/lib/utils";
+} from "@pinmeld/ui/components/dropdown-menu";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
   Braces,
@@ -32,6 +32,7 @@ import { PeopleHere, SaveStatus, TitleRow } from "@/docs/doc-view/DocHeader";
 import { OrgShareButton } from "@/docs/doc-view/OrgShareDialog";
 import { useSessionState } from "@/docs/doc-view/useSessionState";
 import { type DocTree, docsApi } from "@/docs/docsApi";
+import { spaceOf, summaryDocs } from "@/docs/links";
 import { queries } from "@/lib/queries";
 import { navigate } from "@/lib/router";
 import { type GroupBy, KanbanColumns } from "./KanbanColumns";
@@ -96,7 +97,7 @@ export function KanbanView({ orgId, docId, tree }: { orgId: string; docId: strin
   useEffect(() => {
     const s = new DocSession(docId);
     s.shareAwareness = liveCursors;
-    s.markdown = () => summaryMarkdown(s.doc, new Map(treeRef.current.docs.map((d) => [d.id, d])));
+    s.markdown = () => summaryMarkdown(s.doc, summaryDocs(treeRef.current, spaceOf(treeRef.current, docId)));
     setSession(s);
     void s.open();
     return () => {
@@ -277,10 +278,10 @@ function KanbanBody({
   useEffect(() => {
     const onNavigate = () => setOpenKey(taskInUrl());
     window.addEventListener("popstate", onNavigate);
-    window.addEventListener("inklayer:navigate", onNavigate);
+    window.addEventListener("pinmeld:navigate", onNavigate);
     return () => {
       window.removeEventListener("popstate", onNavigate);
-      window.removeEventListener("inklayer:navigate", onNavigate);
+      window.removeEventListener("pinmeld:navigate", onNavigate);
     };
   }, []);
   const selected = useMemo(() => {

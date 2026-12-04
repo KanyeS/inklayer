@@ -1,7 +1,7 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Textarea } from "@inklayer/ui/components/textarea";
-import { cn } from "@inklayer/ui/lib/utils";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Textarea } from "@pinmeld/ui/components/textarea";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -137,8 +137,8 @@ export function SiteView({ orgId, docId }: { orgId: string; docId: string }) {
 
       {live ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          Open the site and comment on it with the Inklayer extension, as on any page. Everyone sees a short warning
-          that it isn't part of Inklayer before it opens. Comments left on it show next to it in the{" "}
+          Open the site and comment on it with the Pinmeld extension, as on any page. Everyone sees a short warning that
+          it isn't part of Pinmeld before it opens. Comments left on it show next to it in the{" "}
           <Link to={`/orgs/${orgId}/graph`}>graph</Link>.
         </p>
       ) : (
@@ -255,7 +255,7 @@ function Requirements() {
       </ul>
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-        Each site runs sandboxed: it can't reach Inklayer, your session or anything else here, and it can only load from
+        Each site runs sandboxed: it can't reach Pinmeld, your session or anything else here, and it can only load from
         the addresses its own files name.
       </p>
     </div>

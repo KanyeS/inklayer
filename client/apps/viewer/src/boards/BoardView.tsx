@@ -1,12 +1,12 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
+} from "@pinmeld/ui/components/dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import { Braces, Building2, Download, FileCode, FileDown, History, Image, Printer, Shapes, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import { PeopleHere, SaveStatus, TitleRow } from "@/docs/doc-view/DocHeader";
 import { OrgShareButton } from "@/docs/doc-view/OrgShareDialog";
 import { useSessionState } from "@/docs/doc-view/useSessionState";
 import { type DocTree, docsApi } from "@/docs/docsApi";
+import { spaceOf, summaryDocs } from "@/docs/links";
 import { queries } from "@/lib/queries";
 import { navigate } from "@/lib/router";
 import { BoardCanvas } from "./BoardCanvas";
@@ -45,7 +46,7 @@ export function BoardView({ orgId, docId, tree }: { orgId: string; docId: string
     const s = new DocSession(docId);
     s.shareAwareness = liveCursors;
     // Links in the summary are written as this organisation's docs are named now, so they follow renames.
-    s.markdown = () => summaryMarkdown(s.doc, new Map(treeRef.current.docs.map((d) => [d.id, d])));
+    s.markdown = () => summaryMarkdown(s.doc, summaryDocs(treeRef.current, spaceOf(treeRef.current, docId)));
     setSession(s);
     void s.open();
     return () => {

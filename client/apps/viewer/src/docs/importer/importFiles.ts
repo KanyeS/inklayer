@@ -6,8 +6,8 @@ import {
   importableMarkdown,
   mentionedNames,
   planDocImport,
-} from "@inklayer/docs/docImport";
-import { unzip } from "@inklayer/docs/unzip";
+} from "@pinmeld/docs/docImport";
+import { unzip } from "@pinmeld/docs/unzip";
 import {
   type BoardImportResult,
   boardFromJson,
@@ -83,9 +83,9 @@ export async function previewImport(files: File[], folder: string, tree: DocTree
         const title = freeTitle(tree, folder, typeof json.title === "string" ? json.title : baseName(name), used);
         if (isKanbanJson(json)) items.push({ kind: "kanban", title, data: kanbanFromJson(json), source: name });
         else if (isBoardJson(json)) items.push({ kind: "board", title, data: boardFromJson(json), source: name });
-        else problems.push(`${name}: not a kanban or board export from Inklayer.`);
+        else problems.push(`${name}: not a kanban or board export from Pinmeld.`);
       } else {
-        problems.push(`${name}: import Markdown (.md), a .zip of it, a .csv or an Inklayer .json export.`);
+        problems.push(`${name}: import Markdown (.md), a .zip of it, a .csv or a Pinmeld .json export.`);
       }
     } catch (e) {
       problems.push(`${name}: ${(e as Error).message}`);
@@ -125,13 +125,14 @@ export interface ImportResult {
 /** Makes the docs a plan says, linking them to each other and to docs already here. */
 async function importDocs(
   orgId: string,
+  space: string | null,
   plan: ImportPlan,
   tree: DocTree,
   progress: (text: string) => void,
 ): Promise<ImportResult> {
   const made: ImportResult["made"] = [];
   const notes: string[] = [];
-  for (const path of plan.folders) await docsApi.createFolder(orgId, path).catch(() => undefined); // may exist already
+  for (const path of plan.folders) await docsApi.createFolder(orgId, path, space).catch(() => undefined); // may exist already
 
   const target = (folder: string, title: string) => (folder ? `${folder}/${title}` : title);
   const byPath = new Map(plan.docs.map((d) => [d.path, target(d.folder, d.title)]));
@@ -158,7 +159,7 @@ async function importDocs(
   for (const [i, planned] of plan.docs.entries()) {
     progress(`Making docs: ${i + 1} of ${plan.docs.length}`);
     try {
-      const created = await docsApi.create(orgId, planned.title, planned.folder, "doc");
+      const created = await docsApi.create(orgId, planned.title, planned.folder, "doc", space);
       const text = importableMarkdown(planned.text, planned.path, context);
       if (text.trim()) await editDoc(created.id, (t) => t.insert(0, text));
       made.push({ id: created.id, kind: "doc", title: planned.title });
@@ -170,9 +171,10 @@ async function importDocs(
   return { made, notes };
 }
 
-/** Makes everything in the preview, one after another. */
+/** Makes everything in the preview, one after another, in `space` (a product, or null for General). */
 export async function runImport(
   orgId: string,
+  space: string | null,
   preview: ImportPreview,
   folder: string,
   tree: DocTree,
@@ -186,7 +188,7 @@ export async function runImport(
   for (const item of ordered) {
     try {
       if (item.kind === "docs") {
-        const done = await importDocs(orgId, item.plan, tree, progress);
+        const done = await importDocs(orgId, space, item.plan, tree, progress);
         result.made.push(...done.made);
         result.notes.push(...done.notes);
         docsChanged ||= done.made.length > 0;
@@ -198,7 +200,14 @@ export async function runImport(
       }
       if (item.kind === "kanban") {
         progress(`Making the kanban ${item.title}…`);
-        const done: KanbanImportResult = await createKanbanFromImport(orgId, folder, item.title, item.data, docs);
+        const done: KanbanImportResult = await createKanbanFromImport(
+          orgId,
+          folder,
+          item.title,
+          item.data,
+          docs,
+          space,
+        );
         result.made.push({ id: done.id, kind: "kanban", title: item.title });
         if (done.unknownPeople.length) {
           result.notes.push(
@@ -207,7 +216,7 @@ export async function runImport(
         }
       } else {
         progress(`Making the board ${item.title}…`);
-        const done: BoardImportResult = await createBoardFromImport(orgId, folder, item.title, item.data, docs);
+        const done: BoardImportResult = await createBoardFromImport(orgId, folder, item.title, item.data, docs, space);
         result.made.push({ id: done.id, kind: "board", title: item.title });
         if (done.asNotes) {
           result.notes.push(

@@ -1,5 +1,5 @@
-import { h, lineIcon, shadowTokens } from "@inklayer/overlay";
-import tokens from "@inklayer/ui/tokens.css?inline";
+import { h, lineIcon, shadowTokens } from "@pinmeld/overlay";
+import tokens from "@pinmeld/ui/tokens.css?inline";
 import type { Comment } from "./marks";
 import cardCss from "./styles/cards.css?inline";
 

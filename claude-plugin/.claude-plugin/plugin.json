@@ -1,17 +1,17 @@
 {
-  "name": "inklayer",
-  "displayName": "Inklayer",
-  "description": "Improve Inklayer comment drafts with your own Claude Code, let Claude review pages in a browser and leave comments with screenshots and recordings, and publish prototypes as hosted sites.",
-  "author": { "name": "Inklayer", "url": "https://github.com/KanyeS/inklayer" },
-  "homepage": "https://github.com/KanyeS/inklayer/tree/main/claude-plugin",
-  "repository": "https://github.com/KanyeS/inklayer",
+  "name": "pinmeld",
+  "displayName": "Pinmeld",
+  "description": "Improve Pinmeld comment drafts with your own Claude Code, let Claude review pages in a browser and leave comments with screenshots and recordings, and publish prototypes as hosted sites.",
+  "author": { "name": "Pinmeld", "url": "https://github.com/KanyeS/pinmeld" },
+  "homepage": "https://github.com/KanyeS/pinmeld/tree/main/claude-plugin",
+  "repository": "https://github.com/KanyeS/pinmeld",
   "license": "Apache-2.0",
-  "keywords": ["inklayer", "comments", "review", "browser", "playwright"],
+  "keywords": ["pinmeld", "comments", "review", "browser", "playwright"],
   "userConfig": {
     "server_url": {
       "type": "string",
-      "title": "Inklayer server",
-      "description": "Your Inklayer server's address, such as https://inklayer.example.com. The review helper signs in to it and leaves comments there.",
+      "title": "Pinmeld server",
+      "description": "Your Pinmeld server's address, such as https://pinmeld.example.com. The review helper signs in to it and leaves comments there.",
       "required": true
     }
   }

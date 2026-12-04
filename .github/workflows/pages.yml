@@ -1,7 +1,7 @@
 name: Website
 
 # Builds the showcase (client/apps/site, which uses the extension's own overlay code) and publishes it to GitHub Pages
-# at https://inklayer.online. One-time setup: Settings → Pages → Source: "GitHub Actions", custom domain inklayer.online.
+# at https://pinmeld.online. One-time setup: Settings → Pages → Source: "GitHub Actions", custom domain pinmeld.online.
 on:
   push:
     branches: [main]

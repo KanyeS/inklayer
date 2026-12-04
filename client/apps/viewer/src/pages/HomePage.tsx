@@ -1,5 +1,5 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
 import { useQuery } from "@tanstack/react-query";
 import { Bot, ChevronRight } from "lucide-react";
 import { useLayoutEffect } from "react";
@@ -58,7 +58,7 @@ function ConnectAssistantPrompt() {
     <div className="mt-10 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 text-sm">
       <Bot className="size-5 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
-        <span className="font-medium">Use Inklayer from Claude or your editor.</span>{" "}
+        <span className="font-medium">Use Pinmeld from Claude or your editor.</span>{" "}
         <span className="text-muted-foreground">Read and reply to comments and edit docs from your AI assistant.</span>
       </span>
       <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/settings/connected-apps" />}>
@@ -75,6 +75,6 @@ function useForwardMovedSections() {
     const id = location.hash.slice(1);
     if (!MOVED_TO_SETTINGS.includes(id)) return;
     history.replaceState(history.state, "", `/settings/${id}${location.search}`);
-    window.dispatchEvent(new Event("inklayer:navigate"));
+    window.dispatchEvent(new Event("pinmeld:navigate"));
   }, []);
 }

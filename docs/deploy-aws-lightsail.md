@@ -1,6 +1,6 @@
-# Deploying Inklayer on AWS Lightsail (~$7/month)
+# Deploying Pinmeld on AWS Lightsail (~$7/month)
 
-This guide runs Inklayer on a single Lightsail instance:
+This guide runs Pinmeld on a single Lightsail instance:
 - **HTTPS:** automatic, through Caddy and Let's Encrypt.
 - **Database:** a SQLite file on the instance's SSD.
 - **Backup:** to S3 through [Litestream](https://litestream.io), uploading changes every 15 minutes, with 7 days of point-in-time history. Change how often with `LITESTREAM_SYNC_INTERVAL` in `.env`: more often loses less if the disk dies, but each upload is a billed S3 request.
@@ -12,7 +12,7 @@ This guide runs Inklayer on a single Lightsail instance:
         │    Caddy    │   automatic HTTPS
         └──────┬──────┘
         ┌──────▼──────┐        ┌────────────┐
-        │  Inklayer   │──────▶ │ inklayer.db│ (SQLite, WAL)
+        │  Pinmeld   │──────▶ │ pinmeld.db│ (SQLite, WAL)
         │   server    │        └─────┬──────┘
         └─────────────┘              │ streamed changes
                               ┌──────▼──────┐        ┌───────────┐
@@ -34,14 +34,14 @@ Check current prices at <https://aws.amazon.com/lightsail/pricing/>. The $5 plan
 
 This is the default setup (`LITESTREAM_AUTH=keys`): an S3 bucket, and an access key that can only reach that bucket. To avoid storing a key on the server, see [Keyless backups](#keyless-backups-optional) instead, and skip this step.
 
-1. **Create the buckets.** In the S3 console, create a bucket such as `acme-inklayer-backups` for the database, in the same region you'll use for Lightsail, and a second one such as `acme-inklayer-keys` for the server's [keys](#keys). Keep **Block all public access** on for both.
-2. **Create a policy.** In IAM → Policies → Create policy → JSON, paste [`deploy/lightsail/iam-policy.json`](../deploy/lightsail/iam-policy.json), replacing `YOUR-INKLAYER-BACKUPS` and `YOUR-INKLAYER-KEYS` with your bucket names. Name it `inklayer-litestream`.
-3. **Create a user.** In IAM → Users → Create user, name it `inklayer-litestream` with no console access, and attach only that policy.
+1. **Create the buckets.** In the S3 console, create a bucket such as `acme-pinmeld-backups` for the database, in the same region you'll use for Lightsail, and a second one such as `acme-pinmeld-keys` for the server's [keys](#keys). Keep **Block all public access** on for both.
+2. **Create a policy.** In IAM → Policies → Create policy → JSON, paste [`deploy/lightsail/iam-policy.json`](../deploy/lightsail/iam-policy.json), replacing `YOUR-PINMELD-BACKUPS` and `YOUR-PINMELD-KEYS` with your bucket names. Name it `pinmeld-litestream`.
+3. **Create a user.** In IAM → Users → Create user, name it `pinmeld-litestream` with no console access, and attach only that policy.
 4. **Create an access key.** On that user, go to Security credentials → Create access key and choose "Application running outside AWS". Save both values; you'll need them in step 5.
-5. **Clean up old backup files.** Litestream deletes snapshots older than 7 days itself, but not the smaller backup files between them, so the bucket grows by a few MB a day without this. With your own AWS credentials (the `inklayer-litestream` key isn't allowed), apply [`deploy/lightsail/s3-lifecycle.json`](../deploy/lightsail/s3-lifecycle.json):
+5. **Clean up old backup files.** Litestream deletes snapshots older than 7 days itself, but not the smaller backup files between them, so the bucket grows by a few MB a day without this. With your own AWS credentials (the `pinmeld-litestream` key isn't allowed), apply [`deploy/lightsail/s3-lifecycle.json`](../deploy/lightsail/s3-lifecycle.json):
 
    ```bash
-   aws s3api put-bucket-lifecycle-configuration --bucket acme-inklayer-backups \
+   aws s3api put-bucket-lifecycle-configuration --bucket acme-pinmeld-backups \
      --lifecycle-configuration file://deploy/lightsail/s3-lifecycle.json
    ```
 
@@ -51,7 +51,7 @@ The key can read and write the backups bucket, and only upload to the keys bucke
 
 ## 2. Create the Google sign-in client
 
-Inklayer never stores passwords; everyone signs in through single sign-on. This step sets up Google. To use JumpCloud, Okta, Entra ID or another OpenID Connect provider instead of (or as well as) Google, follow [sso-oidc.md](sso-oidc.md) and set the `OIDC_*` values in step 5.
+Pinmeld never stores passwords; everyone signs in through single sign-on. This step sets up Google. To use JumpCloud, Okta, Entra ID or another OpenID Connect provider instead of (or as well as) Google, follow [sso-oidc.md](sso-oidc.md) and set the `OIDC_*` values in step 5.
 
 1. **Create or choose a project** in [Google Cloud Console](https://console.cloud.google.com/).
 2. **Set up the consent screen.** Go to APIs & Services → OAuth consent screen (Google Auth Platform → Branding/Audience):
@@ -60,7 +60,7 @@ Inklayer never stores passwords; everyone signs in through single sign-on. This 
    - **Publishing status:** for **External**, set it to **In production**. In "Testing", only the test users you list can sign in.
 3. **Create the client.** Go to APIs & Services → Credentials → **Create credentials → OAuth client ID**:
    - **Application type:** **Web application**.
-   - **Authorised redirect URI:** `https://inklayer.example.com/auth/callback/google`, using your domain.
+   - **Authorised redirect URI:** `https://pinmeld.example.com/auth/callback/google`, using your domain.
 4. **Save the credentials.** Copy the **Client ID** and **Client secret**; they go into `.env` in step 5.
 
 ## 3. Create the Lightsail instance
@@ -69,7 +69,7 @@ Inklayer never stores passwords; everyone signs in through single sign-on. This 
 2. **Attach a static IP.** In Networking → Create static IP, attach it to the instance. A static IP is free while attached.
 3. **Open the firewall.** In the instance's Networking tab, under the IPv4 firewall, add **HTTPS (443)**. **SSH (22)** and **HTTP (80)** are open by default. Caddy needs port 80 for Let's Encrypt validation and HTTP→HTTPS redirects.
 4. **Turn on snapshots.** In the instance's Snapshots tab, turn on **automatic snapshots**. They cost a few cents a month and act as a second safety net.
-5. **Point DNS at the server.** At your DNS provider, create an `A` record for `inklayer.example.com` pointing at the static IP. If the DNS provider is Cloudflare, turn its proxy off ("DNS only"), so Caddy can get its certificate.
+5. **Point DNS at the server.** At your DNS provider, create an `A` record for `pinmeld.example.com` pointing at the static IP. If the DNS provider is Cloudflare, turn its proxy off ("DNS only"), so Caddy can get its certificate.
 
 ## 4. Publish the server image
 
@@ -80,54 +80,54 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The **Release image** workflow pushes `ghcr.io/<owner>/inklayer-server:0.1.0` and `:latest`, for both amd64 and arm64, and the optional diagrams service as `ghcr.io/<owner>/inklayer-diagrams` with the same tags (see [Diagrams](#diagrams-optional)).
+The **Release image** workflow pushes `ghcr.io/<owner>/pinmeld-server:0.1.0` and `:latest`, for both amd64 and arm64.
 
-> GitHub creates new container packages as **private**. Either make the package public (GitHub → your profile → Packages → inklayer-server → Package settings → Change visibility), or run `docker login ghcr.io` on the instance with a token that has the `read:packages` scope.
+> GitHub creates new container packages as **private**. Either make the package public (GitHub → your profile → Packages → pinmeld-server → Package settings → Change visibility), or run `docker login ghcr.io` on the instance with a token that has the `read:packages` scope.
 
 ## 5. Install on the instance
 
 SSH in from the Lightsail console's "Connect using SSH", or with your key. Then:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/<owner>/inklayer/main/deploy/lightsail/bootstrap.sh
+curl -fsSLO https://raw.githubusercontent.com/<owner>/pinmeld/main/deploy/lightsail/bootstrap.sh
 less bootstrap.sh                                   # review it
-sudo INKLAYER_REPO_RAW=https://raw.githubusercontent.com/<owner>/inklayer/main bash bootstrap.sh
+sudo PINMELD_REPO_RAW=https://raw.githubusercontent.com/<owner>/pinmeld/main bash bootstrap.sh
 exit                                                # log back in so the docker group membership applies
 ```
 
-The script adds a 1 GB swap file, installs Docker, turns on automatic security updates, and puts the deployment files in `/opt/inklayer`.
+The script adds a 1 GB swap file, installs Docker, turns on automatic security updates, and puts the deployment files in `/opt/pinmeld`.
 
 Next, edit the configuration:
 
 ```bash
-cd /opt/inklayer
+cd /opt/pinmeld
 nano .env
 ```
 
 | Variable | Example |
 |---|---|
-| `INKLAYER_IMAGE` | `ghcr.io/<owner>/inklayer-server:0.1.0` (pin a version; `latest` works but makes updates less predictable) |
-| `INKLAYER_DOMAIN` | `inklayer.example.com` |
+| `PINMELD_IMAGE` | `ghcr.io/<owner>/pinmeld-server:0.1.0` (pin a version; `latest` works but makes updates less predictable) |
+| `PINMELD_DOMAIN` | `pinmeld.example.com` |
 | `ACME_EMAIL` | your email address, for certificate expiry notices |
-| `LITESTREAM_BUCKET` | `acme-inklayer-backups` |
-| `KEYS_BACKUP_BUCKET` | `acme-inklayer-keys` |
+| `LITESTREAM_BUCKET` | `acme-pinmeld-backups` |
+| `KEYS_BACKUP_BUCKET` | `acme-pinmeld-keys` |
 | `AWS_REGION` | `us-east-1` |
 | `LITESTREAM_AUTH` | `keys` (default), or `instance` for [keyless backups](#keyless-backups-optional) |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | from step 1 (leave empty with `LITESTREAM_AUTH=instance`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from step 2 (leave empty if you only use an OIDC provider) |
 | `OIDC_*` | optional: your OIDC provider, see [sso-oidc.md](sso-oidc.md) |
-| `INKLAYER_BOOTSTRAP_ADMINS` | the email address you sign in with. It becomes an instance administrator on first sign-in. |
-| `INKLAYER_EXTENSION_REDIRECT_URIS` | leave empty. The official extension is always allowed; this is only for builds with a different extension ID. |
+| `PINMELD_BOOTSTRAP_ADMINS` | the email address you sign in with. It becomes an instance administrator on first sign-in. |
+| `PINMELD_EXTENSION_REDIRECT_URIS` | leave empty. The official extension is always allowed; this is only for builds with a different extension ID. |
 
 Then start the stack:
 
 ```bash
 docker compose up -d
 docker compose ps
-curl -fsS https://inklayer.example.com/health/ready     # → Healthy
+curl -fsS https://pinmeld.example.com/health/ready     # → Healthy
 ```
 
-Open `https://inklayer.example.com/auth/login` and sign in with the bootstrap admin account. Then create your organisation and invite people with the API (`POST /api/orgs`, `POST /api/orgs/{id}/invitations`). A web UI for this comes with the viewer.
+Open `https://pinmeld.example.com/auth/login` and sign in with the bootstrap admin account. Then create your organisation and invite people with the API (`POST /api/orgs`, `POST /api/orgs/{id}/invitations`). A web UI for this comes with the viewer.
 
 On first start, the services run in this order:
 1. `volume-init` sets permissions on the data volume.
@@ -135,33 +135,22 @@ On first start, the services run in this order:
 3. The server creates a new database.
 4. Litestream starts streaming it to S3, and `keys-backup` uploads the new keys to the keys bucket.
 
-## Diagrams (optional)
+## Diagrams
 
-The diagrams service lets AI assistants connected over MCP find out which of a doc's mermaid diagrams can't be drawn
-(`create_doc`, `edit_doc` and `read_doc` say so, with the doc line), and draw diagrams as PNG, animated GIF or SVG
-(`render_diagram`). It runs the viewer's own drawing code in headless Chromium. Without it, everything else works the
-same and `render_diagram` isn't offered.
+AI assistants connected over MCP find out which of a doc's mermaid diagrams can't be drawn: `create_doc`, `edit_doc`
+and `read_doc` say so, with the doc line. The server checks them itself, with mermaid's own parser in an embedded
+JavaScript engine (V8, through ClearScript), so there's nothing extra to run. It reads diagrams without drawing them,
+so it can miss the rare mistake that only drawing would show.
 
-**Memory.** About 80 MB idle and about 250 MB while in use; the browser closes after two quiet minutes
-(`INKLAYER_DIAGRAMS_IDLE_SECONDS`). The 1 GB plan has only about 330 MB to spare with everything else running, which
-leaves the OS very little while it's in use; the 2 GB plan has room. It's capped at 320 MB and
-restarts if it goes over, and the server carries on without diagram checks meanwhile.
+**Memory.** The engine is loaded on the first check and closed after three quiet minutes: about 115 MB while it's
+loaded, nothing otherwise. Its JavaScript heap is capped, and a check that runs too long or uses too much is
+stopped, so the server carries on without diagram checks for that call. To turn it off, add
+`PINMELD_DIAGRAMS_CHECK=false` to `.env`.
 
-To turn it on, add to `.env` and start it:
-
-```bash
-COMPOSE_PROFILES=diagrams
-INKLAYER_DIAGRAMS_URL=http://diagrams:3000
-INKLAYER_DIAGRAMS_TOKEN=<a long random string>
-INKLAYER_DIAGRAMS_IMAGE=ghcr.io/<owner>/inklayer-diagrams@sha256:<digest>
-```
-
-```bash
-docker compose pull diagrams && docker compose up -d
-```
-
-The image is about 245 MB to download (Playwright's headless Chromium and fonts). Make the `inklayer-diagrams` package public or log in to
-ghcr.io as for the server image.
+**Seeing diagrams.** The server doesn't draw diagrams. `read_doc` and `create_doc` give the doc's address, and
+`?diagram=2` opens it at its second diagram; an assistant with a browser it can take screenshots in, such as the
+Pinmeld review plugin's, can look at it there. People download diagrams as PNG, animated GIF or SVG with the buttons
+on each one.
 
 ## Keyless backups (optional)
 
@@ -169,16 +158,16 @@ Lightsail instances can't have IAM roles, so by default Litestream uses an acces
 
 Trade-offs compared with the default:
 - **Cost:** the smallest Lightsail bucket plan is about $1/month per bucket, compared with a few cents for S3.
-- **Scope:** an attached instance gets full access to its buckets, while the default IAM policy only allows reading, writing and deleting objects, and only uploading keys. So in this mode, the instance can read the keys bucket too: the keys are still kept apart from the database backup, but not out of the server's reach. Use the buckets for Inklayer only.
+- **Scope:** an attached instance gets full access to its buckets, while the default IAM policy only allows reading, writing and deleting objects, and only uploading keys. So in this mode, the instance can read the keys bucket too: the keys are still kept apart from the database backup, but not out of the server's reach. Use the buckets for Pinmeld only.
 
 Setup:
 1. **Create the buckets.** Lightsail → Storage → Create bucket, in the **same region** as the instance, on the smallest plan: one for the database, and one for the [keys](#keys). Leave them private.
-2. **Attach the instance** to both. In each bucket's Permissions tab, under Resource access, choose **Attach instance** and pick your Inklayer instance.
+2. **Attach the instance** to both. In each bucket's Permissions tab, under Resource access, choose **Attach instance** and pick your Pinmeld instance.
 3. **Configure `.env`.** Set `LITESTREAM_BUCKET` and `KEYS_BACKUP_BUCKET` to the buckets' names, `AWS_REGION` to their region, `LITESTREAM_AUTH=instance`, and leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty.
 
 Then continue with step 5 as usual. To check that it works, run `docker compose logs --tail=50 litestream` and look for errors. The `litestream`, `restore`, `keys-backup` and `keys-restore` containers use host networking in this mode, so they can reach the instance metadata service.
 
-Lightsail buckets don't take S3 lifecycle rules, so the cleanup in [step 1](#1-create-the-s3-backup-bucket-and-credentials) isn't available here: hourly backup files older than the snapshots stay until you delete them (everything under `inklayer.db/0001/` older than 8 days can go).
+Lightsail buckets don't take S3 lifecycle rules, so the cleanup in [step 1](#1-create-the-s3-backup-bucket-and-credentials) isn't available here: hourly backup files older than the snapshots stay until you delete them (everything under `pinmeld.db/0001/` older than 8 days can go).
 
 To switch an existing install, set `LITESTREAM_AUTH` and run `docker compose up -d`. A new bucket starts empty, so Litestream writes a fresh full snapshot to it; the old bucket's history isn't copied over.
 
@@ -186,17 +175,17 @@ To switch an existing install, set `LITESTREAM_AUTH` and run `docker compose up 
 
 ### Updating
 ```bash
-cd /opt/inklayer
-sed -i 's#inklayer-server:.*#inklayer-server:0.2.0#' .env
+cd /opt/pinmeld
+sed -i 's#pinmeld-server:.*#pinmeld-server:0.2.0#' .env
 docker compose pull && docker compose up -d
 ```
 Expect a few seconds of downtime while the server restarts. Database migrations run automatically on startup.
 
 **New deployment files.** `docker compose pull` only updates images. When a release changes the files in `deploy/lightsail` (the [keys backup](#keys) added `keys-backup.sh` and new services), download them again and compare `.env` with `.env.example`:
 ```bash
-cd /opt/inklayer
+cd /opt/pinmeld
 for f in docker-compose.yml litestream-auth.keys.yml litestream-auth.instance.yml litestream.yml keys-backup.sh Caddyfile; do
-  curl -fsSL "https://raw.githubusercontent.com/<owner>/inklayer/main/deploy/lightsail/$f" -o "$f"
+  curl -fsSL "https://raw.githubusercontent.com/<owner>/pinmeld/main/deploy/lightsail/$f" -o "$f"
 done
 docker compose up -d
 ```
@@ -206,9 +195,9 @@ For the keys backup on an existing install: create the keys bucket and add its s
 ```bash
 docker compose logs --tail=50 litestream
 # Dry-run a restore from S3 into a scratch path (doesn't touch the live database):
-docker compose run --rm restore restore -dry-run -o /tmp/check.db /data/inklayer.db
+docker compose run --rm restore restore -dry-run -o /tmp/check.db /data/pinmeld.db
 ```
-Also check the S3 console: objects under `inklayer.db/` should keep updating as people use the app.
+Also check the S3 console: objects under `pinmeld.db/` should keep updating as people use the app.
 
 For the keys, `docker compose logs keys-backup` should show "keys backed up", and the keys bucket should have files under `keys/`. They only change when the server makes a new key, every few months.
 
@@ -216,7 +205,7 @@ For the keys, `docker compose logs keys-backup` should show "keys backed up", an
 **The instance was lost or rebuilt.** Create a new instance, then repeat steps 3 and 5 with the same `.env`, but before `docker compose up -d`, put the keys back:
 
 ```bash
-cd /opt/inklayer
+cd /opt/pinmeld
 docker compose run --rm -e AWS_ACCESS_KEY_ID=<yours> -e AWS_SECRET_ACCESS_KEY=<yours> keys-restore
 docker compose up -d
 ```
@@ -227,18 +216,18 @@ If you already started the server before restoring the keys, stop it first (`doc
 
 **Rolling back to a point in time**, for example after a bad change:
 ```bash
-cd /opt/inklayer
+cd /opt/pinmeld
 docker compose stop server litestream
-docker compose run --rm restore restore -o /data/restored.db -timestamp 2026-11-18T09:00:00Z /data/inklayer.db
+docker compose run --rm restore restore -o /data/restored.db -timestamp 2026-11-18T09:00:00Z /data/pinmeld.db
 # Check restored.db, then swap it in:
-docker compose run --rm --entrypoint sh restore -c 'cd /data && mv inklayer.db inklayer.db.bad && rm -f inklayer.db-wal inklayer.db-shm && mv restored.db inklayer.db'
+docker compose run --rm --entrypoint sh restore -c 'cd /data && mv pinmeld.db pinmeld.db.bad && rm -f pinmeld.db-wal pinmeld.db-shm && mv restored.db pinmeld.db'
 docker compose up -d
 ```
 
-> Never copy `inklayer.db` with `cp` while the server is running; the copy can be inconsistent. Use Litestream, or `sqlite3 inklayer.db "VACUUM INTO 'copy.db'"`.
+> Never copy `pinmeld.db` with `cp` while the server is running; the copy can be inconsistent. Use Litestream, or `sqlite3 pinmeld.db "VACUUM INTO 'copy.db'"`.
 
 ### Locked out?
-If no instance administrator can sign in, add an email address that can sign in to `INKLAYER_BOOTSTRAP_ADMINS` in `.env` and run `docker compose up -d`. That account becomes an administrator on its next sign-in.
+If no instance administrator can sign in, add an email address that can sign in to `PINMELD_BOOTSTRAP_ADMINS` in `.env` and run `docker compose up -d`. That account becomes an administrator on its next sign-in.
 
 ### Keys
 `/data/keys` holds the token-signing keys and the keys that encrypt secrets: sessions, and the secrets saved in the database, such as the client secrets of sign-in providers added on the Admin page and integrations' tokens. They are created on first start.
@@ -258,10 +247,10 @@ Without a keys bucket, you can copy `/data/keys` somewhere safe yourself instead
 free -m
 docker stats --no-stream
 ```
-The server is capped at a 256 MB heap and a 448 MB container limit, which leaves the 1 GB plan about 200 MB for everything else. The server isn't allowed to swap (`memswap_limit`): under extreme load it's killed and restarts in about 10 seconds, rather than stalling for minutes while it swaps. If `docker compose ps` shows the server restarting with exit code 137 (killed for running out of memory), or swap use stays high, move to a larger plan: stop the stack (`docker compose stop`), take an instance snapshot, create a new instance from it on the larger plan, and move the static IP over.
+The server is capped at a 256 MB heap and a 576 MB container limit (the 128 MB above the heap is for the diagram check's engine), which leaves the 1 GB plan about 70 MB for everything else when the server is at its cap; it normally runs far below it. The server isn't allowed to swap (`memswap_limit`): under extreme load it's killed and restarts in about 10 seconds, rather than stalling for minutes while it swaps. If `docker compose ps` shows the server restarting with exit code 137 (killed for running out of memory), or swap use stays high, move to a larger plan: stop the stack (`docker compose stop`), take an instance snapshot, create a new instance from it on the larger plan, and move the static IP over.
 
 ### Disk
-Inklayer stores only its database, which stays small. Check with `df -h /`; Docker images are the main use of disk, and `docker image prune` clears old ones.
+Pinmeld stores only its database, which stays small. Check with `df -h /`; Docker images are the main use of disk, and `docker image prune` clears old ones.
 
 ## Limits of this setup
 - **One instance.** SQLite allows one writer, so don't run two servers against the same database or the same Litestream bucket path.

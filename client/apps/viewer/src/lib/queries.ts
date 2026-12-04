@@ -88,6 +88,12 @@ export const queries = {
       queryKey: ["projects", projectId],
       queryFn: () => api.get("/api/projects/{projectId}", project(projectId)),
     }),
+  /** A product's features: named parts of it, with the page addresses that belong to each. */
+  features: (projectId: string) =>
+    queryOptions({
+      queryKey: ["projects", projectId, "features"],
+      queryFn: () => api.get("/api/projects/{projectId}/features", project(projectId)),
+    }),
   projectPages: (projectId: string) =>
     queryOptions({
       queryKey: ["projects", projectId, "pages"],

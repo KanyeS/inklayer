@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 // @ts-expect-error: a plain JavaScript module without types
-import { claudeCommand } from "../../claude-plugin/improve/inklayer-claude-host.mjs";
+import { claudeCommand } from "../../claude-plugin/improve/pinmeld-claude-host.mjs";
 
-/** The native messaging host (claude-plugin/improve/inklayer-claude-host.mjs), run as the browser runs it, with a fake claude. */
+/** The native messaging host (claude-plugin/improve/pinmeld-claude-host.mjs), run as the browser runs it, with a fake claude. */
 
-const HOST = join(__dirname, "..", "..", "claude-plugin", "improve", "inklayer-claude-host.mjs");
-const dir = mkdtempSync(join(tmpdir(), "inklayer-host-test-"));
+const HOST = join(__dirname, "..", "..", "claude-plugin", "improve", "pinmeld-claude-host.mjs");
+const dir = mkdtempSync(join(tmpdir(), "pinmeld-host-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A stand-in for the claude CLI: a shell script that prints `stdout` (after saving its stdin and arguments). */
@@ -29,7 +29,7 @@ function frame(message: unknown): Buffer {
 
 function ask(claude: string, message: unknown, env: Record<string, string> = {}): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [HOST], { env: { PATH: process.env.PATH, INKLAYER_CLAUDE: claude, ...env } });
+    const child = spawn(process.execPath, [HOST], { env: { PATH: process.env.PATH, PINMELD_CLAUDE: claude, ...env } });
     let out = Buffer.alloc(0);
     child.stdout.on("data", (d: Buffer) => {
       out = Buffer.concat([out, d]);
@@ -106,7 +106,7 @@ describe("Claude helper host", () => {
 
   it("gives up on a claude that hangs", async () => {
     const claude = fakeClaude("hang", "sleep 10");
-    expect(await ask(claude, { type: "improve", text: "x" }, { INKLAYER_CLAUDE_TIMEOUT_MS: "300" })).toEqual({
+    expect(await ask(claude, { type: "improve", text: "x" }, { PINMELD_CLAUDE_TIMEOUT_MS: "300" })).toEqual({
       ok: false,
       error: "Claude took too long to answer.",
     });

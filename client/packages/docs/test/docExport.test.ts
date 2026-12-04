@@ -27,7 +27,7 @@ const context: ExportContext = {
 };
 
 describe("exporting docs", () => {
-  it("makes Inklayer's own syntax portable", () => {
+  it("makes Pinmeld's own syntax portable", () => {
     const text = `See [[Roadmap]], [[roadmap#Q1|the plan]], [[Missing doc]] and [[comment:${COMMENT}]].
 Tracked in [[task:WEB-12]] and [[task:OPS-1]]. Thanks <@${PERSON}>!`;
     expect(portableMarkdown(text, context)).toBe(
@@ -66,7 +66,7 @@ Tracked in [WEB-12: Fix the banner](https://ink.example/orgs/o/docs/k?task=WEB-1
       { name: "Café ✓.md", data: new Uint8Array() },
     ];
     const blob = zip(files);
-    const dir = mkdtempSync(join(tmpdir(), "inklayer-zip-"));
+    const dir = mkdtempSync(join(tmpdir(), "pinmeld-zip-"));
     const path = join(dir, "export.zip");
     writeFileSync(path, new Uint8Array(await blob.arrayBuffer()));
     let tested: string;

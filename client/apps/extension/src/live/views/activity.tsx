@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { stopPropagation } from "@inklayer/overlay";
+import { stopPropagation } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import type { ActivityItem, ActivityPage } from "../../lib/live";
 import { personTitle } from "../../lib/people";

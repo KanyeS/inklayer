@@ -1,4 +1,4 @@
-import type { Anchor, Draft } from "@inklayer/overlay";
+import type { Anchor, Draft } from "@pinmeld/overlay";
 import { IMPROVE_HINT_HIDDEN, type Improved, type ImproveUsage, type PageForImprove } from "../lib/claude-helper";
 import { call, messageOf, remember } from "./call";
 import { pageForImprove } from "./improve-context";

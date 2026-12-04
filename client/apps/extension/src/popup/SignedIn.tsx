@@ -1,7 +1,8 @@
-import { Button } from "@inklayer/ui/components/button";
+import { Button } from "@pinmeld/ui/components/button";
 import { useEffect, useState } from "react";
 import { type StateResponse, send } from "@/lib/messages";
 import { activeTabId, requestSiteAccess } from "./browser";
+import { CommentIcon, CursorIcon } from "./icons";
 import { Notifications } from "./Notifications";
 import { ConnectAssistant, ErrorText, Hint, OpenDocs, ScreenshotAccess } from "./parts";
 
@@ -28,7 +29,7 @@ export function SignedIn({
   if (state.paused) {
     return (
       <>
-        <p className="font-medium">Inklayer is paused</p>
+        <p className="font-medium">Pinmeld is paused</p>
         <Hint>
           Nothing runs on the pages you visit and nothing is checked in the background. Comments and notifications come
           back when you resume. Pages you had open before pausing are cleared until they reload.
@@ -47,7 +48,7 @@ export function SignedIn({
     );
   }
 
-  /** Opens the Inklayer panel on the current page. Its Activity tab holds the activity log. */
+  /** Opens the Pinmeld panel on the current page. Its Activity tab holds the activity log. */
   const openPanel = async () => {
     if (!(await requestSiteAccess())) {
       setError("Site access is needed to show comments on pages.");
@@ -59,16 +60,20 @@ export function SignedIn({
       await send({ type: "openLive", tabId, view: "comments" });
       window.close();
     } catch {
-      setError(`Inklayer can't open on this page ${OFF_LIMITS}.`);
+      setError(`Pinmeld can't open on this page ${OFF_LIMITS}.`);
     }
   };
 
   return (
     <>
-      <Button size="lg" onClick={() => void openPanel()}>
+      <Button
+        size="lg"
+        title="Comments appear on the page for everyone in your projects who has the extension."
+        onClick={() => void openPanel()}
+      >
+        <CommentIcon />
         Comment on this page
       </Button>
-      <Hint>Comments appear on the page for everyone in your projects who has the extension.</Hint>
       {/* Hidden while an administrator has turned live cursors off. */}
       {me.features.liveCursors && <LiveCursors onError={setError} />}
       <ScreenshotAccess />
@@ -111,19 +116,23 @@ function LiveCursors({ onError }: { onError: (message: string) => void }) {
   };
 
   return (
-    <>
-      <Button variant={live ? "secondary" : "outline"} disabled={live === null} onClick={() => void toggle()}>
-        {live && (
-          <span aria-hidden className="size-2 rounded-full bg-[#0ACF83] shadow-[0_0_0_3px_rgb(10_207_131/0.2)]" />
-        )}
-        {live ? "Stop live cursors on this tab" : "Live cursors on this tab"}
-      </Button>
-      <Hint>
-        {live
+    <Button
+      variant={live ? "secondary" : "outline"}
+      disabled={live === null}
+      title={
+        live
           ? "People in your organisations who are on this page with live cursors on see your pointer and selections. Only this tab shares."
-          : "See the pointers and selections of people in your organisations on the same page, and share yours. Only this tab, until you close it."}
-      </Hint>
-    </>
+          : "See the pointers and selections of people in your organisations on the same page, and share yours. Only this tab, until you close it."
+      }
+      onClick={() => void toggle()}
+    >
+      {live ? (
+        <span aria-hidden className="size-2 rounded-full bg-[#0ACF83] shadow-[0_0_0_3px_rgb(10_207_131/0.2)]" />
+      ) : (
+        <CursorIcon />
+      )}
+      {live ? "Stop live cursors on this tab" : "Live cursors on this tab"}
+    </Button>
   );
 }
 
@@ -152,7 +161,7 @@ function Footer({
       <Button
         variant={paused ? "default" : "ghost"}
         size="sm"
-        title={paused ? undefined : "Hide Inklayer on every page and stop it running, until you resume"}
+        title={paused ? undefined : "Hide Pinmeld on every page and stop it running, until you resume"}
         onClick={() => void setPaused(!paused)}
       >
         {paused ? "Resume" : "Pause"}

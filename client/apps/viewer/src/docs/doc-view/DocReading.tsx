@@ -1,11 +1,11 @@
-import { textEdit } from "@inklayer/docs/docMarkdown";
-import { enhance } from "@inklayer/docs/enhance";
-import { escapeHtml, renderMarkdown } from "@inklayer/docs/reading";
+import { textEdit } from "@pinmeld/docs/docMarkdown";
+import { enhance } from "@pinmeld/docs/enhance";
+import { escapeHtml, renderMarkdown } from "@pinmeld/docs/reading";
 import { type ChangeEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { navigate } from "@/lib/router";
 import type { DocSession } from "../collab";
 import { type DocTree, docPath } from "../docsApi";
-import { resolveLink } from "../links";
+import { resolveLink, spaceOf } from "../links";
 import { commentCard, loadComment } from "./comments";
 import { setTaskChecked } from "./docViewText";
 import { fillTaskLink, loadTask, openTask } from "./taskLinks";
@@ -35,7 +35,7 @@ function useRenderedHtml({ orgId, session, tree, canEdit, person }: DocReadingPr
       setHtml(
         renderMarkdown(session.text.toString(), {
           doc: (link) => {
-            const doc = resolveLink(tree.docs, link);
+            const doc = resolveLink(tree.docs, link, spaceOf(tree, session.docId));
             return doc ? { href: docPath(orgId, doc.id) } : null;
           },
           person,
@@ -56,6 +56,12 @@ function useRenderedHtml({ orgId, session, tree, canEdit, person }: DocReadingPr
   return html;
 }
 
+/** Which diagram a link points at (?diagram=2: the doc's second), if any. */
+export function diagramInUrl(): number | null {
+  const n = Number(new URLSearchParams(window.location.search).get("diagram"));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /** The reading view: rendered Markdown with links, tags, ticked tasks, comment cards, maths and diagrams. */
 export function DocReading(props: DocReadingProps) {
   const { orgId, session, canEdit, onTag, openLink } = props;
@@ -64,6 +70,8 @@ export function DocReading(props: DocReadingProps) {
   // Read when diagrams are drawn, so a new callback doesn't need the doc redrawn.
   const diagramToBoard = useRef(props.diagramToBoard);
   diagramToBoard.current = props.diagramToBoard;
+  // The diagram a link points at, until it's been scrolled to.
+  const linkedDiagram = useRef(diagramInUrl());
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each render of the HTML
   useEffect(() => {
@@ -80,7 +88,14 @@ export function DocReading(props: DocReadingProps) {
       void loadTask(orgId, key).then((t) => fillTaskLink(el, t, key));
     }
     // Maths, diagrams and code colours.
-    void enhance(root, { toBoard: diagramToBoard.current && ((source) => diagramToBoard.current?.(source)) });
+    void enhance(root, { toBoard: diagramToBoard.current && ((source) => diagramToBoard.current?.(source)) }).then(
+      () => {
+        const target = linkedDiagram.current && root.querySelector(`[data-diagram="${linkedDiagram.current}"]`);
+        if (!target) return;
+        linkedDiagram.current = null;
+        target.scrollIntoView({ block: "center" });
+      },
+    );
   }, [html]);
 
   // Ticking a checkbox ticks it in the doc's text, on its line, for everyone.

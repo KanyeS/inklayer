@@ -1,12 +1,12 @@
 /**
- * Claude (MCP): a scripted Claude Code session that connects to Inklayer, reads the open comments and their screenshot,
+ * Claude (MCP): a scripted Claude Code session that connects to Pinmeld, reads the open comments and their screenshot,
  * fixes the code, then replies and resolves; the panel beside it updates as each tool call lands.
  * Tool names are the server's real ones (server/src: [McpServerTool(Name = ...)]).
  */
 import { $, h } from "../lib/dom";
 import { type Ctx, random, scene } from "../lib/scene";
 
-const SERVER = "https://inklayer.your-company.com/api/mcp";
+const SERVER = "https://pinmeld.your-company.com/api/mcp";
 
 /** A terminal line made of styled pieces: [class, text]. */
 type Piece = [className: string, text: string];
@@ -20,7 +20,7 @@ export function mcp(): void {
 
   const line = (...pieces: Piece[]) =>
     terminal.append(h("div", {}, ...pieces.map(([className, text]) => h("span", { className, textContent: text }))));
-  const tool = (name: string, args: string) => line(["tool", `⏺ inklayer · ${name}`], ["dim", `(${args})`]);
+  const tool = (name: string, args: string) => line(["tool", `⏺ pinmeld · ${name}`], ["dim", `(${args})`]);
   const result = (text: string) => line(["dim", `  ⎿  ${text}`]);
   /** Types a command after a prompt, with a blinking cursor. */
   const typed = async (ctx: Ctx, prompt: string, text: string) => {
@@ -53,13 +53,13 @@ export function mcp(): void {
     async (ctx) => {
       reset();
       await ctx.sleep(400);
-      await typed(ctx, "$", `claude mcp add --transport http inklayer ${SERVER}`);
+      await typed(ctx, "$", `claude mcp add --transport http pinmeld ${SERVER}`);
       await ctx.sleep(500);
-      line(["okc", "Added HTTP MCP server inklayer"]);
+      line(["okc", "Added HTTP MCP server pinmeld"]);
       await ctx.sleep(500);
       await typed(ctx, "$", "claude");
       await ctx.sleep(500);
-      await typed(ctx, ">", "fix the open Inklayer comments on the checkout page");
+      await typed(ctx, ">", "fix the open Pinmeld comments on the checkout page");
       await ctx.sleep(700);
 
       tool("list_open_comments", 'page: "shop.example/checkout"');

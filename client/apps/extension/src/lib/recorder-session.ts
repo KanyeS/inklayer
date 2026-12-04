@@ -11,7 +11,7 @@ import { discardRecording } from "./recordings";
  * - Firefox (and Chrome when that fails): a small window, where the person clicks Start; it minimises once recording.
  */
 
-const KEY = "inklayer.recorder.";
+const KEY = "pinmeld.recorder.";
 const OFFSCREEN = "offscreen.html";
 /** The small window's size, when it's needed. */
 const WINDOW = { width: 400, height: 280 } as const;
@@ -59,7 +59,7 @@ export function canRecordHidden(): boolean {
   return typeof chrome.offscreen?.createDocument === "function";
 }
 
-/** Whether this browser has Inklayer's sidebar to record from (Firefox). */
+/** Whether this browser has Pinmeld's sidebar to record from (Firefox). */
 export function canRecordInSidebar(): boolean {
   const firefox = (globalThis as { browser?: { sidebarAction?: { open?: unknown } } }).browser;
   return typeof firefox?.sidebarAction?.open === "function";
@@ -126,7 +126,7 @@ async function started(tabId: number, startedAt: number): Promise<void> {
   const state = await recorderState(tabId);
   if (!state) return;
   await save({ ...state, phase: "recording", startedAt });
-  tell(tabId, { type: "inklayer.recordingState", recording: true });
+  tell(tabId, { type: "pinmeld.recordingState", recording: true });
   if (state.mode === "window" && state.windowId !== undefined)
     await chrome.windows.update(state.windowId, { state: "minimized" }).catch(() => undefined);
 }
@@ -137,7 +137,7 @@ async function failed(tabId: number): Promise<void> {
   if (state?.draft)
     await save({ tabId, phase: "done", mode: state.mode, draft: state.draft, recording: state.recording });
   else await forget(tabId);
-  tell(tabId, { type: "inklayer.recordingState", recording: false });
+  tell(tabId, { type: "pinmeld.recordingState", recording: false });
   await closeHiddenIfIdle();
 }
 
@@ -154,8 +154,8 @@ export async function recordingDone(tabId: number, recordingId: string, seconds:
     windowId: undefined,
     recording: { id: recordingId, seconds },
   });
-  tell(tabId, { type: "inklayer.recordingState", recording: false });
-  tell(tabId, { type: "inklayer.recording", recordingId, seconds });
+  tell(tabId, { type: "pinmeld.recordingState", recording: false });
+  tell(tabId, { type: "pinmeld.recording", recordingId, seconds });
   await closeHiddenIfIdle();
 }
 
@@ -204,7 +204,7 @@ export async function clearRecorder(tabId: number): Promise<void> {
       await chrome.windows.remove(state.windowId).catch(() => undefined);
   }
   await forget(tabId);
-  tell(tabId, { type: "inklayer.recordingState", recording: false });
+  tell(tabId, { type: "pinmeld.recordingState", recording: false });
 }
 
 /** Whether `url` is the page of the comment carried with the tab's recording (it may be saved from another page). */

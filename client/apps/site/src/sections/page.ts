@@ -2,7 +2,7 @@
 import { $, $$ } from "../lib/dom";
 import { setDemoPeopleVisible } from "../lib/stage";
 
-const REPO = "KanyeS/inklayer";
+const REPO = "KanyeS/pinmeld";
 
 export function setUpPage(): void {
   demoPeopleSwitch();
@@ -14,10 +14,10 @@ export function setUpPage(): void {
 /** Hides every pretend teammate, so a visitor using the real extension sees only their own team. Remembered. */
 function demoPeopleSwitch(): void {
   const toggle = $<HTMLInputElement>("#people-toggle");
-  toggle.checked = localStorage.getItem("inklayer-demo-people") !== "off";
+  toggle.checked = localStorage.getItem("pinmeld-demo-people") !== "off";
   const apply = () => {
     setDemoPeopleVisible(toggle.checked);
-    localStorage.setItem("inklayer-demo-people", toggle.checked ? "on" : "off");
+    localStorage.setItem("pinmeld-demo-people", toggle.checked ? "on" : "off");
   };
   toggle.addEventListener("change", apply);
   apply();
@@ -72,7 +72,7 @@ async function latestReleaseLinks(): Promise<void> {
     if (firefox) $<HTMLAnchorElement>("#dl-firefox").href = firefox;
     if (chrome || firefox) {
       const note = $("#dl-note");
-      note.textContent = `${release.tag_name} · Chrome, Edge, Brave and Firefox. Unzip and load it, then connect it to your own Inklayer server. `;
+      note.textContent = `${release.tag_name} · Chrome, Edge, Brave and Firefox. Unzip and load it, then connect it to your own Pinmeld server. `;
       const how = document.createElement("a");
       how.href = `https://github.com/${REPO}#browser-extension`;
       how.textContent = "How to install";

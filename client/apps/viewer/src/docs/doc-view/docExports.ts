@@ -1,5 +1,5 @@
-import type { ExportContext } from "@inklayer/docs/docExport";
-import { extractLinks } from "@inklayer/docs/docMarkdown";
+import type { ExportContext } from "@pinmeld/docs/docExport";
+import { extractLinks } from "@pinmeld/docs/docMarkdown";
 import type { DocSession } from "../collab";
 import { type DocInfo, type DocTree, docPath } from "../docsApi";
 import { resolveLink } from "../links";
@@ -58,7 +58,7 @@ export async function exportDoc(
 ): Promise<void> {
   const text = session.text.toString();
   const [exporter, context] = await Promise.all([
-    import("@inklayer/docs/docExport"),
+    import("@pinmeld/docs/docExport"),
     exportContext(orgId, tree, text, new Map((info.people ?? []).map((p) => [p.id.toLowerCase(), p.displayName]))),
   ]);
   const { title } = info;

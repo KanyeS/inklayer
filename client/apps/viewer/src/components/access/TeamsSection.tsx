@@ -1,9 +1,9 @@
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@inklayer/ui/components/empty";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Table, TableBody, TableCell, TableRow } from "@inklayer/ui/components/table";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pinmeld/ui/components/empty";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Table, TableBody, TableCell, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ConfirmButton } from "@/components/ConfirmButton";

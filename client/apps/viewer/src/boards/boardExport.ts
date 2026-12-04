@@ -513,7 +513,7 @@ export async function boardPng(svg: string, width: number, height: number): Prom
 
 /** The picture, then the outline, as one page (for HTML, and for printing to PDF). */
 export async function boardHtml(data: BoardExportData, svg: string, width: number, height: number): Promise<string> {
-  const { exportPage, renderForExport } = await import("@inklayer/docs/docExport");
+  const { exportPage, renderForExport } = await import("@pinmeld/docs/docExport");
   const outline = await renderForExport(boardMarkdown(data).replace(/^# .*\n+/, ""));
   const shape = width >= height ? "board-export-landscape" : "board-export-portrait";
   const body = `<figure class="board-export-picture ${shape}">${svg}</figure>
@@ -527,7 +527,7 @@ export async function exportBoard(
   options: { orgId: string; boardId: string; title: string; doc: Y.Doc; tree: DocTree },
 ): Promise<void> {
   const [{ exportFileName, printHtml }, data] = await Promise.all([
-    import("@inklayer/docs/docExport"),
+    import("@pinmeld/docs/docExport"),
     gatherBoard(options),
   ]);
   const file = (ext: string) => exportFileName(options.title, ext);

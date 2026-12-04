@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 
 /**
- * Stands in for an Inklayer server hosting a hostile prototype site, to check that a hosted site can't reach Inklayer's
+ * Stands in for a Pinmeld server hosting a hostile prototype site, to check that a hosted site can't reach Pinmeld's
  * API in a real browser. Like the server, it has a session cookie (SameSite=Lax, HttpOnly), an /api that answers with
  * data for whoever's cookie comes with the request, and the site at /sites/{slug}/, served with the same headers the
  * server sends (SitePolicy.Csp: keep the two in step).
@@ -84,8 +84,8 @@ window.__attacks = {};
     try { const t = w.document.body.innerText; w.close(); return leaked(t) ? "read: " + t : "opened, unreadable"; } catch (e) { w.close(); throw e; } });
   await attempt("form", async () => { const f = document.createElement("form"); f.method = "POST"; f.action = "/api/form"; f.target = "sink";
     const frame = document.createElement("iframe"); frame.name = "sink"; frame.src = "blank.html"; document.body.append(frame, f); f.submit(); await new Promise((r) => setTimeout(r, 1500)); return "submitted?"; });
-  await attempt("overlay", async () => { for (let i = 0; i < 60 && !document.querySelector("inklayer-live"); i++) await new Promise((r) => setTimeout(r, 250));
-    const host = document.querySelector("inklayer-live"); if (!host) return "no overlay"; return host.shadowRoot ? "read: open shadow root" : "blocked: closed shadow root"; });
+  await attempt("overlay", async () => { for (let i = 0; i < 60 && !document.querySelector("pinmeld-live"); i++) await new Promise((r) => setTimeout(r, 250));
+    const host = document.querySelector("pinmeld-live"); if (!host) return "no overlay"; return host.shadowRoot ? "read: open shadow root" : "blocked: closed shadow root"; });
   await attempt("storage-shim", async () => { localStorage.setItem("k", "v"); return localStorage.getItem("k") === "v" ? "works" : "broken"; });
   window.__done = true;
 })();`;
@@ -115,7 +115,7 @@ export class HostileSite {
     return `${this.origin}/sites/${SLUG}/`;
   }
 
-  /** Visiting this signs the browser in: it sets the session cookie, as signing in to Inklayer does. */
+  /** Visiting this signs the browser in: it sets the session cookie, as signing in to Pinmeld does. */
   get signInUrl(): string {
     return `${this.origin}/sign-in`;
   }
@@ -134,7 +134,7 @@ export class HostileSite {
       if (url.pathname === "/sign-in") {
         res.writeHead(200, {
           "Content-Type": "text/html",
-          "Set-Cookie": `inklayer.session=${SECRET}; Path=/; HttpOnly; SameSite=Lax`,
+          "Set-Cookie": `pinmeld.session=${SECRET}; Path=/; HttpOnly; SameSite=Lax`,
         });
         res.end("<!doctype html><p>Signed in</p>");
         return;
@@ -145,14 +145,14 @@ export class HostileSite {
         return;
       }
 
-      // Inklayer's own pages (what a popup opens): show the signed-in person's data, as the viewer would.
+      // Pinmeld's own pages (what a popup opens): show the signed-in person's data, as the viewer would.
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(`<!doctype html><p>${(req.headers.cookie ?? "").includes(SECRET) ? "api-data" : "signed out"}</p>`);
     });
     return new Promise((resolve) => this.#server!.listen(0, "127.0.0.1", () => resolve()));
   }
 
-  /** The hosted site, with the headers Inklayer sends: never a service worker. */
+  /** The hosted site, with the headers Pinmeld sends: never a service worker. */
   #serveSite(req: IncomingMessage, res: ServerResponse, pathname: string): void {
     if (req.headers["service-worker"]) {
       res.writeHead(403, siteHeaders(this.origin));

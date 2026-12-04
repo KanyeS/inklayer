@@ -1,4 +1,4 @@
-import { initials, safeColor } from "@inklayer/overlay";
+import { initials, safeColor } from "@pinmeld/overlay";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,9 +8,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@inklayer/ui/components/alert-dialog";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
+} from "@pinmeld/ui/components/alert-dialog";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +18,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@inklayer/ui/components/dropdown-menu";
-import { cn } from "@inklayer/ui/lib/utils";
+} from "@pinmeld/ui/components/dropdown-menu";
+import { cn } from "@pinmeld/ui/lib/utils";
 import {
   BookOpen,
   Building2,
@@ -53,6 +53,7 @@ import { TagBar } from "../tags";
 import { type ExportFormat, exportDoc } from "./docExports";
 import { statusDotClass, statusLabel } from "./docViewText";
 import { OrgShareDialog, useOrgShareOptions } from "./OrgShareDialog";
+import { SpaceMenu } from "./SpaceMenu";
 import { useSessionState } from "./useSessionState";
 
 export type Mode = "edit" | "read";
@@ -90,7 +91,10 @@ export function DocHeader(props: DocHeaderProps) {
             Shared from {info.sharedFrom.name}
           </Badge>
         ) : (
-          <span className="truncate">{info.folder ? info.folder.split("/").join(" / ") : "Docs"}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <SpaceMenu info={info} tree={tree} onError={setError} />
+            <span className="truncate">{info.folder ? info.folder.split("/").join(" / ") : "Docs"}</span>
+          </span>
         )}
         <div className="flex items-center gap-1">
           <SaveStatus status={state?.status ?? "connecting"} canEdit={canEdit} />

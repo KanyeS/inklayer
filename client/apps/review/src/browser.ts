@@ -183,7 +183,7 @@ export class ReviewBrowser {
     const url = page.url();
     const state = await this.#context?.storageState();
     await this.discardRecording();
-    const dir = await mkdtemp(join(tmpdir(), "inklayer-review-"));
+    const dir = await mkdtemp(join(tmpdir(), "pinmeld-review-"));
     await this.#context?.close();
     const recorded = await this.#newContext({ dir, state });
     const timer = setTimeout(() => {
@@ -363,13 +363,13 @@ export async function deleteRecording(recording: Recording): Promise<void> {
 
 /**
  * Playwright writes its video at about 3 Mbps and 25 frames a second, and can't be told otherwise. If ffmpeg is installed
- * (on PATH, or INKLAYER_FFMPEG), the video is re-encoded as the extension records: VP9 at 15 frames a second, at most 1080
+ * (on PATH, or PINMELD_FFMPEG), the video is re-encoded as the extension records: VP9 at 15 frames a second, at most 1080
  * pixels tall, constant quality. A page that mostly sits still comes out about a tenth of the size, text still sharp. The
  * smaller file is kept; without ffmpeg, or if it fails, the original is. Returns the path of the video to use.
  */
 export async function compressRecording(
   path: string,
-  ffmpeg = process.env.INKLAYER_FFMPEG || "ffmpeg",
+  ffmpeg = process.env.PINMELD_FFMPEG || "ffmpeg",
 ): Promise<string> {
   const out = join(dirname(path), "compressed.webm");
   const args = ["-v", "error", "-y", "-i", path, "-an", "-r", "15", "-vf", "scale=-2:'min(1080,ih)'"];

@@ -4,7 +4,7 @@ import { tags } from "@lezer/highlight";
 
 /**
  * How the docs editor looks. CodeMirror scopes these rules to the editor itself (EditorView.theme), so they can't leak
- * into the page or be overridden by it; the colours are the Inklayer theme's CSS variables. Reading view styles are in
+ * into the page or be overridden by it; the colours are the Pinmeld theme's CSS variables. Reading view styles are in
  * reading.css.
  */
 

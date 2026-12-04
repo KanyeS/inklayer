@@ -1,6 +1,6 @@
 import type { EditorView } from "@codemirror/view";
-import type { DocEditor } from "@inklayer/docs/editor";
-import { PresenceLayer } from "@inklayer/overlay";
+import type { DocEditor } from "@pinmeld/docs/editor";
+import { PresenceLayer } from "@pinmeld/overlay";
 import { type RefObject, useEffect } from "react";
 import type { AwarenessUser, DocSession } from "../collab";
 import { presenceStatus } from "./docViewText";

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Inklayer.Api | v1",
+    "title": "Pinmeld.Api | v1",
     "version": "1.0.0"
   },
   "paths": {
@@ -21,6 +21,81 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/orgs/{orgId}/features/match": {
+      "get": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "The product and feature whose URL patterns best match ?url=, among products the caller can comment in; 204 if none",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureMatchResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/annotations/{annotationId}/feature": {
+      "put": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Put a comment in a feature of its product, or in none (Commenter and above)",
+        "parameters": [
+          {
+            "name": "annotationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCommentFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -294,7 +369,7 @@
         "tags": [
           "Sites"
         ],
-        "summary": "Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Inklayer-Upload-Token header: the built site as a zip, sent as the body",
+        "summary": "Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Pinmeld-Upload-Token header: the built site as a zip, sent as the body",
         "responses": {
           "201": {
             "description": "Created",
@@ -495,7 +570,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "Apps you\u0027ve allowed to use Inklayer as you",
+        "summary": "Apps you\u0027ve allowed to use Pinmeld as you",
         "responses": {
           "200": {
             "description": "OK",
@@ -1049,6 +1124,176 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/features": {
+      "get": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "The product\u0027s features, by name",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Add a feature (Managers)",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/features/{featureId}": {
+      "patch": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Rename a feature or change its patterns (Managers)",
+        "parameters": [
+          {
+            "name": "featureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Delete a feature; its comments and docs stay in the product, with no feature (Managers)",
+        "parameters": [
+          {
+            "name": "featureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/features/{featureId}/audience": {
+      "put": {
+        "tags": [
+          "Features"
+        ],
+        "summary": "Aim the feature at teams: Viewers and Commenters outside them stop seeing its comments and docs (Managers)",
+        "parameters": [
+          {
+            "name": "featureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAudienceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -1657,7 +1902,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "The networks (e.g. VPN ranges) Inklayer answers requests from",
+        "summary": "The networks (e.g. VPN ranges) Pinmeld answers requests from",
         "responses": {
           "200": {
             "description": "OK",
@@ -1759,7 +2004,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Whether the server can send email (set with INKLAYER_SMTP_*)",
+        "summary": "Whether the server can send email (set with PINMELD_SMTP_*)",
         "responses": {
           "200": {
             "description": "OK",
@@ -4026,7 +4271,7 @@
         "tags": [
           "Docs"
         ],
-        "summary": "Rename or move a folder, with everything in it",
+        "summary": "Rename or move a folder, with everything in it, within its space or to another (Commenter and above in both)",
         "parameters": [
           {
             "name": "orgId",
@@ -4065,7 +4310,7 @@
         "tags": [
           "Docs"
         ],
-        "summary": "Delete an empty folder: ?path=",
+        "summary": "Delete an empty folder: ?path= (and ?projectId= for a product\u0027s space)",
         "parameters": [
           {
             "name": "orgId",
@@ -4082,6 +4327,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -4419,6 +4672,47 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/docs/{docId}/space": {
+      "put": {
+        "tags": [
+          "Docs"
+        ],
+        "summary": "Move a doc to another space: a product, or General (Commenter and above in both)",
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDocSpaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocChangedResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6279,6 +6573,13 @@
           },
           "via": {
             "type": "string"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6509,6 +6810,13 @@
           },
           "via": {
             "type": "string"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6881,6 +7189,55 @@
               "null",
               "string"
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateFeatureRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "urlPatterns": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoPaths": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRestricted": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -7041,6 +7398,13 @@
           "includeHash": {
             "type": "boolean",
             "default": false
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7217,6 +7581,13 @@
               "null",
               "string"
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7674,6 +8045,32 @@
             ],
             "type": "string",
             "default": "doc"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "featureName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7785,6 +8182,68 @@
           },
           "snippet": {
             "type": "string"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "DocSpaceFeatureResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DocSpaceResponse": {
+        "required": [
+          "projectId",
+          "name",
+          "canEdit",
+          "folders"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "features": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocSpaceFeatureResponse"
+            }
           }
         }
       },
@@ -7839,6 +8298,20 @@
             ],
             "type": "string",
             "default": "doc"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7910,6 +8383,15 @@
             "items": {
               "$ref": "#/components/schemas/SharedDocResponse"
             }
+          },
+          "spaces": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocSpaceResponse"
+            }
           }
         }
       },
@@ -7928,6 +8410,95 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeatureMatchResponse": {
+        "required": [
+          "projectId",
+          "projectName",
+          "featureId",
+          "featureName"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "featureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "featureName": {
+            "type": "string"
+          }
+        }
+      },
+      "FeatureResponse": {
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "urlPatterns",
+          "repoPaths",
+          "isRestricted",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "urlPatterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRestricted": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openComments": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "docs": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "audience": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -8020,6 +8591,13 @@
         "properties": {
           "path": {
             "type": "string"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -8195,6 +8773,13 @@
               "null",
               "string"
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -8789,7 +9374,8 @@
           "projectName",
           "organizationName",
           "issueCount",
-          "openIssueCount"
+          "openIssueCount",
+          "organizationId"
         ],
         "type": "object",
         "properties": {
@@ -8831,6 +9417,10 @@
           "openIssueCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -9015,6 +9605,32 @@
           }
         }
       },
+      "MoveDocSpaceRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "MoveFolderRequest": {
         "required": [
           "from",
@@ -9027,6 +9643,24 @@
           },
           "to": {
             "type": "string"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "acrossSpaces": {
+            "type": "boolean",
+            "default": false
+          },
+          "toProjectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9768,6 +10402,33 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SetAudienceRequest": {
+        "required": [
+          "teamIds"
+        ],
+        "type": "object",
+        "properties": {
+          "teamIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "SetCommentFeatureRequest": {
+        "type": "object",
+        "properties": {
+          "featureId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -11355,6 +12016,43 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "UpdateFeatureRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "urlPatterns": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoPaths": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRestricted": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

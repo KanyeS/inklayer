@@ -1,6 +1,6 @@
-import type { FeatureSettingResponse } from "@inklayer/api";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
+import type { FeatureSettingResponse } from "@pinmeld/api";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorText, Loading, SectionTitle } from "@/components/Layout";
 import { api, type Features } from "@/lib/api";
@@ -11,15 +11,15 @@ type FeatureSetting = FeatureSettingResponse & { feature: keyof Features };
 
 /** The startup setting for each feature, for telling admins which variable sets it. */
 const ENV_NAMES: Record<FeatureSetting["feature"], string> = {
-  docs: "INKLAYER_FEATURE_DOCS",
-  liveCursors: "INKLAYER_FEATURE_LIVE_CURSORS",
-  mcp: "INKLAYER_FEATURE_MCP",
-  bugContext: "INKLAYER_FEATURE_BUG_CONTEXT",
-  issueTrackers: "INKLAYER_FEATURE_ISSUE_TRACKERS",
-  sharing: "INKLAYER_FEATURE_SHARING",
-  boards: "INKLAYER_FEATURE_BOARDS",
-  kanban: "INKLAYER_FEATURE_KANBAN",
-  sites: "INKLAYER_FEATURE_SITES",
+  docs: "PINMELD_FEATURE_DOCS",
+  liveCursors: "PINMELD_FEATURE_LIVE_CURSORS",
+  mcp: "PINMELD_FEATURE_MCP",
+  bugContext: "PINMELD_FEATURE_BUG_CONTEXT",
+  issueTrackers: "PINMELD_FEATURE_ISSUE_TRACKERS",
+  sharing: "PINMELD_FEATURE_SHARING",
+  boards: "PINMELD_FEATURE_BOARDS",
+  kanban: "PINMELD_FEATURE_KANBAN",
+  sites: "PINMELD_FEATURE_SITES",
 };
 
 /** Instance admins turn major features on or off for everyone. Changes apply straight away. */

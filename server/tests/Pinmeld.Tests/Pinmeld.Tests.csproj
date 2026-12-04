@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- Test method names use underscores. -->
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA2000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pinmeld.Api\Pinmeld.Api.csproj" />
+    <ProjectReference Include="..\..\src\Pinmeld.Domain\Pinmeld.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Pinmeld.Infrastructure\Pinmeld.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

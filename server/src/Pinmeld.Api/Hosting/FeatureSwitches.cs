@@ -1,0 +1,300 @@
+using System.Text.Json;
+using Pinmeld.Api.Auth;
+using Pinmeld.Domain.Settings;
+using Pinmeld.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Pinmeld.Api.Hosting;
+
+/// <summary>A major feature that can be turned off. Page comments are the core and are always on.</summary>
+public enum Feature
+{
+    /// <summary>The organisation knowledge base: docs, graph, live doc editing, and [[links]] between comments and docs.</summary>
+    Docs,
+
+    /// <summary>Live presence: cursors, selections and avatars on web pages and in docs.</summary>
+    LiveCursors,
+
+    /// <summary>AI assistants: the MCP endpoint, app registration and consent.</summary>
+    Mcp,
+
+    /// <summary>Screenshots and page details (browser, console errors, failed requests) captured with each comment.</summary>
+    BugContext,
+
+    /// <summary>Linking comments to issues in GitHub, GitLab, Forgejo/Gitea, Jira, Linear and Azure DevOps.</summary>
+    IssueTrackers,
+
+    /// <summary>Read-only share links for comments and public docs, reachable from outside the network allow list.</summary>
+    Sharing,
+
+    /// <summary>Boards: a canvas of doc cards, notes, images and links, with arrows for the links between them. Needs docs.</summary>
+    Boards,
+
+    /// <summary>Kanban boards: Jira-style columns of tasks with assignees, due dates, tags and sub-tasks. Needs docs.</summary>
+    Kanban,
+
+    /// <summary>Hosted sites: built prototype sites uploaded as a zip and served sandboxed, for comments. Needs docs.</summary>
+    Sites,
+}
+
+/// <summary>
+/// <c>Pinmeld:Features</c>: which features are on when the server starts, e.g. <c>Pinmeld__Features__Docs=false</c>
+/// (environment) or <c>--Pinmeld:Features:Mcp=false</c> (command line). These are starting values: once an instance
+/// administrator turns a feature on or off in the Admin panel, their choice wins.
+/// </summary>
+public sealed class FeatureOptions
+{
+    public const string SectionName = "Pinmeld:Features";
+
+    public bool Docs { get; set; } = true;
+
+    public bool LiveCursors { get; set; } = true;
+
+    public bool Mcp { get; set; } = true;
+
+    public bool BugContext { get; set; } = true;
+
+    public bool IssueTrackers { get; set; } = true;
+
+    public bool Sharing { get; set; } = true;
+
+    public bool Boards { get; set; } = true;
+
+    public bool Kanban { get; set; } = true;
+
+    public bool Sites { get; set; } = true;
+
+    public bool this[Feature feature] => feature switch
+    {
+        Feature.Docs => Docs,
+        Feature.LiveCursors => LiveCursors,
+        Feature.Mcp => Mcp,
+        Feature.BugContext => BugContext,
+        Feature.IssueTrackers => IssueTrackers,
+        Feature.Sharing => Sharing,
+        Feature.Boards => Boards,
+        Feature.Kanban => Kanban,
+        Feature.Sites => Sites,
+        _ => true,
+    };
+}
+
+/// <summary>Where a feature's state comes from.</summary>
+public enum FeatureSource
+{
+    /// <summary>On, as it is out of the box.</summary>
+    Default,
+
+    /// <summary>Turned off in the server's configuration (a startup argument or environment variable).</summary>
+    Config,
+
+    /// <summary>Turned on or off by an instance administrator.</summary>
+    Admin,
+}
+
+public sealed record FeatureState(bool Enabled, FeatureSource Source);
+
+/// <summary>Which features are on: the server's configuration, then administrators' choices (cached; changed through <see cref="SaveAsync"/>).</summary>
+public sealed class FeatureSwitches(IOptions<FeatureOptions> options, IServiceScopeFactory scopes) : IDisposable
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } };
+    private readonly SemaphoreSlim _loadLock = new(1, 1);
+    private Dictionary<Feature, bool>? _saved;
+
+    /// <summary>Raised after an administrator saves, with the features that changed and their new state.</summary>
+    public event Action<IReadOnlyDictionary<Feature, bool>>? Changed;
+
+    public async Task<bool> IsEnabledAsync(Feature feature, CancellationToken ct) => (await StatesAsync(ct))[feature].Enabled;
+
+    public async Task<IReadOnlyDictionary<Feature, FeatureState>> StatesAsync(CancellationToken ct)
+    {
+        var saved = await SavedAsync(ct);
+        return Enum.GetValues<Feature>().ToDictionary(f => f, f => saved.TryGetValue(f, out var on)
+            ? new FeatureState(on, FeatureSource.Admin)
+            : new FeatureState(options.Value[f], options.Value[f] ? FeatureSource.Default : FeatureSource.Config));
+    }
+
+    /// <summary>Saves administrators' choices (merged with earlier ones) and applies them straight away.</summary>
+    public async Task SaveAsync(IReadOnlyDictionary<Feature, bool> choices, PinmeldDbContext db, Guid? userId, DateTime now, CancellationToken ct)
+    {
+        var before = await StatesAsync(ct);
+        var saved = new Dictionary<Feature, bool>(await SavedAsync(ct));
+        foreach (var (feature, on) in choices)
+        {
+            saved[feature] = on;
+        }
+
+        var setting = await db.InstanceSettings.SingleOrDefaultAsync(s => s.Key == InstanceSetting.Features, ct);
+        if (setting is null)
+        {
+            setting = new InstanceSetting { Key = InstanceSetting.Features, Value = "" };
+            db.InstanceSettings.Add(setting);
+        }
+
+        setting.Value = JsonSerializer.Serialize(saved, Json);
+        setting.UpdatedAt = now;
+        setting.UpdatedByUserId = userId;
+        await db.SaveChangesAsync(ct);
+        _saved = saved;
+
+        var changed = choices.Where(c => before[c.Key].Enabled != c.Value).ToDictionary(c => c.Key, c => c.Value);
+        if (changed.Count > 0)
+        {
+            Changed?.Invoke(changed);
+        }
+    }
+
+    public void Dispose() => _loadLock.Dispose();
+
+    private async Task<Dictionary<Feature, bool>> SavedAsync(CancellationToken ct)
+    {
+        if (_saved is { } saved)
+        {
+            return saved;
+        }
+
+        await _loadLock.WaitAsync(ct);
+        try
+        {
+            if (_saved is null)
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<PinmeldDbContext>();
+                var row = await db.InstanceSettings.AsNoTracking().SingleOrDefaultAsync(s => s.Key == InstanceSetting.Features, ct);
+                _saved = row is null || row.Value.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<Feature, bool>>(row.Value, Json) ?? [];
+            }
+
+            return _saved;
+        }
+        finally
+        {
+            _loadLock.Release();
+        }
+    }
+}
+
+/// <summary>What the apps need to know: which features to show.</summary>
+/// <param name="Boards">On only while docs are on too: boards are made of docs.</param>
+/// <param name="Kanban">On only while docs are on too: kanbans are docs.</param>
+/// <param name="Sites">On only while docs are on too: hosted sites are docs.</param>
+public sealed record FeaturesResponse(bool Docs, bool LiveCursors, bool Mcp, bool BugContext, bool IssueTrackers, bool Sharing, bool Boards = false, bool Kanban = false, bool Sites = false)
+{
+    public static FeaturesResponse From(IReadOnlyDictionary<Feature, FeatureState> states) =>
+        new(states[Feature.Docs].Enabled, states[Feature.LiveCursors].Enabled, states[Feature.Mcp].Enabled,
+            states[Feature.BugContext].Enabled, states[Feature.IssueTrackers].Enabled, states[Feature.Sharing].Enabled,
+            states[Feature.Boards].Enabled && states[Feature.Docs].Enabled, states[Feature.Kanban].Enabled && states[Feature.Docs].Enabled,
+            states[Feature.Sites].Enabled && states[Feature.Docs].Enabled);
+}
+
+internal static class FeatureSwitchExtensions
+{
+    public static IServiceCollection AddPinmeldFeatureSwitches(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<FeatureOptions>(configuration.GetSection(FeatureOptions.SectionName));
+        services.AddSingleton<FeatureSwitches>();
+        return services;
+    }
+
+    /// <summary>
+    /// Answers 404 "turned off" for a feature's addresses while it's off, before sign-in or anything else runs. The docs
+    /// hub signs in with presence tickets, so tickets stay available while either docs or live cursors are on.
+    /// </summary>
+    public static WebApplication UsePinmeldFeatureSwitches(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            Feature[][] needs =
+                path.StartsWithSegments("/api/boards", StringComparison.OrdinalIgnoreCase) ? [[Feature.Docs], [Feature.Boards]]
+                : path.StartsWithSegments("/sites", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/api/sites", StringComparison.OrdinalIgnoreCase)
+                    || IsDocPart(path, "site") ? [[Feature.Docs], [Feature.Sites]]
+                : path.StartsWithSegments("/api/kanbans", StringComparison.OrdinalIgnoreCase) && (path.Value ?? "").Contains("/tracker", StringComparison.OrdinalIgnoreCase)
+                    ? [[Feature.Docs], [Feature.Kanban], [Feature.IssueTrackers]]
+                : path.StartsWithSegments("/api/kanbans", StringComparison.OrdinalIgnoreCase) || IsOrgPart(path, "tasks") ? [[Feature.Docs], [Feature.Kanban]]
+                : path.StartsWithSegments("/api/docs", StringComparison.OrdinalIgnoreCase) || IsOrgDocs(path) ? [[Feature.Docs]]
+                : path.StartsWithSegments(Features.Presence.PresenceEndpoints.HubPath, StringComparison.OrdinalIgnoreCase) ? [[Feature.LiveCursors]]
+                : path.StartsWithSegments("/api/presence/ticket", StringComparison.OrdinalIgnoreCase) ? [[Feature.LiveCursors, Feature.Docs]]
+                : IsCommentPart(path, "context") || IsCommentPart(path, "screenshot") || IsCommentPart(path, "media") ? [[Feature.BugContext]]
+                : IsCommentPart(path, "issues") || IsProjectPart(path, "issue-trackers") ? [[Feature.IssueTrackers]]
+                : path.StartsWithSegments("/api/shares", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/api/public", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/api/admin/shares", StringComparison.OrdinalIgnoreCase) ? [[Feature.Sharing]]
+                : path.StartsWithSegments(McpResource.Path, StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/connect/register", StringComparison.OrdinalIgnoreCase)
+                    || path.StartsWithSegments("/.well-known/oauth-protected-resource", StringComparison.OrdinalIgnoreCase) ? [[Feature.Mcp]]
+                : [];
+            // Every group must have a feature that's on.
+            if (needs.Length > 0)
+            {
+                var switches = context.RequestServices.GetRequiredService<FeatureSwitches>();
+                var states = await switches.StatesAsync(context.RequestAborted);
+                if (needs.FirstOrDefault(group => !group.Any(f => states[f].Enabled)) is { } off)
+                {
+                    await TurnedOff(off[0]).ExecuteAsync(context);
+                    return;
+                }
+            }
+
+            await next(context);
+        });
+        return app;
+    }
+
+    public static IResult TurnedOff(Feature feature) =>
+        TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: $"{Name(feature)} are turned off on this server.");
+
+    public static string Name(Feature feature) => feature switch
+    {
+        Feature.Docs => "Docs",
+        Feature.LiveCursors => "Live cursors",
+        Feature.Mcp => "AI assistants (MCP)",
+        Feature.BugContext => "Bug context",
+        Feature.IssueTrackers => "Issue trackers",
+        Feature.Sharing => "Sharing",
+        Feature.Boards => "Boards",
+        Feature.Kanban => "Kanban boards",
+        Feature.Sites => "Hosted sites",
+        _ => feature.ToString(),
+    };
+
+    /// <summary>/api/docs/{id}/{part} and below.</summary>
+    private static bool IsDocPart(PathString path, string part)
+    {
+        var parts = (path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 4 && parts[0].Equals("api", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("docs", StringComparison.OrdinalIgnoreCase) && parts[3].Equals(part, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>/api/annotations/{id}/{part}.</summary>
+    private static bool IsCommentPart(PathString path, string part)
+    {
+        var parts = (path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 4 && parts[0].Equals("api", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("annotations", StringComparison.OrdinalIgnoreCase) && parts[3].Equals(part, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>/api/projects/{id}/{part} and below.</summary>
+    private static bool IsProjectPart(PathString path, string part)
+    {
+        var parts = (path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 4 && parts[0].Equals("api", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("projects", StringComparison.OrdinalIgnoreCase) && parts[3].Equals(part, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>/api/orgs/{id}/{part} and below.</summary>
+    private static bool IsOrgPart(PathString path, string part)
+    {
+        var parts = (path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 4 && parts[0].Equals("api", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("orgs", StringComparison.OrdinalIgnoreCase) && parts[3].Equals(part, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>/api/orgs/{id}/docs and below.</summary>
+    private static bool IsOrgDocs(PathString path)
+    {
+        var parts = (path.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 4 && parts[0].Equals("api", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("orgs", StringComparison.OrdinalIgnoreCase) && parts[3].Equals("docs", StringComparison.OrdinalIgnoreCase);
+    }
+}

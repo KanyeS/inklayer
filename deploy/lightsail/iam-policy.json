@@ -2,22 +2,22 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "InklayerLitestreamBucket",
+      "Sid": "PinmeldLitestreamBucket",
       "Effect": "Allow",
       "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
-      "Resource": "arn:aws:s3:::YOUR-INKLAYER-BACKUPS"
+      "Resource": "arn:aws:s3:::YOUR-PINMELD-BACKUPS"
     },
     {
-      "Sid": "InklayerLitestreamObjects",
+      "Sid": "PinmeldLitestreamObjects",
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-      "Resource": "arn:aws:s3:::YOUR-INKLAYER-BACKUPS/*"
+      "Resource": "arn:aws:s3:::YOUR-PINMELD-BACKUPS/*"
     },
     {
-      "Sid": "InklayerKeysBackupWriteOnly",
+      "Sid": "PinmeldKeysBackupWriteOnly",
       "Effect": "Allow",
       "Action": ["s3:PutObject"],
-      "Resource": "arn:aws:s3:::YOUR-INKLAYER-KEYS/*"
+      "Resource": "arn:aws:s3:::YOUR-PINMELD-KEYS/*"
     }
   ]
 }

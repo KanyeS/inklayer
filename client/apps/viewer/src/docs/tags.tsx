@@ -4,11 +4,11 @@ import { refreshAll } from "@/lib/query";
  * tags do); each tag's icon and colour are optional and set once for the whole organisation.
  */
 
-import { addTag, extractTags, removeTag, textEdit } from "@inklayer/docs/docMarkdown";
-import { Button } from "@inklayer/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@inklayer/ui/components/dialog";
-import { Input } from "@inklayer/ui/components/input";
-import { cn } from "@inklayer/ui/lib/utils";
+import { addTag, extractTags, removeTag, textEdit } from "@pinmeld/docs/docMarkdown";
+import { Button } from "@pinmeld/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pinmeld/ui/components/dialog";
+import { Input } from "@pinmeld/ui/components/input";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { Palette, Plus, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState, useSyncExternalStore } from "react";
 import type { DocSession } from "./collab";

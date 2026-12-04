@@ -57,7 +57,7 @@ export function isOwnPage(senderUrl: string | undefined, extensionRoot: string):
 
 export async function send<K extends Request["type"]>(request: Extract<Request, { type: K }>): Promise<ResponseMap[K]> {
   const response = (await chrome.runtime.sendMessage(request)) as Response<ResponseMap[K]> | undefined;
-  if (!response) throw new Error("Inklayer didn't answer. Close this and try again.");
+  if (!response) throw new Error("Pinmeld didn't answer. Close this and try again.");
   if (!response.ok) throw Object.assign(new Error(response.error), { notSignedIn: response.notSignedIn ?? false });
   return response.value;
 }

@@ -1,5 +1,5 @@
-import { formatDay } from "@inklayer/ui/components/date-picker";
-import { cn } from "@inklayer/ui/lib/utils";
+import { formatDay } from "@pinmeld/ui/components/date-picker";
+import { cn } from "@pinmeld/ui/lib/utils";
 import {
   BookOpen,
   Bug,

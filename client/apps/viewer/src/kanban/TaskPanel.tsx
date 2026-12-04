@@ -1,9 +1,9 @@
-import { createEditor, type DocEditor, type EditorHooks } from "@inklayer/docs/editor";
-import { Button } from "@inklayer/ui/components/button";
-import { DatePicker } from "@inklayer/ui/components/date-picker";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Popover, PopoverContent, PopoverTrigger } from "@inklayer/ui/components/popover";
-import { cn } from "@inklayer/ui/lib/utils";
+import { createEditor, type DocEditor, type EditorHooks } from "@pinmeld/docs/editor";
+import { Button } from "@pinmeld/ui/components/button";
+import { DatePicker } from "@pinmeld/ui/components/date-picker";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Popover, PopoverContent, PopoverTrigger } from "@pinmeld/ui/components/popover";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, ExternalLink, FileText, Link2, ListTree, Pin, Plus, Tag, Trash2, Unlink, X } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import type * as Y from "yjs";
 import { DocSession, editDoc } from "@/docs/collab";
 import { taskHooks } from "@/docs/doc-view/taskLinks";
 import { type DocSummary, docPath, docsApi } from "@/docs/docsApi";
-import { pathOf, resolveLink } from "@/docs/links";
+import { pathOf, resolveLink, spaceOf } from "@/docs/links";
 import { lookupPeople } from "@/lib/api";
 import { navigate } from "@/lib/router";
 import { CATEGORY_LABELS } from "./KanbanColumns";
@@ -529,14 +529,14 @@ function AddLink({ task, others }: { task: Task; others: Task[] }) {
 /* ------------------------------------------------------------------ the description, and the doc it can become */
 
 function useEditorHooks(): EditorHooks {
-  const { tree, orgId } = useKanbanContext();
+  const { tree, orgId, kanbanId } = useKanbanContext();
   const treeRef = useRef(tree);
   treeRef.current = tree;
   return useMemo<EditorHooks>(
     () => ({
       titles: () => treeRef.current.docs,
       openLink: (link, newTab) => {
-        const target = resolveLink(treeRef.current.docs, link);
+        const target = resolveLink(treeRef.current.docs, link, spaceOf(treeRef.current, kanbanId));
         if (!target) return;
         if (newTab) window.open(docPath(orgId, target.id), "_blank", "noopener");
         else navigate(docPath(orgId, target.id));
@@ -548,7 +548,7 @@ function useEditorHooks(): EditorHooks {
       onPointer: () => undefined,
       ...taskHooks(orgId, () => undefined),
     }),
-    [orgId],
+    [orgId, kanbanId],
   );
 }
 
@@ -598,13 +598,14 @@ function LinkedDoc({
     setBusy(true);
     onError("");
     try {
-      const folder = tree.find((d) => d.id === kanbanId)?.folder ?? "";
+      const kanban = tree.find((d) => d.id === kanbanId);
+      const folder = kanban?.folder ?? "";
       const title = `${task.key} ${task.title}`
         .replace(/[[\]|#/\\^]/g, " ")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 200);
-      const created = await docsApi.create(orgId, title, folder, "doc");
+      const created = await docsApi.create(orgId, title, folder, "doc", kanban?.projectId ?? null);
       const description = descriptionOf(doc, task.id);
       const body = description?.toString().trim() ?? "";
       await editDoc(created.id, (text) => text.insert(0, `${body ? `${body}\n\n` : ""}Task: [[task:${task.key}]]\n`));

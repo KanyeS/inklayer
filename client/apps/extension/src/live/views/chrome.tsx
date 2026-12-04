@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { copyText } from "@inklayer/overlay";
+import { copyText } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { badgeCount, plural, shortDate } from "../format";
@@ -24,17 +24,17 @@ export interface LauncherOptions {
   onDragStart(e: PointerEvent): void;
 }
 
-/** The collapsed panel: "Inklayer", the open-comment count, and unread notifications. */
+/** The collapsed panel: "Pinmeld", the open-comment count, and unread notifications. */
 export function launcher(o: LauncherOptions): ComponentChild {
   return (
     <button
       type="button"
       className={o.pinned ? "launcher" : "launcher movable"}
-      title={o.pinned ? "Inklayer comments on this page" : "Inklayer comments on this page (drag to move)"}
+      title={o.pinned ? "Pinmeld comments on this page" : "Pinmeld comments on this page (drag to move)"}
       onClick={o.onOpen}
       onPointerDown={o.onDragStart}
     >
-      Inklayer
+      Pinmeld
       <span
         className={o.openCount ? "count" : "count zero"}
         title={`${plural(o.openCount, "open comment")} on this page`}

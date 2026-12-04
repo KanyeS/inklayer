@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) =>
           outDir: OUT_DIR,
           emptyOutDir: false,
           target: "chrome120",
-          lib: { entry: "src/page/main.ts", formats: ["iife"], name: "InklayerReviewPage", fileName: () => "page.js" },
+          lib: { entry: "src/page/main.ts", formats: ["iife"], name: "PinmeldReviewPage", fileName: () => "page.js" },
         },
       }
     : {
@@ -27,6 +27,6 @@ export default defineConfig(({ mode }) =>
           ssr: "src/main.ts",
           rollupOptions: { output: { entryFileNames: "server.mjs" } },
         },
-        ssr: { noExternal: ["@inklayer/overlay"], external: ["playwright-core"] },
+        ssr: { noExternal: ["@pinmeld/overlay"], external: ["playwright-core"] },
       },
 );

@@ -1,7 +1,7 @@
-import type { FoundIssue, TrackerConnectionResponse, TrackerSettings } from "@inklayer/api";
-import { Field, FieldDescription, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
+import type { FoundIssue, TrackerConnectionResponse, TrackerSettings } from "@pinmeld/api";
+import { Field, FieldDescription, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
 import { useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/Layout";
 import { api } from "@/lib/api";

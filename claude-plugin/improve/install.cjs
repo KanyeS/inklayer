@@ -1,4 +1,4 @@
-// Installs Inklayer's local Claude helper for Chrome, Chromium, Brave, Edge and Firefox on Linux, macOS and Windows,
+// Installs Pinmeld's local Claude helper for Chrome, Chromium, Brave, Edge and Firefox on Linux, macOS and Windows,
 // so the extension's "Improve" button can use the Claude Code CLI signed in on this computer.
 //
 //   node install.cjs              install (or update)
@@ -7,7 +7,7 @@
 //
 // It runs three ways: from the Claude Code plugin (claude-plugin/, its hook runs it as each session starts), from a
 // copy of the repository, and inside the installers the extension's popup downloads (which put the helper's source in
-// globalThis.INKLAYER_HOST_SOURCE, since there's no file next to them). Plain CommonJS with no dependencies, so any
+// globalThis.PINMELD_HOST_SOURCE, since there's no file next to them). Plain CommonJS with no dependencies, so any
 // Node.js 18 or later runs it, whatever the file is called.
 //
 // Browsers start helpers with a minimal PATH, so this records where node and claude are now, in a small wrapper.
@@ -18,11 +18,11 @@ const fs = require("node:fs");
 const { homedir, platform } = require("node:os");
 const { delimiter, dirname, join } = require("node:path");
 
-const HOST_NAME = "com.inklayer.claude";
+const HOST_NAME = "com.pinmeld.claude";
 /** The Web Store extension ID, which the manifest's "key" also gives builds from source. */
-const EXTENSION_ID = process.env.INKLAYER_EXTENSION_ID || "cihhaaceflhcncmeoiembekghkhbgfio";
+const EXTENSION_ID = process.env.PINMELD_EXTENSION_ID || "cihhaaceflhcncmeoiembekghkhbgfio";
 /** The Firefox add-on's ID (build-firefox.mjs). */
-const FIREFOX_ID = process.env.INKLAYER_FIREFOX_ID || "inklayer-extension@inklayer";
+const FIREFOX_ID = process.env.PINMELD_FIREFOX_ID || "pinmeld-extension@pinmeld";
 
 const home = homedir();
 const os = platform();
@@ -61,10 +61,10 @@ function firefoxDirs() {
 }
 
 function installDir() {
-  if (os === "win32") return join(process.env.LOCALAPPDATA || join(home, "AppData", "Local"), "InkLayer");
+  if (os === "win32") return join(process.env.LOCALAPPDATA || join(home, "AppData", "Local"), "Pinmeld");
   return os === "darwin"
-    ? join(home, "Library", "Application Support", "InkLayer")
-    : join(process.env.XDG_DATA_HOME || join(home, ".local", "share"), "inklayer");
+    ? join(home, "Library", "Application Support", "Pinmeld")
+    : join(process.env.XDG_DATA_HOME || join(home, ".local", "share"), "pinmeld");
 }
 
 /**
@@ -106,8 +106,8 @@ function which(name) {
 
 /** The helper's own source: embedded in a downloaded installer, otherwise the file next to this one. */
 function hostSource() {
-  if (typeof globalThis.INKLAYER_HOST_SOURCE === "string") return globalThis.INKLAYER_HOST_SOURCE;
-  return fs.readFileSync(join(__dirname, "inklayer-claude-host.mjs"), "utf8");
+  if (typeof globalThis.PINMELD_HOST_SOURCE === "string") return globalThis.PINMELD_HOST_SOURCE;
+  return fs.readFileSync(join(__dirname, "pinmeld-claude-host.mjs"), "utf8");
 }
 
 /** Writes a file only if it changed, so running this as each session starts costs next to nothing. */
@@ -127,9 +127,9 @@ const shellQuote = (s) => `'${s.replaceAll("'", `'\\''`)}'`;
 function shellWrapper(claude, script) {
   const path = [...new Set([dirname(process.execPath), dirname(claude), "/usr/local/bin", "/usr/bin", "/bin"])];
   return `#!/bin/sh
-# Inklayer's local Claude helper, started by the browser. Written by install.cjs; run it again to update.
+# Pinmeld's local Claude helper, started by the browser. Written by install.cjs; run it again to update.
 export PATH=${shellQuote(path.join(":"))}
-export INKLAYER_CLAUDE=${shellQuote(claude)}
+export PINMELD_CLAUDE=${shellQuote(claude)}
 exec ${shellQuote(process.execPath)} ${shellQuote(script)} "$@"
 `;
 }
@@ -138,9 +138,9 @@ exec ${shellQuote(process.execPath)} ${shellQuote(script)} "$@"
 function batchWrapper(claude, script) {
   return [
     "@echo off",
-    "rem Inklayer's local Claude helper, started by the browser. Written by install.cjs; run it again to update.",
+    "rem Pinmeld's local Claude helper, started by the browser. Written by install.cjs; run it again to update.",
     `set "PATH=${dirname(process.execPath)};${dirname(claude)};%PATH%"`,
-    `set "INKLAYER_CLAUDE=${claude}"`,
+    `set "PINMELD_CLAUDE=${claude}"`,
     `"${process.execPath}" "${script}" %*`,
     "",
   ].join("\r\n");
@@ -157,7 +157,7 @@ function install() {
   }
   const dir = installDir();
   fs.mkdirSync(dir, { recursive: true });
-  const script = join(dir, "inklayer-claude-host.mjs");
+  const script = join(dir, "pinmeld-claude-host.mjs");
   write(script, hostSource());
   const wrapper = join(dir, os === "win32" ? "claude-host.bat" : "claude-host");
   if (os === "win32") write(wrapper, batchWrapper(claude, script));
@@ -167,7 +167,7 @@ function install() {
     `${JSON.stringify(
       {
         name: HOST_NAME,
-        description: "Inklayer: improve comments with the Claude Code CLI on this computer",
+        description: "Pinmeld: improve comments with the Claude Code CLI on this computer",
         path: wrapper,
         type: "stdio",
         ...who,
@@ -205,7 +205,7 @@ function install() {
     }
   }
   say(`\nInstalled. It uses ${claude} with ${process.execPath}.`);
-  say('In the Inklayer popup, open Settings and turn on "Improve comments with Claude".');
+  say('In the Pinmeld popup, open Settings and turn on "Improve comments with Claude".');
 }
 
 function uninstall() {
@@ -222,7 +222,7 @@ function uninstall() {
     fs.rmSync(join(firefoxDirs().hosts, `${HOST_NAME}.json`), { force: true });
   }
   fs.rmSync(installDir(), { recursive: true, force: true });
-  say("Removed Inklayer's Claude helper.");
+  say("Removed Pinmeld's Claude helper.");
 }
 
 if (os !== "linux" && os !== "darwin" && os !== "win32") {

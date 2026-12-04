@@ -1,5 +1,5 @@
-import { formatDay } from "@inklayer/ui/components/date-picker";
-import { cn } from "@inklayer/ui/lib/utils";
+import { formatDay } from "@pinmeld/ui/components/date-picker";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQueries } from "@tanstack/react-query";
 import { SquareKanban } from "lucide-react";
 import { SectionTitle } from "@/components/Layout";

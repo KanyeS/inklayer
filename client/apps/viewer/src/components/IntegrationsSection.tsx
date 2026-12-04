@@ -1,10 +1,10 @@
-import type { IntegrationResponse } from "@inklayer/api";
-import { Badge } from "@inklayer/ui/components/badge";
-import { Button } from "@inklayer/ui/components/button";
-import { Checkbox } from "@inklayer/ui/components/checkbox";
-import { Field, FieldDescription, FieldLabel } from "@inklayer/ui/components/field";
-import { Input } from "@inklayer/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
+import type { IntegrationResponse } from "@pinmeld/api";
+import { Badge } from "@pinmeld/ui/components/badge";
+import { Button } from "@pinmeld/ui/components/button";
+import { Checkbox } from "@pinmeld/ui/components/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@pinmeld/ui/components/field";
+import { Input } from "@pinmeld/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { Hash, Mail, Webhook } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -41,7 +41,7 @@ const KINDS: Record<Kind, { label: string; icon: typeof Mail; help: string }> = 
   webhook: {
     label: "Webhook",
     icon: Webhook,
-    help: "Posts JSON to any https address, signed with X-Inklayer-Signature (HMAC-SHA256 of the body). Works for Teams, Discord or your own tools.",
+    help: "Posts JSON to any https address, signed with X-Pinmeld-Signature (HMAC-SHA256 of the body). Works for Teams, Discord or your own tools.",
   },
 };
 
@@ -81,7 +81,7 @@ export function IntegrationsSection({ orgId }: { orgId: string }) {
           <p className="font-medium">Signing secret (shown once):</p>
           <code className="mt-1 block break-all">{secret}</code>
           <p className="mt-1 text-muted-foreground">
-            Receivers check X-Inklayer-Signature: sha256=HMAC-SHA256(secret, body).
+            Receivers check X-Pinmeld-Signature: sha256=HMAC-SHA256(secret, body).
           </p>
           <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setSecret(null)}>
             I've saved it

@@ -8,8 +8,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@inklayer/ui/components/alert-dialog";
-import { Button } from "@inklayer/ui/components/button";
+} from "@pinmeld/ui/components/alert-dialog";
+import { Button } from "@pinmeld/ui/components/button";
 import type { ReactNode } from "react";
 
 /** A destructive action behind a confirmation dialog. */

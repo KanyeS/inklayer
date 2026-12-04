@@ -1,4 +1,4 @@
-import type { StorageItemResponse } from "@inklayer/api";
+import type { StorageItemResponse } from "@pinmeld/api";
 import { describe, expect, it } from "vitest";
 import { formatBytes } from "../src/lib/format";
 import { itemLink } from "../src/lib/storage";

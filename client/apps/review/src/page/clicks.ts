@@ -4,7 +4,7 @@
  * CLICKS_FLAG before the page loads. Unit-tested: test/clicks.test.ts.
  */
 
-export const CLICKS_FLAG = "__inklayerReviewClicks";
+export const CLICKS_FLAG = "__pinmeldReviewClicks";
 
 const RING_MS = 700;
 const SIZE = 28;
@@ -17,7 +17,7 @@ export function showClicks(doc: Document = document): void {
 export function ring(doc: Document, x: number, y: number): HTMLElement {
   const el = doc.createElement("div");
   el.setAttribute("aria-hidden", "true");
-  el.dataset.inklayerClick = "";
+  el.dataset.pinmeldClick = "";
   Object.assign(el.style, {
     position: "fixed",
     left: `${x - SIZE / 2}px`,

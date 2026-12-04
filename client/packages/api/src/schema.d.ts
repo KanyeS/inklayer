@@ -40,6 +40,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{orgId}/features/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The product and feature whose URL patterns best match ?url=, among products the caller can comment in; 204 if none */
+        get: {
+            parameters: {
+                query?: {
+                    url?: string;
+                };
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeatureMatchResponse"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/annotations/{annotationId}/feature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a comment in a feature of its product, or in none (Commenter and above) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    annotationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetCommentFeatureRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{orgId}/access-map/{principalType}/{principalId}": {
         parameters: {
             query?: never;
@@ -325,7 +412,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Inklayer-Upload-Token header: the built site as a zip, sent as the body */
+        /** Upload a version with a one-off token from get_site_upload_url (MCP), in the X-Pinmeld-Upload-Token header: the built site as a zip, sent as the body */
         post: {
             parameters: {
                 query?: never;
@@ -571,7 +658,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Apps you've allowed to use Inklayer as you */
+        /** Apps you've allowed to use Pinmeld as you */
         get: {
             parameters: {
                 query?: never;
@@ -1068,6 +1155,172 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/projects/{projectId}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The product's features, by name */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeatureResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a feature (Managers) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateFeatureRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeatureResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/features/{featureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a feature; its comments and docs stay in the product, with no feature (Managers) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    featureId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename a feature or change its patterns (Managers) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    featureId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateFeatureRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeatureResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/features/{featureId}/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aim the feature at teams: Viewers and Commenters outside them stop seeing its comments and docs (Managers) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    featureId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetAudienceRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/orgs/{orgId}/teams": {
@@ -1621,7 +1874,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The networks (e.g. VPN ranges) Inklayer answers requests from */
+        /** The networks (e.g. VPN ranges) Pinmeld answers requests from */
         get: {
             parameters: {
                 query?: never;
@@ -1741,7 +1994,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether the server can send email (set with INKLAYER_SMTP_*) */
+        /** Whether the server can send email (set with PINMELD_SMTP_*) */
         get: {
             parameters: {
                 query?: never;
@@ -4181,11 +4434,12 @@ export interface paths {
                 };
             };
         };
-        /** Delete an empty folder: ?path= */
+        /** Delete an empty folder: ?path= (and ?projectId= for a product's space) */
         delete: {
             parameters: {
                 query: {
                     path: string;
+                    projectId?: string;
                 };
                 header?: never;
                 path: {
@@ -4206,7 +4460,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Rename or move a folder, with everything in it */
+        /** Rename or move a folder, with everything in it, within its space or to another (Commenter and above in both) */
         patch: {
             parameters: {
                 query?: never;
@@ -4556,6 +4810,48 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/docs/{docId}/space": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move a doc to another space: a product, or General (Commenter and above in both) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    docId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoveDocSpaceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocChangedResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/docs/{docId}/appearance": {
@@ -5768,6 +6064,8 @@ export interface components {
             issueComments?: null | components["schemas"]["IssueCommentResponse"][];
             media?: null | components["schemas"]["MediaResponse"][];
             via?: string;
+            /** Format: uuid */
+            featureId?: null | string;
         };
         AnnotationDocLink: {
             text: string;
@@ -5822,6 +6120,8 @@ export interface components {
             issueComments?: null | components["schemas"]["IssueCommentResponse"][];
             media?: null | components["schemas"]["MediaResponse"][];
             via?: string;
+            /** Format: uuid */
+            featureId?: null | string;
         };
         AnnotationRevisionResponse: {
             /** Format: int32 */
@@ -5917,6 +6217,17 @@ export interface components {
             title: string;
             kind?: null | string;
             keyPrefix?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
+            /** Format: uuid */
+            featureId?: null | string;
+        };
+        CreateFeatureRequest: {
+            name: string;
+            urlPatterns?: null | string[];
+            repoPaths?: null | string[];
+            /** @default false */
+            isRestricted?: boolean;
         };
         CreateIntegrationRequest: {
             kind: string;
@@ -5950,6 +6261,8 @@ export interface components {
             includeQuery?: boolean;
             /** @default false */
             includeHash?: boolean;
+            /** Format: uuid */
+            featureId?: null | string;
         };
         CreateOrganizationRequest: {
             name: string;
@@ -5994,6 +6307,8 @@ export interface components {
             deletedBy: components["schemas"]["DocActor"];
             icon?: null | string;
             color?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         DocActor: {
             /** Format: uuid */
@@ -6107,6 +6422,12 @@ export interface components {
              * @enum {string}
              */
             kind?: "doc" | "board" | "kanban" | "site";
+            /** Format: uuid */
+            projectId?: null | string;
+            projectName?: null | string;
+            /** Format: uuid */
+            featureId?: null | string;
+            featureName?: null | string;
         };
         DocRevisionContentResponse: {
             /** Format: uuid */
@@ -6141,6 +6462,21 @@ export interface components {
             folder: string;
             title: string;
             snippet: string;
+            /** Format: uuid */
+            projectId?: null | string;
+        };
+        DocSpaceFeatureResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        DocSpaceResponse: {
+            /** Format: uuid */
+            projectId: null | string;
+            name: string;
+            canEdit: boolean;
+            folders: string[];
+            features?: null | components["schemas"]["DocSpaceFeatureResponse"][];
         };
         DocSummaryResponse: {
             /** Format: uuid */
@@ -6157,6 +6493,10 @@ export interface components {
              * @enum {string}
              */
             kind?: "doc" | "board" | "kanban" | "site";
+            /** Format: uuid */
+            projectId?: null | string;
+            /** Format: uuid */
+            featureId?: null | string;
         };
         DocTagCountResponse: {
             tag: string;
@@ -6171,10 +6511,42 @@ export interface components {
             canEdit: boolean;
             tags?: null | components["schemas"]["DocTagCountResponse"][];
             shared?: null | components["schemas"]["SharedDocResponse"][];
+            spaces?: null | components["schemas"]["DocSpaceResponse"][];
         };
         EmailSetupResponse: {
             configured: boolean;
             from: null | string;
+        };
+        FeatureMatchResponse: {
+            /** Format: uuid */
+            projectId: string;
+            projectName: string;
+            /** Format: uuid */
+            featureId: string;
+            featureName: string;
+        };
+        FeatureResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            name: string;
+            urlPatterns: string[];
+            repoPaths: string[];
+            isRestricted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            openComments?: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            docs?: number;
+            audience?: null | string[];
         };
         FeatureSettingResponse: {
             feature: string;
@@ -6202,6 +6574,8 @@ export interface components {
         };
         FolderRequest: {
             path: string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         FoundIssue: {
             externalId: string;
@@ -6249,6 +6623,8 @@ export interface components {
             lastActivityAt: string;
             icon?: null | string;
             color?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         InboxResponse: {
             /** Format: int32 */
@@ -6416,6 +6792,8 @@ export interface components {
             issueCount: number;
             /** Format: int32 */
             openIssueCount: number;
+            /** Format: uuid */
+            organizationId: string;
         };
         LiveProjectResponse: {
             /** Format: uuid */
@@ -6466,9 +6844,23 @@ export interface components {
             joinedAt: string;
             fullName?: null | string;
         };
+        MoveDocSpaceRequest: {
+            /** Format: int32 */
+            version: number;
+            /** Format: uuid */
+            projectId?: null | string;
+            /** Format: uuid */
+            featureId?: null | string;
+        };
         MoveFolderRequest: {
             from: string;
             to: string;
+            /** Format: uuid */
+            projectId?: null | string;
+            /** @default false */
+            acrossSpaces?: boolean;
+            /** Format: uuid */
+            toProjectId?: null | string;
         };
         MyOrganization: {
             /** Format: uuid */
@@ -6661,6 +7053,13 @@ export interface components {
             clientSecret?: null | string;
             url?: null | string;
             tenantId?: null | string;
+        };
+        SetAudienceRequest: {
+            teamIds: string[];
+        };
+        SetCommentFeatureRequest: {
+            /** Format: uuid */
+            featureId?: null | string;
         };
         SetGrantRequest: {
             role?: null | components["schemas"]["Role"];
@@ -7060,6 +7459,12 @@ export interface components {
             title?: null | string;
             folder?: null | string;
         };
+        UpdateFeatureRequest: {
+            name?: null | string;
+            urlPatterns?: null | string[];
+            repoPaths?: null | string[];
+            isRestricted?: null | boolean;
+        };
         UpdateFeaturesRequest: {
             docs?: null | boolean;
             liveCursors?: null | boolean;
@@ -7173,6 +7578,7 @@ export type ConnectedAppResponse = components['schemas']['ConnectedAppResponse']
 export type ConsoleEntry = components['schemas']['ConsoleEntry'];
 export type CreateAccessRequest = components['schemas']['CreateAccessRequest'];
 export type CreateDocRequest = components['schemas']['CreateDocRequest'];
+export type CreateFeatureRequest = components['schemas']['CreateFeatureRequest'];
 export type CreateIntegrationRequest = components['schemas']['CreateIntegrationRequest'];
 export type CreateInvitationRequest = components['schemas']['CreateInvitationRequest'];
 export type CreateIssueRequest = components['schemas']['CreateIssueRequest'];
@@ -7199,10 +7605,14 @@ export type DocResponse = components['schemas']['DocResponse'];
 export type DocRevisionContentResponse = components['schemas']['DocRevisionContentResponse'];
 export type DocRevisionResponse = components['schemas']['DocRevisionResponse'];
 export type DocSearchResultResponse = components['schemas']['DocSearchResultResponse'];
+export type DocSpaceFeatureResponse = components['schemas']['DocSpaceFeatureResponse'];
+export type DocSpaceResponse = components['schemas']['DocSpaceResponse'];
 export type DocSummaryResponse = components['schemas']['DocSummaryResponse'];
 export type DocTagCountResponse = components['schemas']['DocTagCountResponse'];
 export type DocTreeResponse = components['schemas']['DocTreeResponse'];
 export type EmailSetupResponse = components['schemas']['EmailSetupResponse'];
+export type FeatureMatchResponse = components['schemas']['FeatureMatchResponse'];
+export type FeatureResponse = components['schemas']['FeatureResponse'];
 export type FeatureSettingResponse = components['schemas']['FeatureSettingResponse'];
 export type FeatureSource = components['schemas']['FeatureSource'];
 export type FeaturesResponse = components['schemas']['FeaturesResponse'];
@@ -7234,6 +7644,7 @@ export type MarkReadRequest = components['schemas']['MarkReadRequest'];
 export type MeResponse = components['schemas']['MeResponse'];
 export type MediaResponse = components['schemas']['MediaResponse'];
 export type MemberResponse = components['schemas']['MemberResponse'];
+export type MoveDocSpaceRequest = components['schemas']['MoveDocSpaceRequest'];
 export type MoveFolderRequest = components['schemas']['MoveFolderRequest'];
 export type MyOrganization = components['schemas']['MyOrganization'];
 export type NetworkAccessResponse = components['schemas']['NetworkAccessResponse'];
@@ -7259,6 +7670,8 @@ export type ReservedKeysResponse = components['schemas']['ReservedKeysResponse']
 export type Role = components['schemas']['Role'];
 export type SaveSignInProviderRequest = components['schemas']['SaveSignInProviderRequest'];
 export type SaveTrackerAppRequest = components['schemas']['SaveTrackerAppRequest'];
+export type SetAudienceRequest = components['schemas']['SetAudienceRequest'];
+export type SetCommentFeatureRequest = components['schemas']['SetCommentFeatureRequest'];
 export type SetGrantRequest = components['schemas']['SetGrantRequest'];
 export type SetRoleRequest = components['schemas']['SetRoleRequest'];
 export type ShareDocWithOrganizationRequest = components['schemas']['ShareDocWithOrganizationRequest'];
@@ -7302,6 +7715,7 @@ export type TrackerSettings = components['schemas']['TrackerSettings'];
 export type TrackerStatusResponse = components['schemas']['TrackerStatusResponse'];
 export type UpdateAnnotationRequest = components['schemas']['UpdateAnnotationRequest'];
 export type UpdateDocRequest = components['schemas']['UpdateDocRequest'];
+export type UpdateFeatureRequest = components['schemas']['UpdateFeatureRequest'];
 export type UpdateFeaturesRequest = components['schemas']['UpdateFeaturesRequest'];
 export type UpdateIntegrationRequest = components['schemas']['UpdateIntegrationRequest'];
 export type UpdateKanbanSettingsRequest = components['schemas']['UpdateKanbanSettingsRequest'];

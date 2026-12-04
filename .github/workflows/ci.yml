@@ -51,7 +51,7 @@ jobs:
 
       - name: Dependency licence check (permissive only)
         run: >
-          dotnet nuget-license -i Inklayer.slnx -t
+          dotnet nuget-license -i Pinmeld.slnx -t
           -a ../.github/licenses/allowed-licenses.json
           -override ../.github/licenses/nuget-overrides.json
 
@@ -83,7 +83,7 @@ jobs:
         run: pnpm run licenses
       - uses: actions/upload-artifact@v7
         with:
-          name: inklayer-extension
+          name: pinmeld-extension
           path: client/apps/extension/dist
 
   extension-e2e:
@@ -100,13 +100,13 @@ jobs:
           node-version-file: client/.nvmrc
       - run: npm install -g "pnpm@$(node -p 'require("./package.json").engines.pnpm')"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @inklayer/extension build
+      - run: pnpm --filter @pinmeld/extension build
       # Playwright's Chrome for Testing (the headless shell can't run extensions). Google Chrome and Firefox come with
       # the runner.
-      - run: pnpm --filter @inklayer/extension exec playwright-core install --with-deps chromium
+      - run: pnpm --filter @pinmeld/extension exec playwright-core install --with-deps chromium
       - run: google-chrome --version && firefox --version
       # On a page the test serves itself: no internet needed. The real-site sweep (e2e:sites) stays a manual run.
-      - run: pnpm --filter @inklayer/extension e2e
+      - run: pnpm --filter @pinmeld/extension e2e
       - name: Keep failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7
@@ -128,16 +128,7 @@ jobs:
           context: .
           file: deploy/Dockerfile
           push: false
-          tags: inklayer-server:ci
+          tags: pinmeld-server:ci
           build-args: VERSION=0.0.0-ci.${{ github.run_number }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Build the diagrams service image (not pushed)
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: deploy/diagrams.Dockerfile
-          push: false
-          tags: inklayer-diagrams:ci
-          cache-from: type=gha,scope=diagrams
-          cache-to: type=gha,mode=max,scope=diagrams

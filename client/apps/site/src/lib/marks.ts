@@ -1,4 +1,4 @@
-import { type Anchor, type AnnotationKind, anchorFor, type Geometry, type Point } from "@inklayer/overlay";
+import { type Anchor, type AnnotationKind, anchorFor, type Geometry, type Point } from "@pinmeld/overlay";
 import { textRange } from "./dom";
 import type { Person } from "./people";
 

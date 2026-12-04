@@ -7,7 +7,7 @@ import { clampZoom } from "../src/lib/window-sizing";
 
 describe("base64", () => {
   it("encodes like btoa", () => {
-    expect(bytesToBase64(new TextEncoder().encode("Inklayer"))).toBe(btoa("Inklayer"));
+    expect(bytesToBase64(new TextEncoder().encode("Pinmeld"))).toBe(btoa("Pinmeld"));
     expect(bytesToBase64(new Uint8Array())).toBe("");
   });
 
@@ -99,7 +99,7 @@ describe("requests from pages", () => {
     paused = true;
     await expect(handleLive({ type: "live.check", url: "https://a.test/" }, "https://a.test/")).resolves.toBeNull();
     await expect(handleLive({ type: "live.list", url: "https://a.test/" }, "https://a.test/")).rejects.toThrow(
-      "Inklayer is paused.",
+      "Pinmeld is paused.",
     );
   });
 

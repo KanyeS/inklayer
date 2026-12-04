@@ -1,11 +1,11 @@
 ---
 name: review-feature
-description: Review a web page or feature in a real browser and leave Inklayer comments on what's wrong, with screenshots, page details and recordings, using the inklayer-review MCP tools. Use when asked to review, QA, test or try a page, feature or flow and report findings as Inklayer comments, or to "comment on" or "record" a bug on a site.
+description: Review a web page or feature in a real browser and leave Pinmeld comments on what's wrong, with screenshots, page details and recordings, using the pinmeld-review MCP tools. Use when asked to review, QA, test or try a page, feature or flow and report findings as Pinmeld comments, or to "comment on" or "record" a bug on a site.
 ---
 
-# Reviewing a feature with Inklayer comments
+# Reviewing a feature with Pinmeld comments
 
-The `inklayer-review` MCP server drives a browser and posts Inklayer comments as the signed-in person (Inklayer's review helper, from this plugin). If its tools aren't available, tell the person to install Inklayer's Claude Code plugin (`claude plugin marketplace add KanyeS/inklayer && claude plugin install inklayer@inklayer --config server_url=<their server>`), then restart Claude Code, and stop.
+The `pinmeld-review` MCP server drives a browser and posts Pinmeld comments as the signed-in person (Pinmeld's review helper, from this plugin). If its tools aren't available, tell the person to install Pinmeld's Claude Code plugin (`claude plugin marketplace add KanyeS/pinmeld && claude plugin install pinmeld@pinmeld --config server_url=<their server>`), then restart Claude Code, and stop.
 
 ## Steps
 

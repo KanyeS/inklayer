@@ -1,6 +1,6 @@
-import type { SignInProvider } from "@inklayer/api";
-import { buttonVariants } from "@inklayer/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@inklayer/ui/components/card";
+import type { SignInProvider } from "@pinmeld/api";
+import { buttonVariants } from "@pinmeld/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pinmeld/ui/components/card";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
@@ -18,7 +18,7 @@ export function SignInPage() {
     <div className="grid min-h-svh place-items-center bg-muted/40 p-6">
       <Card className="w-full max-w-sm text-center">
         <CardHeader>
-          <CardTitle className="font-heading text-2xl font-bold tracking-tight">Inklayer</CardTitle>
+          <CardTitle className="font-heading text-2xl font-bold tracking-tight">Pinmeld</CardTitle>
           <CardDescription>Comment on any web page, right on the page, with your team.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2">

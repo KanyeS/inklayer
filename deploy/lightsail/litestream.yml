@@ -19,8 +19,8 @@ levels:
 l0-retention-check-interval: 15m
 
 dbs:
-  - path: /data/inklayer.db
+  - path: /data/pinmeld.db
     replica:
-      url: s3://${LITESTREAM_BUCKET}/inklayer.db
+      url: s3://${LITESTREAM_BUCKET}/pinmeld.db
       region: ${AWS_REGION}
       sync-interval: ${LITESTREAM_SYNC_INTERVAL}

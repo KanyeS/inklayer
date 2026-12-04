@@ -10,7 +10,7 @@ on:
     inputs:
       image:
         description: Server image to test
-        default: ghcr.io/kanyes/inklayer-server:latest
+        default: ghcr.io/kanyes/pinmeld-server:latest
       profile:
         description: "capacity: step up until it breaks. soak: hold one load for a long time (CPU credits, memory)."
         type: choice
@@ -72,7 +72,7 @@ jobs:
     timeout-minutes: 180
     env:
       AWS_REGION: ${{ inputs.region }}
-      NAME: inklayer-loadtest-${{ github.run_id }}
+      NAME: pinmeld-loadtest-${{ github.run_id }}
       SSH: ssh -i key.pem -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ConnectTimeout=10
       SCP: scp -i key.pem -o StrictHostKeyChecking=accept-new
       IMAGE: ${{ inputs.image }}
@@ -114,7 +114,7 @@ jobs:
       - name: Create instances
         run: |
           set -euo pipefail
-          aws lightsail create-key-pair --key-pair-name "$NAME" --tags key=inklayer-loadtest,value=true \
+          aws lightsail create-key-pair --key-pair-name "$NAME" --tags key=pinmeld-loadtest,value=true \
             --query privateKeyBase64 --output text > key.pem
           chmod 600 key.pem
           cat > user-data.sh <<'EOF'
@@ -127,7 +127,7 @@ jobs:
           create() {
             aws lightsail create-instances --instance-names "$1" --bundle-id "$2" --blueprint-id ubuntu_24_04 \
               --availability-zone "${AWS_REGION}a" --key-pair-name "$NAME" --user-data file://user-data.sh \
-              --tags key=inklayer-loadtest,value=true > /dev/null
+              --tags key=pinmeld-loadtest,value=true > /dev/null
           }
           create "$NAME-server" "$BUNDLE"
           # k6 gets more room than the server, so the load generator is never what runs out first.
@@ -162,8 +162,8 @@ jobs:
           $SSH "ubuntu@$K6_IP" 'mkdir -p helpers'
           $SCP loadtest/docker-compose.yml loadtest/docker-compose.helpers-apart.yml loadtest/fake-gitlab.py "ubuntu@$K6_IP:helpers/"
           $SSH "ubuntu@$K6_IP" "cd helpers && \
-            export INKLAYER_IMAGE=unused INKLAYER_LOADTEST_BIND='$K6_PRIVATE_IP' INKLAYER_LOADTEST_HELPERS_IP='$K6_PRIVATE_IP' \
-              INKLAYER_LOADTEST_OIDC_PORT=8081 && \
+            export PINMELD_IMAGE=unused PINMELD_LOADTEST_BIND='$K6_PRIVATE_IP' PINMELD_LOADTEST_HELPERS_IP='$K6_PRIVATE_IP' \
+              PINMELD_LOADTEST_OIDC_PORT=8081 && \
             docker compose -f docker-compose.yml -f docker-compose.helpers-apart.yml up -d --quiet-pull oidc fake-gitlab-tls && \
             for _ in \$(seq 60); do docker compose -f docker-compose.yml -f docker-compose.helpers-apart.yml exec -T fake-gitlab-tls test -f /data/ca/root.crt && break; sleep 2; done && \
             docker compose -f docker-compose.yml -f docker-compose.helpers-apart.yml exec -T fake-gitlab-tls cat /data/ca/root.crt" > tracker-root.crt
@@ -174,19 +174,19 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          $SSH "ubuntu@$SERVER_IP" 'mkdir -p inklayer/loadtest/results inklayer/loadtest/tracker-ca/ca inklayer/deploy/lightsail'
-          $SCP loadtest/docker-compose.yml loadtest/docker-compose.helpers-apart.yml loadtest/stats.sh "ubuntu@$SERVER_IP:inklayer/loadtest/"
-          $SCP tracker-root.crt "ubuntu@$SERVER_IP:inklayer/loadtest/tracker-ca/ca/root.crt"
-          $SCP deploy/lightsail/Caddyfile "ubuntu@$SERVER_IP:inklayer/deploy/lightsail/"
+          $SSH "ubuntu@$SERVER_IP" 'mkdir -p pinmeld/loadtest/results pinmeld/loadtest/tracker-ca/ca pinmeld/deploy/lightsail'
+          $SCP loadtest/docker-compose.yml loadtest/docker-compose.helpers-apart.yml loadtest/stats.sh "ubuntu@$SERVER_IP:pinmeld/loadtest/"
+          $SCP tracker-root.crt "ubuntu@$SERVER_IP:pinmeld/loadtest/tracker-ca/ca/root.crt"
+          $SCP deploy/lightsail/Caddyfile "ubuntu@$SERVER_IP:pinmeld/deploy/lightsail/"
           echo "$GHCR_TOKEN" | $SSH "ubuntu@$SERVER_IP" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin > /dev/null"
           # Ports are published on the private address only: k6 reaches them from the other instance, the internet can't.
-          $SSH "ubuntu@$SERVER_IP" "cd inklayer/loadtest && chmod 644 tracker-ca/ca/root.crt && \
-            export INKLAYER_IMAGE='$IMAGE' INKLAYER_LOADTEST_BIND='$SERVER_PRIVATE_IP' INKLAYER_LOADTEST_HELPERS_IP='$K6_PRIVATE_IP' \
-              INKLAYER_LOADTEST_PORT=443 INKLAYER_LOADTEST_OIDC_URL='http://$K6_PRIVATE_IP:8081' INKLAYER_LOADTEST_CPUS=2 && \
+          $SSH "ubuntu@$SERVER_IP" "cd pinmeld/loadtest && chmod 644 tracker-ca/ca/root.crt && \
+            export PINMELD_IMAGE='$IMAGE' PINMELD_LOADTEST_BIND='$SERVER_PRIVATE_IP' PINMELD_LOADTEST_HELPERS_IP='$K6_PRIVATE_IP' \
+              PINMELD_LOADTEST_PORT=443 PINMELD_LOADTEST_OIDC_URL='http://$K6_PRIVATE_IP:8081' PINMELD_LOADTEST_CPUS=2 && \
             docker compose -f docker-compose.yml -f docker-compose.helpers-apart.yml pull --quiet server caddy && \
             docker compose -f docker-compose.yml -f docker-compose.helpers-apart.yml up -d --no-deps server caddy && \
-            docker image inspect --format '{{index .RepoDigests 0}}' \"\$INKLAYER_IMAGE\" && \
-            (nohup ./stats.sh inklayer-loadtest-server-1 3 < /dev/null > results/stats.csv 2>/dev/null &)"
+            docker image inspect --format '{{index .RepoDigests 0}}' \"\$PINMELD_IMAGE\" && \
+            (nohup ./stats.sh pinmeld-loadtest-server-1 3 < /dev/null > results/stats.csv 2>/dev/null &)"
 
       - name: Run k6
         id: k6
@@ -203,12 +203,12 @@ jobs:
           fi
           date +%s > started-at
           $SSH "ubuntu@$K6_IP" "docker run --rm --network host --ulimit nofile=65535:65535 \
-            --add-host 'inklayer.internal:$SERVER_PRIVATE_IP' \
+            --add-host 'pinmeld.internal:$SERVER_PRIVATE_IP' \
             -v \"\$HOME/loadtest/k6:/loadtest:ro\" -v \"\$HOME/loadtest/results:/results\" \
-            -e BASE_URL=https://inklayer.internal -e K6_INSECURE_SKIP_TLS_VERIFY=true -e K6_NO_USAGE_REPORT=true \
+            -e BASE_URL=https://pinmeld.internal -e K6_INSECURE_SKIP_TLS_VERIFY=true -e K6_NO_USAGE_REPORT=true \
             -e OIDC_METADATA='http://$K6_PRIVATE_IP:8081/loadtest/.well-known/openid-configuration' \
             -e PROFILE=$PROFILE -e SEED_COMMENTS=$SEED_COMMENTS $vars \
-            grafana/k6:2.4.0 run --summary-export=/results/summary.json --out csv=/results/metrics.csv.gz /loadtest/inklayer.js" \
+            grafana/k6:2.4.0 run --summary-export=/results/summary.json --out csv=/results/metrics.csv.gz /loadtest/pinmeld.js" \
             2>&1 | tee k6.log | { grep -v 'running (' || true; }
 
       - name: Collect results
@@ -217,12 +217,12 @@ jobs:
           mkdir -p results
           mv k6.log results/ 2>/dev/null || true
           $SCP "ubuntu@$K6_IP:loadtest/results/*" results/ || true
-          $SCP "ubuntu@$SERVER_IP:inklayer/loadtest/results/stats.csv" results/ || true
-          $SSH "ubuntu@$SERVER_IP" 'cd inklayer/loadtest && INKLAYER_IMAGE=x docker compose logs --no-color server caddy; \
-            docker inspect -f "restarts={{.RestartCount}} oomkilled={{.State.OOMKilled}}" inklayer-loadtest-server-1' \
+          $SCP "ubuntu@$SERVER_IP:pinmeld/loadtest/results/stats.csv" results/ || true
+          $SSH "ubuntu@$SERVER_IP" 'cd pinmeld/loadtest && PINMELD_IMAGE=x docker compose logs --no-color server caddy; \
+            docker inspect -f "restarts={{.RestartCount}} oomkilled={{.State.OOMKilled}}" pinmeld-loadtest-server-1' \
             > results/server.log 2>&1 || true
           # Why the server stopped, if it did: its exit, the kernel's out-of-memory kills, and the machine's memory and swap.
-          $SSH "ubuntu@$SERVER_IP" 'docker inspect -f "status={{.State.Status}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} error={{.State.Error}} finished={{.State.FinishedAt}}" inklayer-loadtest-server-1; \
+          $SSH "ubuntu@$SERVER_IP" 'docker inspect -f "status={{.State.Status}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} error={{.State.Error}} finished={{.State.FinishedAt}}" pinmeld-loadtest-server-1; \
             echo; free -m; swapon --show; echo; sudo dmesg -T | grep -iE "out of memory|oom|killed process" | tail -n 20' \
             > results/server-exit.txt 2>&1 || true
           # CPU credits: below 100% the box has been bursting; near 0% it is down to its baseline speed.

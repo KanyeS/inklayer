@@ -3,7 +3,7 @@
  * from its anchor; the readout shows the selected comment's real anchor and how well it matched. Removing the banner
  * takes it out of the page for real, so its mark becomes orphaned and is shown where it was.
  */
-import type { AnchorQuality } from "@inklayer/overlay";
+import type { AnchorQuality } from "@pinmeld/overlay";
 import { $, h } from "../lib/dom";
 import { JOHN, LEO, MICHAEL, ROSIE } from "../lib/people";
 import { scene } from "../lib/scene";

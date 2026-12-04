@@ -1,7 +1,7 @@
-import { Button } from "@inklayer/ui/components/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@inklayer/ui/components/field";
-import { NativeSelect, NativeSelectOption } from "@inklayer/ui/components/native-select";
-import { Textarea } from "@inklayer/ui/components/textarea";
+import { Button } from "@pinmeld/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/components/field";
+import { NativeSelect, NativeSelectOption } from "@pinmeld/ui/components/native-select";
+import { Textarea } from "@pinmeld/ui/components/textarea";
 import { type FormEvent, useState } from "react";
 import { ErrorText } from "@/components/Layout";
 import { api, GRANT_ROLES, type Project, type Role } from "@/lib/api";

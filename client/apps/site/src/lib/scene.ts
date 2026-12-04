@@ -145,7 +145,7 @@ export class Scene {
           reset?.();
         }
       } catch (error) {
-        if (error !== STOPPED) console.debug("[inklayer demo]", error);
+        if (error !== STOPPED) console.debug("[pinmeld demo]", error);
       }
     })();
   }
