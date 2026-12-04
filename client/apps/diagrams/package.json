@@ -9,7 +9,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "dompurify": "3.4.18",
+    "dompurify": "3.5.0",
     "mermaid": "12.3.0"
   },
   "devDependencies": {

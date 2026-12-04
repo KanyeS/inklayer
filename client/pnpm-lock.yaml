@@ -38,8 +38,8 @@ importers:
   apps/diagrams:
     dependencies:
       dompurify:
-        specifier: 3.4.18
-        version: 3.4.18
+        specifier: 3.5.0
+        version: 3.5.0
       mermaid:
         specifier: 12.3.0
         version: 12.3.0
@@ -53,6 +53,9 @@ importers:
       '@fontsource-variable/outfit':
         specifier: 5.3.0
         version: 5.3.0
+      '@microsoft/signalr':
+        specifier: 10.0.11
+        version: 10.0.11
       '@pinmeld/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -62,9 +65,6 @@ importers:
       '@pinmeld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@microsoft/signalr':
-        specifier: 10.0.11
-        version: 10.0.11
       preact:
         specifier: 11.2.0
         version: 11.2.0
@@ -129,6 +129,9 @@ importers:
       '@fontsource-variable/outfit':
         specifier: ^5.3.0
         version: 5.3.0
+      '@lezer/highlight':
+        specifier: 1.2.5
+        version: 1.2.5
       '@pinmeld/docs':
         specifier: workspace:*
         version: link:../../packages/docs
@@ -138,9 +141,6 @@ importers:
       '@pinmeld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@lezer/highlight':
-        specifier: 1.2.5
-        version: 1.2.5
       highlight.js:
         specifier: ^11.12.0
         version: 11.12.0
@@ -195,6 +195,12 @@ importers:
       '@codemirror/view':
         specifier: 6.43.15
         version: 6.43.15
+      '@lezer/highlight':
+        specifier: 1.2.5
+        version: 1.2.5
+      '@microsoft/signalr':
+        specifier: 10.0.11
+        version: 10.0.11
       '@pinmeld/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -207,12 +213,6 @@ importers:
       '@pinmeld/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@lezer/highlight':
-        specifier: 1.2.5
-        version: 1.2.5
-      '@microsoft/signalr':
-        specifier: 10.0.11
-        version: 10.0.11
       '@tanstack/react-query':
         specifier: 5.108.1
         version: 5.108.1(@types/react@19.3.0)(react@19.3.1)
@@ -1438,8 +1438,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  dompurify@3.4.18:
-    resolution: {integrity: sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg==}
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   elkjs@0.12.1:
     resolution: {integrity: sha512-IhMYKHE4S2vtx0QrhBP3lYOIKDeIiJXBrdq9MGYkuB8ZHqhrBnHNfSUndjXFewrX1CPK8chwq+2NA0K0hliYuw==}
@@ -3083,7 +3083,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  dompurify@3.4.18:
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -3307,7 +3307,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.23
-      dompurify: 3.4.18
+      dompurify: 3.5.0
       elkjs: 0.12.1
       es-toolkit: 1.53.2
       katex: 0.18.10
