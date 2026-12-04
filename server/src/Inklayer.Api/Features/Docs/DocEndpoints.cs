@@ -97,8 +97,10 @@ public sealed record DocFolderResponse(string Path);
 /// <param name="RelinkDocs">Docs whose text links something in the old folder. The client that moved it rewrites those links.</param>
 public sealed record DocFolderMovedResponse(IReadOnlyCollection<Guid> RelinkDocs);
 
-/// <param name="ProjectId">The space the folder is in (null for General); it stays in that space.</param>
-public sealed record MoveFolderRequest(string From, string To, Guid? ProjectId = null);
+/// <param name="ProjectId">The space the folder is in (null for General).</param>
+/// <param name="AcrossSpaces">When true, the folder (with everything in it) moves to <paramref name="ToProjectId"/>'s space.</param>
+/// <param name="ToProjectId">With <paramref name="AcrossSpaces"/>: the product to move it to, or null for General.</param>
+public sealed record MoveFolderRequest(string From, string To, Guid? ProjectId = null, bool AcrossSpaces = false, Guid? ToProjectId = null);
 
 public sealed record DocRevisionResponse(Guid Id, int Version, string Action, DocActor Actor, DateTime OccurredAt, string Folder, string Title);
 
@@ -140,7 +142,7 @@ internal static class DocEndpoints
         byOrg.MapGet("/", TreeAsync).WithChangeStamp(ChangeAreas.Docs).Produces<DocTreeResponse>().WithSummary("Folders and docs, with tags");
         byOrg.MapPost("/", CreateAsync).Produces<DocSummaryResponse>(StatusCodes.Status201Created).WithSummary("Create an empty doc (Commenter and above)");
         byOrg.MapPost("/folders", CreateFolderAsync).Produces<DocFolderResponse>(StatusCodes.Status201Created).WithSummary("Create an empty folder");
-        byOrg.MapPatch("/folders", MoveFolderAsync).Produces<DocFolderMovedResponse>().WithSummary("Rename or move a folder, with everything in it");
+        byOrg.MapPatch("/folders", MoveFolderAsync).Produces<DocFolderMovedResponse>().WithSummary("Rename or move a folder, with everything in it, within its space or to another (Commenter and above in both)");
         byOrg.MapDelete("/folders", DeleteFolderAsync).Produces(StatusCodes.Status204NoContent).WithSummary("Delete an empty folder: ?path= (and ?projectId= for a product's space)");
         byOrg.MapGet("/deleted", DeletedAsync).Produces<List<DeletedDocResponse>>().WithSummary("Deleted docs, most recently deleted first, for restoring");
         byOrg.MapGet("/search", SearchAsync).Produces<List<DocSearchResultResponse>>().WithSummary("Full-text search: ?q=");
@@ -661,10 +663,17 @@ internal static class DocEndpoints
         CancellationToken ct)
     {
         var space = request.ProjectId;
+        var target = request.AcrossSpaces ? request.ToProjectId : space;
+        var across = target != space;
         var check = await access.CheckSpaceAsync(orgId, space, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
+        }
+
+        if (across && await access.CheckSpaceAsync(orgId, target, Permission.Comment, ct) is { IsAllowed: false } targetCheck)
+        {
+            return targetCheck.Denied!;
         }
 
         if (DocPaths.NormalizeFolder(request.From, out _) is not { Length: > 0 } from)
@@ -677,7 +686,7 @@ internal static class DocEndpoints
             return Invalid("to", error ?? "A folder name is required.");
         }
 
-        if (DocPaths.IsWithin(to, from) && !to.Equals(from, StringComparison.OrdinalIgnoreCase))
+        if (!across && DocPaths.IsWithin(to, from) && !to.Equals(from, StringComparison.OrdinalIgnoreCase))
         {
             return Invalid("to", "A folder can't go inside itself.");
         }
@@ -689,10 +698,13 @@ internal static class DocEndpoints
         var moving = all.Where(d => DocPaths.IsWithin(d.Folder, from)).ToList();
         var renamedFolder = (string f) => to + f[from.Length..];
         var movingIds = moving.Select(d => d.Id).ToHashSet();
+        var there = across
+            ? await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.ProjectId == target && d.DeletedAt == null).Select(d => new { d.Id, d.Folder, d.Title, d.PathKey }).ToListAsync(ct)
+            : all;
         foreach (var doc in moving)
         {
             var key = DocPaths.Key(renamedFolder(doc.Folder), doc.Title);
-            if (all.Any(o => o.PathKey == key && !movingIds.Contains(o.Id)))
+            if (there.Any(o => o.PathKey == key && !movingIds.Contains(o.Id)))
             {
                 return Taken(renamedFolder(doc.Folder), doc.Title);
             }
@@ -713,12 +725,19 @@ internal static class DocEndpoints
                     .Select(l => l.SourceDocId!.Value).ToListAsync(ct));
                 var oldPathKey = doc.PathKey;
                 doc.Place(renamedFolder(doc.Folder), doc.Title);
+                doc.ProjectId = target;
                 moves.Add(new DocMove(doc.Id, oldPathKey, doc.TitleKey, doc.Folder, doc.Title));
                 doc.Version++;
                 doc.UpdatedAt = now;
                 doc.UpdatedByUserId = userId;
                 keys.Add(doc.PathKey);
+                keys.Add(doc.TitleKey);
                 db.DocRevisions.Add(Revision(doc, DocActions.Moved, userId, now));
+                if (across)
+                {
+                    // Its own links now resolve from the new space first.
+                    await indexer.IndexDocAsync(doc, ct);
+                }
             }
 
             // Saved within the transaction, then let go of.
@@ -727,6 +746,17 @@ internal static class DocEndpoints
         }
 
         var folderRows = await db.DocFolders.Where(f => f.OrganizationId == orgId && f.ProjectId == space).ToListAsync(ct);
+        if (across)
+        {
+            // Folders' rows belong to a space: the moved ones are made again in the new one (if not there yet).
+            var targetRows = await db.DocFolders.Where(f => f.OrganizationId == orgId && f.ProjectId == target).ToListAsync(ct);
+            var wanted = folderRows.Where(f => DocPaths.IsWithin(f.Path, from)).Select(f => renamedFolder(f.Path)).Append(to)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Where(p => !targetRows.Any(r => string.Equals(r.Path, p, StringComparison.OrdinalIgnoreCase)));
+            db.DocFolders.RemoveRange(folderRows.Where(f => DocPaths.IsWithin(f.Path, from)));
+            db.DocFolders.AddRange(wanted.Select(p => new DocFolder { OrganizationId = orgId, ProjectId = target, Path = p, PathKey = p.ToLowerInvariant() }));
+            folderRows = [];
+        }
+
         foreach (var row in folderRows.Where(f => DocPaths.IsWithin(f.Path, from)))
         {
             row.Path = renamedFolder(row.Path);
@@ -734,7 +764,7 @@ internal static class DocEndpoints
         }
 
         // Keep the folder even if it has no docs.
-        if (!folderRows.Any(f => string.Equals(f.Path, to, StringComparison.OrdinalIgnoreCase)))
+        if (!across && !folderRows.Any(f => string.Equals(f.Path, to, StringComparison.OrdinalIgnoreCase)))
         {
             db.DocFolders.Add(new DocFolder { OrganizationId = orgId, ProjectId = space, Path = to, PathKey = to.ToLowerInvariant() });
         }

@@ -42,7 +42,7 @@ internal sealed class KanbanEditor(InklayerDbContext db, DocText docText, TimePr
             }
 
             final = KanbanDoc.Read(ydoc);
-            return (storedSummary, await SummaryAsync(final, ct));
+            return (storedSummary, await SummaryAsync(kanbanId, final, ct));
         }, ct);
         return result is null ? null : final;
     }
@@ -63,11 +63,15 @@ internal sealed class KanbanEditor(InklayerDbContext db, DocText docText, TimePr
         return KanbanDoc.Read(ydoc);
     }
 
-    /// <summary>The summary, with the docs tasks link written by their current titles.</summary>
-    public async Task<string> SummaryAsync(KanbanDoc.State state, CancellationToken ct)
+    /// <summary>
+    /// The summary, with the docs tasks link written by their current titles. Only docs everyone who sees the kanban may see
+    /// are named (General's, and its own product's): the summary is its searchable text, so it mustn't show other products' titles.
+    /// </summary>
+    public async Task<string> SummaryAsync(Guid kanbanId, KanbanDoc.State state, CancellationToken ct)
     {
+        var space = await db.Docs.AsNoTracking().Where(d => d.Id == kanbanId).Select(d => d.ProjectId).SingleOrDefaultAsync(ct);
         var ids = state.Tasks.Values.Select(t => Guid.TryParse(t.DocId, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
-        var titles = ids.Count == 0 ? [] : await db.Docs.AsNoTracking().Where(d => ids.Contains(d.Id) && d.DeletedAt == null)
+        var titles = ids.Count == 0 ? [] : await db.Docs.AsNoTracking().Where(d => ids.Contains(d.Id) && d.DeletedAt == null && (d.ProjectId == null || d.ProjectId == space))
             .Select(d => new { d.Id, d.Folder, d.Title }).ToDictionaryAsync(d => d.Id, d => d.Folder.Length > 0 ? $"{d.Folder}/{d.Title}" : d.Title, ct);
         return KanbanDoc.Summary(state, titles);
     }

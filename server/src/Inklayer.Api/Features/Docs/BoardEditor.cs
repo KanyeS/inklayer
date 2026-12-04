@@ -565,7 +565,7 @@ internal sealed partial class BoardEditor(InklayerDbContext db, DocText docText,
             Write(ydoc, cards, arrows, removedCards, removedArrows);
             finalCards = cards;
             finalArrows = arrows;
-            return (storedSummary, await SummaryAsync(board.OrganizationId, cards, arrows, ct));
+            return (storedSummary, await SummaryAsync(board.OrganizationId, board.ProjectId, cards, arrows, ct));
         }, ct);
 
         if (result is null)
@@ -819,10 +819,12 @@ internal sealed partial class BoardEditor(InklayerDbContext db, DocText docText,
     }
 
     /// <summary>The summary the browser writes too (boards/boardModel.ts summaryMarkdown): linked docs, then notes, columns, links and labels.</summary>
-    private async Task<string> SummaryAsync(Guid orgId, Dictionary<string, CardState> cards, List<ArrowState> arrows, CancellationToken ct)
+    /// <remarks>Only docs everyone who sees the board may see are named (General's and its own product's): other products' titles stay out.</remarks>
+    private async Task<string> SummaryAsync(Guid orgId, Guid? space, Dictionary<string, CardState> cards, List<ArrowState> arrows, CancellationToken ct)
     {
         var ids = cards.Values.Select(c => c.DocId).OfType<Guid>().Distinct().ToList();
-        var titles = await db.Docs.AsNoTracking().Where(d => ids.Contains(d.Id) && d.OrganizationId == orgId && d.DeletedAt == null)
+        var titles = await db.Docs.AsNoTracking()
+            .Where(d => ids.Contains(d.Id) && d.OrganizationId == orgId && d.DeletedAt == null && (d.ProjectId == null || d.ProjectId == space))
             .ToDictionaryAsync(d => d.Id, d => d.Folder.Length > 0 ? $"{d.Folder}/{d.Title}" : d.Title, ct);
         var links = new List<string>();
         var text = new List<string>();

@@ -128,11 +128,14 @@ export function Sidebar({
   /** With only General to show (no products, or none picked), the tree looks as it did before spaces: no headings. */
   const single = spaces.length === 1 ? spaces[0] : null;
 
-  /** Moves a folder (with everything in it) within its space, and rewrites links to the docs that moved. */
-  const moveFolder = async (space: string | null, from: string, to: string) => {
-    if (from.toLowerCase() === to.toLowerCase()) return;
+  /**
+   * Moves a folder (with everything in it) within its space, or to `target`'s space, and rewrites links to the docs
+   * that moved.
+   */
+  const moveFolder = async (space: string | null, from: string, to: string, target: string | null = space) => {
+    if (target === space && from.toLowerCase() === to.toLowerCase()) return;
     const moved = tree.docs.filter((d) => (d.projectId ?? null) === space && isWithin(d.folder, from));
-    const result = await docsApi.moveFolder(orgId, from, to, space);
+    const result = await docsApi.moveFolder(orgId, from, to, space, target === space ? undefined : target);
     await rewriteLinks(
       result.relinkDocs,
       moved.map((d) => ({ from: d, to: { folder: to + d.folder.slice(from.length), title: d.title } })),
@@ -180,7 +183,7 @@ export function Sidebar({
     return run(() => createFolder(space, parent, name));
   };
 
-  /** A doc or folder dropped on `folder` ("" for the top level) of `space`. Folders only move within their space. */
+  /** A doc or folder dropped on `folder` ("" for the top level) of `space`, maybe from another space. */
   const onDrop = (space: string | null) => (folder: string) => (e: DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -188,7 +191,9 @@ export function Sidebar({
     const fromFolder = e.dataTransfer.getData(DRAG_FOLDER);
     const fromSpace = e.dataTransfer.getData(DRAG_SPACE) || null;
     if (docId) void moveDoc(docId, space, folder);
-    else if (fromFolder && fromSpace === space && canDropFolder(fromFolder, folder)) {
+    else if (fromFolder && fromSpace !== space) {
+      void run(() => moveFolder(fromSpace, fromFolder, joinPath(folder, nameOf(fromFolder)), space));
+    } else if (fromFolder && canDropFolder(fromFolder, folder)) {
       void run(() => moveFolder(space, fromFolder, joinPath(folder, nameOf(fromFolder))));
     }
   };

@@ -2,6 +2,7 @@ import type * as Y from "yjs";
 import { DocSession } from "@/docs/collab";
 import { loadTask } from "@/docs/doc-view/taskLinks";
 import { type DocTree, docsApi } from "@/docs/docsApi";
+import { summaryDocs } from "@/docs/links";
 import type { TaskSummary } from "@/kanban/kanbanApi";
 import {
   addArrow,
@@ -209,7 +210,7 @@ export async function createBoardFromImport(
 
   const created = await docsApi.create(orgId, title, folder, "board", space);
   const session = new DocSession(created.id);
-  session.markdown = () => summaryMarkdown(session.doc, new Map(tree.docs.map((d) => [d.id, d])));
+  session.markdown = () => summaryMarkdown(session.doc, summaryDocs(tree, space));
   let asNotes = 0;
   try {
     await session.open();

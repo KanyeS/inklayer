@@ -38,8 +38,13 @@ export const docsApi = {
   ) => api.post("/api/orgs/{orgId}/docs", { ...org(orgId), body: { title, folder, kind, projectId } }),
   createFolder: (orgId: string, path: string, projectId: string | null = null) =>
     api.post("/api/orgs/{orgId}/docs/folders", { ...org(orgId), body: { path, projectId } }),
-  moveFolder: (orgId: string, from: string, to: string, projectId: string | null = null) =>
-    api.patch("/api/orgs/{orgId}/docs/folders", { ...org(orgId), body: { from, to, projectId } }),
+  /** Moves a folder within its space (`projectId`, null for General), or to `toProjectId`'s space when it's given. */
+  moveFolder: (orgId: string, from: string, to: string, projectId: string | null = null, toProjectId?: string | null) =>
+    api.patch("/api/orgs/{orgId}/docs/folders", {
+      ...org(orgId),
+      body:
+        toProjectId === undefined ? { from, to, projectId } : { from, to, projectId, acrossSpaces: true, toProjectId },
+    }),
   deleteFolder: (orgId: string, path: string, projectId: string | null = null) =>
     api.delete("/api/orgs/{orgId}/docs/folders", {
       params: { path: { orgId }, query: projectId ? { path, projectId } : { path } },

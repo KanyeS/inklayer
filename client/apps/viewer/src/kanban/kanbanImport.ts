@@ -1,5 +1,6 @@
 import { DocSession } from "@/docs/collab";
 import { type DocTree, docsApi } from "@/docs/docsApi";
+import { summaryDocs } from "@/docs/links";
 import { kanbanApi } from "./kanbanApi";
 import {
   addColumn,
@@ -350,7 +351,7 @@ export async function createKanbanFromImport(
   const created = await docsApi.create(orgId, title, folder, "kanban", space);
   const kanbanId = created.id;
   const session = new DocSession(kanbanId);
-  session.markdown = () => summaryMarkdown(session.doc, new Map(tree.docs.map((d) => [d.id, d])));
+  session.markdown = () => summaryMarkdown(session.doc, summaryDocs(tree, space));
   const unknown = new Set<string>();
   try {
     await session.open();

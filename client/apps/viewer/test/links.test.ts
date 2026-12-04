@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocSummary } from "../src/docs/docsApi";
-import { resolveLink, spaceOf } from "../src/docs/links";
+import { resolveLink, spaceOf, summaryDocs } from "../src/docs/links";
 
 const doc = (id: string, title: string, folder = "", projectId: string | null = null): DocSummary => ({
   id,
@@ -41,5 +41,13 @@ describe("resolveLink across spaces", () => {
     expect(spaceOf({ docs }, "p")).toBe("checkout");
     expect(spaceOf({ docs }, "g")).toBeNull();
     expect(spaceOf({ docs }, "missing")).toBeNull();
+  });
+});
+
+describe("summaryDocs", () => {
+  it("names only General's docs and the container's own product's", () => {
+    const docs = [doc("g", "Spec"), doc("p", "Plan", "", "checkout"), doc("q", "Bills", "", "billing")];
+    expect([...summaryDocs({ docs }, null).keys()]).toEqual(["g"]);
+    expect([...summaryDocs({ docs }, "checkout").keys()]).toEqual(["g", "p"]);
   });
 });

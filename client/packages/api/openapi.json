@@ -4026,7 +4026,7 @@
         "tags": [
           "Docs"
         ],
-        "summary": "Rename or move a folder, with everything in it",
+        "summary": "Rename or move a folder, with everything in it, within its space or to another (Commenter and above in both)",
         "parameters": [
           {
             "name": "orgId",
@@ -9196,6 +9196,17 @@
             "type": "string"
           },
           "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "acrossSpaces": {
+            "type": "boolean",
+            "default": false
+          },
+          "toProjectId": {
             "type": [
               "null",
               "string"

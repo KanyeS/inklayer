@@ -4207,7 +4207,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Rename or move a folder, with everything in it */
+        /** Rename or move a folder, with everything in it, within its space or to another (Commenter and above in both) */
         patch: {
             parameters: {
                 query?: never;
@@ -6545,6 +6545,10 @@ export interface components {
             to: string;
             /** Format: uuid */
             projectId?: null | string;
+            /** @default false */
+            acrossSpaces?: boolean;
+            /** Format: uuid */
+            toProjectId?: null | string;
         };
         MyOrganization: {
             /** Format: uuid */

@@ -182,6 +182,32 @@ public sealed class ProductSpaceTests(InklayerApiFactory factory)
         await s.Cy.GetAsync(new Uri($"/api/docs/{doc.Id}", UriKind.Relative)).ExpectAsync(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task A_folder_moves_to_a_product_with_everything_in_it()
+    {
+        using var s = await SetUpAsync();
+        var plan = await CreateAsync(s.Ed, s.OrgId, "Plan", null, "Launch");
+        var notes = await CreateAsync(s.Ed, s.OrgId, "Notes", null, "Launch/Week 1");
+        await s.Ed.PostJsonAsync($"/api/orgs/{s.OrgId}/docs/folders", new { path = "Launch/Empty" }).ExpectAsync(HttpStatusCode.Created);
+
+        // Cy can't move it into a product she can't see.
+        await s.Cy.PatchJsonAsync($"/api/orgs/{s.OrgId}/docs/folders", new { from = "Launch", to = "Launch", acrossSpaces = true, toProjectId = s.ProductId })
+            .ExpectAsync(HttpStatusCode.NotFound);
+        await s.Ed.PatchJsonAsync($"/api/orgs/{s.OrgId}/docs/folders", new { from = "Launch", to = "Launch", acrossSpaces = true, toProjectId = s.ProductId })
+            .ExpectAsync(HttpStatusCode.OK);
+
+        var tree = await GetJsonAsync<SpaceTreeDto>(s.Ed, $"/api/orgs/{s.OrgId}/docs");
+        Assert.All(tree.Docs.Where(d => d.Id == plan.Id || d.Id == notes.Id), d => Assert.Equal(s.ProductId, d.ProjectId));
+        Assert.Equal(["Launch", "Launch/Empty", "Launch/Week 1"], tree.Spaces!.Single(x => x.ProjectId == s.ProductId).Folders);
+        Assert.Empty(tree.Folders);
+        await s.Cy.GetAsync(new Uri($"/api/docs/{notes.Id}", UriKind.Relative)).ExpectAsync(HttpStatusCode.NotFound);
+
+        // A name already there in the product blocks the move.
+        await CreateAsync(s.Ed, s.OrgId, "Plan", null, "Launch");
+        await s.Ed.PatchJsonAsync($"/api/orgs/{s.OrgId}/docs/folders", new { from = "Launch", to = "Launch", acrossSpaces = true, toProjectId = s.ProductId })
+            .ExpectAsync(HttpStatusCode.Conflict);
+    }
+
     public sealed record SpaceChangedDto(SpaceDocInfoDto Doc, List<Guid> RelinkDocs);
 
     [Fact]

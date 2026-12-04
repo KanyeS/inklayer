@@ -8,6 +8,14 @@ export function spaceOf(tree: Pick<DocTree, "docs">, docId: string): string | nu
 }
 
 /**
+ * The docs a board's or kanban's summary may name, by id: General's and those in its own space (`space`). The summary is
+ * its searchable text, which everyone who sees it reads, so other products' doc titles stay out of it.
+ */
+export function summaryDocs(tree: Pick<DocTree, "docs">, space: string | null): Map<string, DocSummary> {
+  return new Map(tree.docs.filter((d) => !d.projectId || d.projectId === space).map((d) => [d.id, d]));
+}
+
+/**
  * Finds the doc a link means, with the server's rules: [[Folder/Title]] by path; [[Title]] by title, top level first.
  * Paths repeat across spaces, so a doc in `fromSpace` (the linking doc's product, or null for General) wins, then
  * General, then other products. Only docs the reader can see are in `docs`, so others never match.

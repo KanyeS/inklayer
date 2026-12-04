@@ -5,6 +5,7 @@ import { useMe } from "@/App";
 import { DocSession } from "@/docs/collab";
 import { useSessionState } from "@/docs/doc-view/useSessionState";
 import type { DocTree } from "@/docs/docsApi";
+import { spaceOf, summaryDocs } from "@/docs/links";
 import { KanbanColumns } from "./KanbanColumns";
 import { kanbanApi, kanbanQueries } from "./kanbanApi";
 import { KanbanContext, type KanbanContextValue, useKanbanPeers, useKanbanState } from "./kanbanContext";
@@ -33,7 +34,7 @@ export function KanbanOnBoard({
   useEffect(() => {
     const s = new DocSession(kanbanId);
     s.shareAwareness = me.features.liveCursors;
-    s.markdown = () => summaryMarkdown(s.doc, new Map(treeRef.current.docs.map((d) => [d.id, d])));
+    s.markdown = () => summaryMarkdown(s.doc, summaryDocs(treeRef.current, spaceOf(treeRef.current, kanbanId)));
     setSession(s);
     void s.open();
     return () => {

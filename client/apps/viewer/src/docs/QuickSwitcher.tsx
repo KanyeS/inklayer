@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogTitle } from "@inklayer/ui/components/dial
 import { cn } from "@inklayer/ui/lib/utils";
 import { FilePlus2, FileText, TextSearch } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { useProductFilter } from "@/lib/orgs";
 import { refreshAll } from "@/lib/query";
 import { navigate } from "@/lib/router";
 import { type DocSearchResult, type DocTree, docPath, docsApi } from "./docsApi";
@@ -18,7 +19,7 @@ type Item =
 /** Ctrl/Cmd+K: jump to a doc by title, find words in any doc, find docs by #tag, or create one. */
 export function QuickSwitcher({
   orgId,
-  tree,
+  tree: fullTree,
   open,
   onOpenChange,
   onTag,
@@ -30,6 +31,18 @@ export function QuickSwitcher({
   /** Shows the docs with a tag (in the sidebar). */
   onTag: (tag: string) => void;
 }) {
+  // With products picked in the organisation menu, only what's in them: as the sidebar shows.
+  const products = useProductFilter(orgId);
+  const pickedKey = products.ids.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pickedKey stands for products.shows, which is new each render
+  const tree = useMemo<DocTree>(
+    () => ({ ...fullTree, docs: fullTree.docs.filter((d) => products.shows(d.projectId ?? null)) }),
+    [fullTree, pickedKey],
+  );
+  /** Where a doc made here goes: the first product picked, or General. */
+  const createIn = products.ids[0] ?? null;
+  const canCreate =
+    (fullTree.spaces ?? []).find((x) => (x.projectId ?? null) === createIn)?.canEdit ?? fullTree.canEdit;
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DocSearchResult[]>([]);
   const [selected, setSelected] = useState(0);
@@ -42,6 +55,7 @@ export function QuickSwitcher({
   }, [open]);
 
   // Full-text results, a moment after typing stops. "#…" searches tags instead.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pickedKey stands for products.shows, which is new each render
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2 || q.startsWith("#")) {
@@ -51,11 +65,11 @@ export function QuickSwitcher({
     const timer = window.setTimeout(() => {
       docsApi
         .search(orgId, q)
-        .then(setResults)
+        .then((found) => setResults(found.filter((r) => products.shows(r.projectId ?? null))))
         .catch(() => setResults([]));
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [orgId, query]);
+  }, [orgId, query, pickedKey]);
 
   const items = useMemo<Item[]>(() => {
     const q = query.trim();
@@ -74,9 +88,9 @@ export function QuickSwitcher({
     const exact = tree.docs.some(
       (d) => d.title.toLowerCase() === q.toLowerCase() || pathOf(d).toLowerCase() === q.toLowerCase(),
     );
-    const create: Item[] = q && !exact && tree.canEdit && !/[[\]|#^\\]/.test(q) ? [{ kind: "create", title: q }] : [];
+    const create: Item[] = q && !exact && canCreate && !/[[\]|#^\\]/.test(q) ? [{ kind: "create", title: q }] : [];
     return [...byTitle, ...inText, ...create];
-  }, [query, results, tree]);
+  }, [query, results, tree, canCreate]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: back to the first result whenever the query changes
   useEffect(() => setSelected(0), [query]);
@@ -88,7 +102,7 @@ export function QuickSwitcher({
     else if (item.kind === "text") navigate(docPath(orgId, item.result.id));
     else if (item.kind === "tag") onTag(item.tag);
     else {
-      const doc = await createFromLink(orgId, item.title);
+      const doc = await createFromLink(orgId, item.title, createIn);
       await refreshAll();
       navigate(docPath(orgId, doc.id));
     }

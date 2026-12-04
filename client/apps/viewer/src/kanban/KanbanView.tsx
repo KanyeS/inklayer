@@ -32,6 +32,7 @@ import { PeopleHere, SaveStatus, TitleRow } from "@/docs/doc-view/DocHeader";
 import { OrgShareButton } from "@/docs/doc-view/OrgShareDialog";
 import { useSessionState } from "@/docs/doc-view/useSessionState";
 import { type DocTree, docsApi } from "@/docs/docsApi";
+import { spaceOf, summaryDocs } from "@/docs/links";
 import { queries } from "@/lib/queries";
 import { navigate } from "@/lib/router";
 import { type GroupBy, KanbanColumns } from "./KanbanColumns";
@@ -96,7 +97,7 @@ export function KanbanView({ orgId, docId, tree }: { orgId: string; docId: strin
   useEffect(() => {
     const s = new DocSession(docId);
     s.shareAwareness = liveCursors;
-    s.markdown = () => summaryMarkdown(s.doc, new Map(treeRef.current.docs.map((d) => [d.id, d])));
+    s.markdown = () => summaryMarkdown(s.doc, summaryDocs(treeRef.current, spaceOf(treeRef.current, docId)));
     setSession(s);
     void s.open();
     return () => {
