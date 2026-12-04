@@ -42,8 +42,7 @@ internal sealed partial class TrackerOAuthApps(
     ILogger<TrackerOAuthApps> logger) : IHostedService, IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    // The purpose keeps the old name Inklayer: stored values were encrypted under it.
-    private readonly IDataProtector _protector = protection.CreateProtector("Inklayer.TrackerApps.v1");
+    private readonly IDataProtector _protector = protection.CreateProtector("Pinmeld.TrackerApps.v1");
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     private volatile IReadOnlyList<StoredTrackerApp> _added = [];

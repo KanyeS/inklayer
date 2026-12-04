@@ -13,8 +13,7 @@ namespace Pinmeld.Api.Features.Notifications;
 /// <summary>Encrypts integration webhook addresses and secrets at rest, with the server's Data Protection keys.</summary>
 internal sealed class IntegrationSecrets(IDataProtectionProvider provider)
 {
-    // The purpose keeps the old name Inklayer: stored values were encrypted under it.
-    private readonly IDataProtector _protector = provider.CreateProtector("Inklayer.Integrations.v1");
+    private readonly IDataProtector _protector = provider.CreateProtector("Pinmeld.Integrations.v1");
 
     public string Protect(string value) => _protector.Protect(value);
 

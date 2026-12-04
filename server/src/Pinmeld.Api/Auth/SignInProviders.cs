@@ -45,8 +45,7 @@ internal sealed partial class SignInProviders(
     ILogger<SignInProviders> logger) : IHostedService, IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    // The purpose keeps the old name Inklayer: stored values were encrypted under it.
-    private readonly IDataProtector _protector = protection.CreateProtector("Inklayer.SignInProviders.v1");
+    private readonly IDataProtector _protector = protection.CreateProtector("Pinmeld.SignInProviders.v1");
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     /// <summary>Providers being checked before they're saved, by their temporary scheme name.</summary>

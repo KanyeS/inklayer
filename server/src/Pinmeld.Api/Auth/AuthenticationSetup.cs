@@ -43,8 +43,7 @@ internal static partial class AuthenticationSetup
         services.AddScoped<SignInService>();
 
         // Data Protection protects the session cookie and OAuth correlation cookies. Keys are stored on the data volume.
-        // Still "inklayer" from before the rename to Pinmeld: secrets stored in the database were encrypted under it, so changing it would make them unreadable.
-        services.AddDataProtection().SetApplicationName("inklayer");
+        services.AddDataProtection().SetApplicationName("pinmeld");
         services.AddOptions<KeyManagementOptions>()
             .Configure<DataPaths, ILoggerFactory>((o, paths, loggers) =>
                 o.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(Path.Combine(paths.Keys, "dataprotection")), loggers));
