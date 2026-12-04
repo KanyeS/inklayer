@@ -345,8 +345,9 @@ export async function createKanbanFromImport(
   title: string,
   data: ImportedKanban,
   tree: DocTree,
+  space: string | null = null,
 ): Promise<KanbanImportResult> {
-  const created = await docsApi.create(orgId, title, folder, "kanban");
+  const created = await docsApi.create(orgId, title, folder, "kanban", space);
   const kanbanId = created.id;
   const session = new DocSession(kanbanId);
   session.markdown = () => summaryMarkdown(session.doc, new Map(tree.docs.map((d) => [d.id, d])));

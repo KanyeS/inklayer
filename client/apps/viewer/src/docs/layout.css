@@ -15,7 +15,7 @@
   }
 
   /* Collapsed: the column is 0 wide; the sidebar stays in the grid (so the doc keeps its column) but isn't shown. */
-  .docs-sidebar-collapsed {
+  .docs-sidebar[data-collapsed] {
     @apply md:invisible md:overflow-hidden md:border-r-0;
   }
 

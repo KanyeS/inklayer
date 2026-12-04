@@ -1,6 +1,7 @@
 using Inklayer.Domain.Annotations;
 using Inklayer.Domain.Docs;
 using Inklayer.Domain.Organizations;
+using Inklayer.Domain.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -21,10 +22,16 @@ internal sealed class DocConfiguration : IEntityTypeConfiguration<Doc>
         builder.Property(d => d.Kind).HasMaxLength(16);
         builder.Property(d => d.Version).IsConcurrencyToken();
 
-        // One doc per path among those that aren't deleted; deleted docs keep their history.
-        builder.HasIndex(d => new { d.OrganizationId, d.PathKey }).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+        // One doc per path in each space among those that aren't deleted; deleted docs keep their history. Two indexes,
+        // because a unique index treats every null product as different: one for General, one for products' spaces.
+        builder.HasIndex(d => new { d.OrganizationId, d.PathKey }).IsUnique().HasFilter("\"DeletedAt\" IS NULL AND \"ProjectId\" IS NULL")
+            .HasDatabaseName("IX_Docs_General_PathKey");
+        builder.HasIndex(d => new { d.ProjectId, d.PathKey }).IsUnique().HasFilter("\"DeletedAt\" IS NULL AND \"ProjectId\" IS NOT NULL")
+            .HasDatabaseName("IX_Docs_Project_PathKey");
         builder.HasIndex(d => new { d.OrganizationId, d.TitleKey });
         builder.HasOne<Organization>().WithMany().HasForeignKey(d => d.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        // Products are archived, not deleted; they only go with their organisation.
+        builder.HasOne<Project>().WithMany().HasForeignKey(d => d.ProjectId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -35,8 +42,10 @@ internal sealed class DocFolderConfiguration : IEntityTypeConfiguration<DocFolde
         builder.HasKey(f => f.Id);
         builder.Property(f => f.Path).HasMaxLength(Doc.MaxFolderLength);
         builder.Property(f => f.PathKey).HasMaxLength(Doc.MaxFolderLength);
-        builder.HasIndex(f => new { f.OrganizationId, f.PathKey }).IsUnique();
+        builder.HasIndex(f => new { f.OrganizationId, f.PathKey }).IsUnique().HasFilter("\"ProjectId\" IS NULL").HasDatabaseName("IX_DocFolders_General_PathKey");
+        builder.HasIndex(f => new { f.ProjectId, f.PathKey }).IsUnique().HasFilter("\"ProjectId\" IS NOT NULL").HasDatabaseName("IX_DocFolders_Project_PathKey");
         builder.HasOne<Organization>().WithMany().HasForeignKey(f => f.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Project>().WithMany().HasForeignKey(f => f.ProjectId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

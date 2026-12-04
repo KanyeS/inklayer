@@ -8,7 +8,7 @@ import { navigate } from "@/lib/router";
 import type { DocSession } from "../collab";
 import { type DocTree, docPath } from "../docsApi";
 import { FormatToolbar } from "../FormatToolbar";
-import { createFromLink, resolveLink } from "../links";
+import { createFromLink, resolveLink, spaceOf } from "../links";
 import { loadComment } from "./comments";
 import type { Mode } from "./DocHeader";
 import { DocReading } from "./DocReading";
@@ -52,14 +52,14 @@ export function DocBody(props: DocBodyProps) {
     async (target: string | null, resolvedId: string | null, newTab: boolean) => {
       let id = resolvedId;
       if (!id && target && canEdit) {
-        id = (await createFromLink(orgId, target)).id;
+        id = (await createFromLink(orgId, target, spaceOf(treeRef.current, session.docId))).id;
         await refreshAll();
       }
       if (!id) return;
       if (newTab) window.open(docPath(orgId, id), "_blank", "noopener");
       else navigate(docPath(orgId, id));
     },
-    [orgId, canEdit],
+    [orgId, canEdit, session.docId],
   );
 
   // A flowchart in the doc can become a board next to it, for whoever may make boards here.
@@ -71,6 +71,7 @@ export function DocBody(props: DocBodyProps) {
       const id = await boardFromDiagram(orgId, treeRef.current, source, {
         title: doc?.title ?? "Diagram",
         folder: doc?.folder ?? "",
+        projectId: doc?.projectId ?? null,
       });
       await refreshAll();
       navigate(docPath(orgId, id));
@@ -94,7 +95,11 @@ export function DocBody(props: DocBodyProps) {
     const editor = createEditor(host.current, session, {
       titles: () => treeRef.current.docs,
       openLink: (link, newTab) =>
-        void openLink(link.target, resolveLink(treeRef.current.docs, link)?.id ?? null, newTab),
+        void openLink(
+          link.target,
+          resolveLink(treeRef.current.docs, link, spaceOf(treeRef.current, session.docId))?.id ?? null,
+          newTab,
+        ),
       openComment: (id) => navigate(`/comments/${id}`),
       commentLabel: (id) => labels.current.get(id),
       people: async (q) => {

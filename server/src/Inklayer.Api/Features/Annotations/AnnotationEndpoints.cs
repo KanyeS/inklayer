@@ -249,7 +249,7 @@ internal static partial class AnnotationEndpoints
 
         var projectName = await db.Projects.Where(p => p.Id == annotation.ProjectId).Select(p => p.Name).SingleAsync(ct);
         var authors = await AuthorsAsync(db, [annotation.AuthorUserId], ct);
-        var (links, mentions) = await DocLinksAsync(db, new() { [annotation.Id] = annotation.Body }, ct);
+        var (links, mentions) = await DocLinksAsync(db, new() { [annotation.Id] = annotation.Body }, currentUser.Id!.Value, ct);
         var (contexts, screenshots) = await ContextEndpoints.ForAsync(db, [annotation.Id], ct);
         return TypedResults.Ok(new AnnotationDetailResponse(
             annotation.Id, annotation.OrganizationId, annotation.ProjectId, projectName, annotation.PageUrl, annotation.Body, annotation.Status,
@@ -445,7 +445,7 @@ internal static partial class AnnotationEndpoints
         })];
         // Links are matched against the comment and its replies together.
         var texts = responses.ToDictionary(r => r.Id, r => string.Join('\n', [r.Body, .. replies.GetValueOrDefault(r.Id, []).Select(x => x.Body)]));
-        var (links, mentions) = await DocLinksAsync(db, texts, ct);
+        var (links, mentions) = await DocLinksAsync(db, texts, userId, ct);
         return [.. responses.Select(r => r with
         {
             DocLinks = links.GetValueOrDefault(r.Id, []), MentionedIn = mentions.GetValueOrDefault(r.Id, []), Replies = replies.GetValueOrDefault(r.Id, []),
@@ -453,7 +453,7 @@ internal static partial class AnnotationEndpoints
     }
 
     private static async Task<(Dictionary<Guid, List<AnnotationDocLink>> Links, Dictionary<Guid, List<AnnotationMention>> Mentions)> DocLinksAsync(
-        InklayerDbContext db, Dictionary<Guid, string> bodies, CancellationToken ct)
+        InklayerDbContext db, Dictionary<Guid, string> bodies, Guid userId, CancellationToken ct)
     {
         var ids = bodies.Keys.ToList();
         var outgoing = await (from l in db.DocLinks.AsNoTracking()
@@ -467,6 +467,11 @@ internal static partial class AnnotationEndpoints
                               join d in db.Docs.Where(d => d.DeletedAt == null) on l.SourceDocId equals d.Id
                               select new { AnnotationId = l.TargetAnnotationId!.Value, DocId = d.Id, d.Title })
             .ToListAsync(ct);
+
+        // Docs the reader can't open (in a product's space they can't see) show as links to nothing, and don't mention it.
+        var visible = await Inklayer.Api.Access.DocAccess.VisibleAsync(db, userId, [.. outgoing.Select(l => l.DocId).OfType<Guid>().Concat(incoming.Select(l => l.DocId)).Distinct()], ct);
+        outgoing = [.. outgoing.Select(l => l.DocId is { } id && !visible.Contains(id) ? l with { DocId = null, Title = null } : l)];
+        incoming = [.. incoming.Where(l => visible.Contains(l.DocId))];
         return (
             // In the order they appear in the comment.
             outgoing.GroupBy(l => l.AnnotationId).ToDictionary(g => g.Key, g => g

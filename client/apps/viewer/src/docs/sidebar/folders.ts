@@ -21,6 +21,8 @@ export type Draft =
 /** Drag-and-drop data types for moving docs and folders. */
 export const DRAG_DOC = "application/x-inklayer-doc";
 export const DRAG_FOLDER = "application/x-inklayer-folder";
+/** With a dragged folder: the space it's in (a product's id, or "" for General). Folders stay in their space. */
+export const DRAG_SPACE = "application/x-inklayer-space";
 
 /** How far each level of the tree is indented, in pixels. */
 export const INDENT_PX = 12;

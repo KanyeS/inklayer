@@ -1,7 +1,8 @@
 namespace Inklayer.Domain.Docs;
 
 /// <summary>
-/// A markdown note in an organisation's knowledge base. Everyone in the organisation can read it; Commenters and above edit it.
+/// A markdown note in an organisation's knowledge base, in its General space (<see cref="ProjectId"/> null: everyone in the
+/// organisation) or in a product's space (people with access to that product). Commenters and above edit it.
 /// <para>The text is co-edited live as a Yjs document. The server never interprets Yjs: it stores the merged
 /// <see cref="State"/> and the plain <see cref="Content"/> that editors send in snapshots, plus the updates made since
 /// (<see cref="DocUpdate"/>). <see cref="Content"/> is what search, links, tags and history use.</para>
@@ -17,6 +18,9 @@ public sealed class Doc
 
     public required Guid OrganizationId { get; init; }
 
+    /// <summary>The product whose space it's in, or null for the organisation's General space. Paths are unique per space.</summary>
+    public Guid? ProjectId { get; set; }
+
     /// <summary>What it is: a markdown doc or a board (<see cref="DocKinds"/>). A board's Yjs document holds cards and arrows
     /// instead of text, and its <see cref="Content"/> is a markdown summary its editors write (the docs on it as links, and its notes'
     /// text), so links, backlinks and search work for boards too.</summary>
@@ -27,7 +31,7 @@ public sealed class Doc
 
     public string Title { get; private set; } = "";
 
-    /// <summary>Lowercase <c>folder/title</c>, unique per organisation among docs that aren't deleted.</summary>
+    /// <summary>Lowercase <c>folder/title</c>, unique per space (<see cref="ProjectId"/>) among docs that aren't deleted.</summary>
     public string PathKey { get; private set; } = "";
 
     /// <summary>Lowercase title, for resolving <c>[[Title]]</c> links.</summary>
@@ -83,6 +87,9 @@ public sealed class DocFolder
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
     public required Guid OrganizationId { get; init; }
+
+    /// <summary>The product whose space it's in, or null for General.</summary>
+    public Guid? ProjectId { get; init; }
 
     public required string Path { get; set; }
 

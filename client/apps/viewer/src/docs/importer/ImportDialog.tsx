@@ -44,12 +44,15 @@ function describe(item: ImportItem): { icon: typeof FileText; text: string; deta
  */
 export function ImportDialog({
   orgId,
+  space,
   folder,
   tree,
   open,
   onOpenChange,
 }: {
   orgId: string;
+  /** The product whose space it imports into, or null for General. */
+  space: string | null;
   folder: string;
   tree: DocTree;
   open: boolean;
@@ -87,7 +90,7 @@ export function ImportDialog({
     setBusy("Starting…");
     setError(null);
     try {
-      const done = await runImport(orgId, preview, folder, tree, setBusy);
+      const done = await runImport(orgId, space, preview, folder, tree, setBusy);
       setResult(done);
       setPreview(null);
       await refreshAll();

@@ -29,9 +29,11 @@ import { Link } from "@/lib/router";
 import { DocIcon } from "../docIcons";
 import { type DocSummary, docPath } from "../docsApi";
 import { pathOf } from "../links";
-import { DRAG_DOC, DRAG_FOLDER, type Draft, type FolderNode, INDENT_PX, isEmpty } from "./folders";
+import { DRAG_DOC, DRAG_FOLDER, DRAG_SPACE, type Draft, type FolderNode, INDENT_PX, isEmpty } from "./folders";
 
 export interface FolderTreeProps {
+  /** The space these folders are in: a product's id, or null for General. */
+  space: string | null;
   node: FolderNode;
   depth: number;
   orgId: string;
@@ -96,6 +98,7 @@ function FolderItem(props: FolderTreeProps & { folder: FolderNode }) {
 
 /** A folder's row: open/close it, drag it, drop docs and folders on it; on hover, new doc/folder, rename and delete. */
 function FolderRow({
+  space,
   folder,
   depth,
   isOpen,
@@ -116,7 +119,10 @@ function FolderRow({
       className="group flex items-center rounded-md hover:bg-muted"
       style={{ paddingLeft: depth * INDENT_PX }}
       draggable={canEdit}
-      onDragStart={(e) => e.dataTransfer.setData(DRAG_FOLDER, folder.path)}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_FOLDER, folder.path);
+        e.dataTransfer.setData(DRAG_SPACE, space ?? "");
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.stopPropagation();

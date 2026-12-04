@@ -53,6 +53,7 @@ import { TagBar } from "../tags";
 import { type ExportFormat, exportDoc } from "./docExports";
 import { statusDotClass, statusLabel } from "./docViewText";
 import { OrgShareDialog, useOrgShareOptions } from "./OrgShareDialog";
+import { SpaceMenu } from "./SpaceMenu";
 import { useSessionState } from "./useSessionState";
 
 export type Mode = "edit" | "read";
@@ -90,7 +91,10 @@ export function DocHeader(props: DocHeaderProps) {
             Shared from {info.sharedFrom.name}
           </Badge>
         ) : (
-          <span className="truncate">{info.folder ? info.folder.split("/").join(" / ") : "Docs"}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <SpaceMenu info={info} tree={tree} onError={setError} />
+            <span className="truncate">{info.folder ? info.folder.split("/").join(" / ") : "Docs"}</span>
+          </span>
         )}
         <div className="flex items-center gap-1">
           <SaveStatus status={state?.status ?? "connecting"} canEdit={canEdit} />

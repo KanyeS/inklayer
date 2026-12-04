@@ -198,6 +198,7 @@ export async function createBoardFromImport(
   title: string,
   data: ImportedBoard,
   tree: DocTree,
+  space: string | null = null,
 ): Promise<BoardImportResult> {
   // Where tasks are: looked up before the board is opened.
   const taskKeys = data.cards.flatMap((c) => {
@@ -206,7 +207,7 @@ export async function createBoardFromImport(
   });
   const tasks = new Map(await Promise.all(taskKeys.map(async (k) => [k, await loadTask(orgId, k)] as const)));
 
-  const created = await docsApi.create(orgId, title, folder, "board");
+  const created = await docsApi.create(orgId, title, folder, "board", space);
   const session = new DocSession(created.id);
   session.markdown = () => summaryMarkdown(session.doc, new Map(tree.docs.map((d) => [d.id, d])));
   let asNotes = 0;

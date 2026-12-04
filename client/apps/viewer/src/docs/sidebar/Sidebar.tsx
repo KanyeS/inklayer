@@ -1,11 +1,12 @@
 import { cn } from "@inklayer/ui/lib/utils";
-import { Building2, Network, PanelLeftClose, Search, Trash2 } from "lucide-react";
+import { Boxes, Building2, Network, PanelLeftClose, Search, Trash2 } from "lucide-react";
 import { type DragEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorText } from "@/components/Layout";
+import { useProductFilter } from "@/lib/orgs";
 import { useAction } from "@/lib/query";
 import { Link, navigate } from "@/lib/router";
 import { DocIcon } from "../docIcons";
-import { type DocTagInfo, type DocTree, docPath, docsApi, type SharedDoc } from "../docsApi";
+import { type DocSpace, type DocTagInfo, type DocTree, docPath, docsApi, type SharedDoc } from "../docsApi";
 import { ImportDialog } from "../importer/ImportDialog";
 import { rewriteLinks } from "../links";
 import { deletedDocsPath } from "../paths";
@@ -17,6 +18,7 @@ import {
   countTags,
   DRAG_DOC,
   DRAG_FOLDER,
+  DRAG_SPACE,
   type Draft,
   folderChain,
   isWithin,
@@ -40,18 +42,26 @@ export interface SidebarProps {
   layout: SidebarLayout;
 }
 
-/** Which folders are open, remembered per organisation in the browser. Opens the folders down to the doc shown. */
+/** A space's key: its product's id, or "" for General. */
+const keyOf = (space: string | null) => space ?? "";
+
+/**
+ * Which folders are open, remembered per organisation in the browser, per space (General's are kept as plain paths, as
+ * before spaces). Opens the folders down to the doc shown.
+ */
 function useOpenFolders(orgId: string, tree: DocTree, activeId: string | undefined) {
   const storageKey = `inklayer.docs.open.${orgId}`;
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(JSON.parse(localStorage.getItem(storageKey) ?? "[]") as string[]),
   );
+  const keyIn = (space: string | null, path: string) => (space ? `${space}|` : "") + path.toLowerCase();
 
   const toggle = useCallback(
-    (path: string) => {
+    (space: string | null, path: string) => {
       setOpen((current) => {
         const next = new Set(current);
-        if (!next.delete(path.toLowerCase())) next.add(path.toLowerCase());
+        const key = (space ? `${space}|` : "") + path.toLowerCase();
+        if (!next.delete(key)) next.add(key);
         localStorage.setItem(storageKey, JSON.stringify([...next]));
         return next;
       });
@@ -59,21 +69,30 @@ function useOpenFolders(orgId: string, tree: DocTree, activeId: string | undefin
     [storageKey],
   );
 
-  const openFolder = useCallback((folder: string) => {
-    setOpen((current) => new Set([...current, ...folderChain(folder)]));
+  const openFolder = useCallback((space: string | null, folder: string) => {
+    setOpen((current) => new Set([...current, ...folderChain(folder).map((f) => (space ? `${space}|` : "") + f)]));
   }, []);
 
   useEffect(() => {
     const doc = tree.docs.find((d) => d.id === activeId);
-    if (doc?.folder) openFolder(doc.folder);
+    if (doc?.folder) openFolder(doc.projectId ?? null, doc.folder);
   }, [activeId, tree, openFolder]);
 
-  return { open, toggle, openFolder };
+  /** The open folders of one space, as the folder tree reads them (lowercase paths). */
+  const openIn = (space: string | null) =>
+    new Set(
+      [...open].flatMap((key) => {
+        if (!space) return key.includes("|") ? [] : [key];
+        return key.startsWith(`${space}|`) ? [key.slice(space.length + 1)] : [];
+      }),
+    );
+  return { openIn, toggle, openFolder, keyIn };
 }
 
 /**
- * The docs sidebar: the organisation, search and new-doc buttons, the folder tree (or the docs with one tag), and the
- * tags. Docs and folders can be dragged between folders; moving them rewrites links to them.
+ * The docs sidebar: the organisation, search and add buttons, the folder trees of the spaces shown (General and each
+ * product the person can see, or only the products picked in the organisation menu), or the docs with one tag, and the
+ * tags. Docs and folders can be dragged between folders, and docs between spaces; moving them rewrites links to them.
  */
 export function Sidebar({
   orgId,
@@ -86,70 +105,133 @@ export function Sidebar({
   showingDeleted,
   layout,
 }: SidebarProps) {
-  const root = useMemo(() => buildTree(tree), [tree]);
-  const { open, toggle, openFolder } = useOpenFolders(orgId, tree, activeId);
-  const [draft, setDraft] = useState<Draft>(null);
-  /** The folder the import dialog is open for ("" for the top level), or null when it's closed. */
-  const [importInto, setImportInto] = useState<string | null>(null);
+  const { openIn, toggle, openFolder } = useOpenFolders(orgId, tree, activeId);
+  const products = useProductFilter(orgId);
+  /** What's being typed, and in which space. */
+  const [editing, setEditing] = useState<{ space: string | null; draft: Draft }>({ space: null, draft: null });
+  /** The space and folder the import dialog is open for, or null when it's closed. */
+  const [importInto, setImportInto] = useState<{ space: string | null; folder: string } | null>(null);
   const { run, error } = useAction();
-  // The server lists tags with counts and their icons and colours; count them here if it didn't.
-  const tags = useMemo<DocTagInfo[]>(() => tree.tags ?? countTags(tree.docs), [tree]);
 
-  /** Moves a folder (with everything in it) and rewrites links to the docs that moved. */
-  const moveFolder = async (from: string, to: string) => {
+  // Servers from before spaces send no list: everything is General then.
+  const allSpaces = useMemo<DocSpace[]>(
+    () => tree.spaces ?? [{ projectId: null, name: "General", canEdit: tree.canEdit, folders: tree.folders }],
+    [tree],
+  );
+  const spaces = allSpaces.filter((x) => products.shows(x.projectId ?? null));
+  const shownDocs = useMemo(() => tree.docs.filter((d) => products.shows(d.projectId ?? null)), [tree, products.shows]);
+  // The server lists tags with counts and their icons and colours; count them here if it didn't, or if filtered.
+  const tags = useMemo<DocTagInfo[]>(
+    () => (products.ids.length === 0 && tree.tags ? tree.tags : countTags(shownDocs)),
+    [tree, shownDocs, products.ids.length],
+  );
+  /** With only General to show (no products, or none picked), the tree looks as it did before spaces: no headings. */
+  const single = spaces.length === 1 ? spaces[0] : null;
+
+  /** Moves a folder (with everything in it) within its space, and rewrites links to the docs that moved. */
+  const moveFolder = async (space: string | null, from: string, to: string) => {
     if (from.toLowerCase() === to.toLowerCase()) return;
-    const moved = tree.docs.filter((d) => isWithin(d.folder, from));
-    const result = await docsApi.moveFolder(orgId, from, to);
+    const moved = tree.docs.filter((d) => (d.projectId ?? null) === space && isWithin(d.folder, from));
+    const result = await docsApi.moveFolder(orgId, from, to, space);
     await rewriteLinks(
       result.relinkDocs,
       moved.map((d) => ({ from: d, to: { folder: to + d.folder.slice(from.length), title: d.title } })),
     );
   };
 
-  const moveDoc = (docId: string, folder: string) =>
+  /** Moves a doc to a folder in a space: to another space first if it's not already there, then to the folder. */
+  const moveDoc = (docId: string, space: string | null, folder: string) =>
     run(async () => {
-      const info = await docsApi.doc(docId);
+      let info = await docsApi.doc(docId);
+      if ((info.projectId ?? null) !== space) {
+        info = (await docsApi.moveSpace(docId, info.version, space)).doc;
+      }
       if (info.folder.toLowerCase() === folder.toLowerCase()) return;
       const result = await docsApi.update(docId, { version: info.version, folder });
       await rewriteLinks(result.relinkDocs, [{ from: info, to: { folder, title: info.title } }]);
     });
 
-  const createDoc = async (parent: string, title: string, kind: "doc" | "board" | "kanban" | "site" = "doc") => {
-    const doc = await docsApi.create(orgId, title, parent, kind);
+  const createDoc = async (
+    space: string | null,
+    parent: string,
+    title: string,
+    kind: "doc" | "board" | "kanban" | "site" = "doc",
+  ) => {
+    const doc = await docsApi.create(orgId, title, parent, kind, space);
     navigate(docPath(orgId, doc.id));
   };
 
-  const createFolder = async (parent: string, name: string) => {
-    await docsApi.createFolder(orgId, joinPath(parent, name));
-    if (parent) openFolder(parent);
+  const createFolder = async (space: string | null, parent: string, name: string) => {
+    await docsApi.createFolder(orgId, joinPath(parent, name), space);
+    if (parent) openFolder(space, parent);
   };
 
   /** The name typed in the sidebar's box: create the doc or folder, or rename the folder. */
   const submitDraft = (value: string) => {
     const name = value.trim();
-    const current = draft;
-    setDraft(null);
+    const { space, draft: current } = editing;
+    setEditing({ space: null, draft: null });
     if (!name || !current) return run(async () => undefined);
-    if (current.kind === "rename") return run(() => moveFolder(current.path, joinPath(parentOf(current.path), name)));
+    if (current.kind === "rename") {
+      return run(() => moveFolder(space, current.path, joinPath(parentOf(current.path), name)));
+    }
     const { kind, parent } = current;
-    if (kind !== "folder") return run(() => createDoc(parent, name, kind));
-    return run(() => createFolder(parent, name));
+    if (kind !== "folder") return run(() => createDoc(space, parent, name, kind));
+    return run(() => createFolder(space, parent, name));
   };
 
-  /** A doc or folder dropped on `folder` ("" for the top level). */
-  const onDrop = (folder: string) => (e: DragEvent) => {
+  /** A doc or folder dropped on `folder` ("" for the top level) of `space`. Folders only move within their space. */
+  const onDrop = (space: string | null) => (folder: string) => (e: DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const docId = e.dataTransfer.getData(DRAG_DOC);
     const fromFolder = e.dataTransfer.getData(DRAG_FOLDER);
-    if (docId) void moveDoc(docId, folder);
-    else if (fromFolder && canDropFolder(fromFolder, folder)) {
-      void run(() => moveFolder(fromFolder, joinPath(folder, nameOf(fromFolder))));
+    const fromSpace = e.dataTransfer.getData(DRAG_SPACE) || null;
+    if (docId) void moveDoc(docId, space, folder);
+    else if (fromFolder && fromSpace === space && canDropFolder(fromFolder, folder)) {
+      void run(() => moveFolder(space, fromFolder, joinPath(folder, nameOf(fromFolder))));
     }
+  };
+
+  const tree0 = (x: DocSpace) => {
+    const space = x.projectId ?? null;
+    const draft = editing.space === space ? editing.draft : null;
+    const setDraft = (next: Draft) => setEditing({ space, draft: next });
+    const docs = tree.docs.filter((d) => (d.projectId ?? null) === space);
+    return (
+      <>
+        {draft && draft.kind !== "rename" && draft.parent === "" && (
+          <DraftInput kind={draft.kind} depth={0} onSubmit={submitDraft} onCancel={() => setDraft(null)} />
+        )}
+        <FolderChildren
+          space={space}
+          node={buildTree({ folders: x.folders, docs })}
+          depth={0}
+          orgId={orgId}
+          activeId={activeId}
+          open={openIn(space)}
+          toggle={(path) => toggle(space, path)}
+          draft={draft}
+          setDraft={setDraft}
+          canEdit={x.canEdit}
+          onSubmitDraft={submitDraft}
+          onDrop={onDrop(space)}
+          onDeleteFolder={(path) => run(() => docsApi.deleteFolder(orgId, path, space))}
+          onImport={(path) => setImportInto({ space, folder: path })}
+        />
+        {docs.length === 0 && x.folders.length === 0 && (
+          <p className="px-2 py-2 text-sm text-muted-foreground">
+            No docs yet.{x.canEdit && " Add one with the + button."}
+          </p>
+        )}
+      </>
+    );
   };
 
   return (
     <aside
-      className={cn("docs-sidebar", layout.collapsed && "docs-sidebar-collapsed")}
+      className="docs-sidebar"
+      data-collapsed={layout.collapsed || undefined}
       aria-hidden={layout.collapsed || undefined}
     >
       {!layout.collapsed && <ResizeHandle layout={layout} />}
@@ -169,8 +251,11 @@ export function Sidebar({
             <IconButton title="Graph of links" onClick={() => navigate(`/orgs/${orgId}/graph`)}>
               <Network />
             </IconButton>
-            {tree.canEdit && (
-              <AddMenu onCreate={(kind) => setDraft({ kind, parent: "" })} onImport={() => setImportInto("")} />
+            {single?.canEdit && (
+              <AddMenu
+                onCreate={(kind) => setEditing({ space: single.projectId ?? null, draft: { kind, parent: "" } })}
+                onImport={() => setImportInto({ space: single.projectId ?? null, folder: "" })}
+              />
             )}
             <span className="hidden md:contents">
               <IconButton title="Hide sidebar (Ctrl \)" onClick={() => layout.setCollapsed(true)}>
@@ -182,38 +267,79 @@ export function Sidebar({
         <div className="px-3">
           <ErrorText error={error} />
         </div>
-
-        {tag ? (
-          <TaggedDocs orgId={orgId} tree={tree} tag={tag} activeId={activeId} onClear={() => onTag(null)} />
-        ) : (
-          <nav className="px-2 pb-4" onDragOver={(e) => e.preventDefault()} onDrop={onDrop("")} aria-label="Docs">
-            {draft && draft.kind !== "rename" && draft.parent === "" && (
-              <DraftInput kind={draft.kind} depth={0} onSubmit={submitDraft} onCancel={() => setDraft(null)} />
-            )}
-            <FolderChildren
-              node={root}
-              depth={0}
-              orgId={orgId}
-              activeId={activeId}
-              open={open}
-              toggle={toggle}
-              draft={draft}
-              setDraft={setDraft}
-              canEdit={tree.canEdit}
-              onSubmitDraft={submitDraft}
-              onDrop={onDrop}
-              onDeleteFolder={(path) => run(() => docsApi.deleteFolder(orgId, path))}
-              onImport={(path) => setImportInto(path)}
-            />
-            {tree.docs.length === 0 && tree.folders.length === 0 && (
-              <p className="px-2 py-4 text-sm text-muted-foreground">
-                No docs yet.{tree.canEdit && " Add one with the + button."}
-              </p>
-            )}
-          </nav>
+        {products.ids.length > 0 && (
+          <p className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+            <span>Only {products.ids.length === 1 ? "one product" : `${products.ids.length} products`}</span>
+            <button
+              type="button"
+              className="font-medium text-foreground hover:underline"
+              onClick={() => products.set([])}
+            >
+              Show all
+            </button>
+          </p>
         )}
 
-        {!tag && tree.shared && tree.shared.length > 0 && (
+        {tag ? (
+          <TaggedDocs
+            orgId={orgId}
+            tree={{ ...tree, docs: shownDocs }}
+            tag={tag}
+            activeId={activeId}
+            onClear={() => onTag(null)}
+          />
+        ) : single ? (
+          <nav
+            className="px-2 pb-4"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={onDrop(single.projectId ?? null)("")}
+            aria-label="Docs"
+          >
+            {tree0(single)}
+          </nav>
+        ) : (
+          spaces.map((x) => {
+            const space = x.projectId ?? null;
+            return (
+              <section
+                key={keyOf(space)}
+                className="px-2 pb-3"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={onDrop(space)("")}
+                aria-label={x.name}
+              >
+                <div className="group flex items-center gap-1.5 px-2 pt-1 pb-0.5">
+                  {space ? (
+                    <Boxes className="size-3.5 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <Building2 className="size-3.5 shrink-0 text-muted-foreground" />
+                  )}
+                  <h2
+                    className="min-w-0 flex-1 truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                    title={
+                      space
+                        ? `${x.name}: only people with access to this product see these`
+                        : "Everyone in the organisation"
+                    }
+                  >
+                    {x.name}
+                  </h2>
+                  {x.canEdit && (
+                    <AddMenu
+                      small
+                      where={`in ${x.name}`}
+                      onCreate={(kind) => setEditing({ space, draft: { kind, parent: "" } })}
+                      onImport={() => setImportInto({ space, folder: "" })}
+                    />
+                  )}
+                </div>
+                {tree0(x)}
+              </section>
+            );
+          })
+        )}
+
+        {!tag && products.ids.length === 0 && tree.shared && tree.shared.length > 0 && (
           <SharedDocs orgId={orgId} docs={tree.shared} activeId={activeId} />
         )}
 
@@ -231,10 +357,11 @@ export function Sidebar({
             Deleted docs
           </Link>
         </div>
-        {tree.canEdit && (
+        {allSpaces.some((x) => x.canEdit) && (
           <ImportDialog
             orgId={orgId}
-            folder={importInto ?? ""}
+            space={importInto?.space ?? null}
+            folder={importInto?.folder ?? ""}
             tree={tree}
             open={importInto !== null}
             onOpenChange={(open) => {

@@ -16,16 +16,27 @@ public sealed record DocActor(Guid Id, string DisplayName, string? FullName = nu
 /// <param name="Icon">A Lucide icon name chosen for the doc, or null for the default.</param>
 /// <param name="Color">The icon's colour, <c>#rrggbb</c>, or null for the theme's.</param>
 /// <param name="Kind">A markdown doc, a board of cards, or a kanban of tasks.</param>
+/// <param name="ProjectId">The product whose space it's in, or null for General.</param>
 public sealed record DocSummaryResponse(
     Guid Id, string Folder, string Title, DateTime UpdatedAt, IReadOnlyList<string> Tags, string? Icon = null, string? Color = null,
-    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc, Guid? ProjectId = null);
 
-/// <param name="Folders">Every folder, including ones that only exist because a doc is in them, sorted.</param>
-/// <param name="Tags">Every #tag in use, with how many docs have it and its icon and colour.</param>
+/// <summary>A space the caller can see: General, or a product's.</summary>
+/// <param name="ProjectId">The product, or null for General.</param>
+/// <param name="Name">The product's name, or "General".</param>
+/// <param name="CanEdit">Whether the caller can add, rename, move and delete docs and folders here.</param>
+/// <param name="Folders">Its folders, including ones that only exist because a doc is in them, sorted.</param>
+public sealed record DocSpaceResponse(Guid? ProjectId, string Name, bool CanEdit, IReadOnlyList<string> Folders);
+
+/// <param name="Folders">General's folders, including ones that only exist because a doc is in them, sorted.</param>
+/// <param name="Docs">Every doc the caller can see, in every space; each says its space.</param>
+/// <param name="CanEdit">Whether the caller can add docs and folders in General.</param>
+/// <param name="Tags">Every #tag in use in the docs the caller can see, with how many have it and its icon and colour.</param>
 /// <param name="Shared">Docs other organisations share with this one, by title.</param>
+/// <param name="Spaces">General, then each product the caller can see, by name.</param>
 public sealed record DocTreeResponse(
     IReadOnlyList<string> Folders, IReadOnlyList<DocSummaryResponse> Docs, bool CanEdit, IReadOnlyList<DocTagCountResponse>? Tags = null,
-    IReadOnlyList<SharedDocResponse>? Shared = null);
+    IReadOnlyList<SharedDocResponse>? Shared = null, IReadOnlyList<DocSpaceResponse>? Spaces = null);
 
 public sealed record DocLinkResponse(string Text, Guid? DocId, string? Title, string? Folder);
 
@@ -39,12 +50,14 @@ public sealed record DocCommentLinkResponse(Guid AnnotationId, Guid ProjectId, s
 /// <param name="SharedFrom">When the caller has the doc only because it's shared with their organisation: the doc's own organisation.</param>
 /// <param name="SharedWith">The organisations it's shared with; only for members of its own organisation.</param>
 /// <param name="CommentLinks">Comments this doc links to (ids only; <c>GET /api/annotations/{id}</c> has the details).</param>
+/// <param name="ProjectId">The product whose space it's in, or null for General.</param>
+/// <param name="ProjectName">That product's name; null for General.</param>
 public sealed record DocResponse(
     Guid Id, Guid OrganizationId, string Folder, string Title, int Version, DateTime CreatedAt, DateTime UpdatedAt, DocActor? UpdatedBy,
     bool CanEdit, IReadOnlyList<string> Tags, IReadOnlyList<DocSummaryResponse> Backlinks, IReadOnlyList<DocCommentLinkResponse> CommentBacklinks,
     IReadOnlyList<DocLinkResponse> Links, IReadOnlyList<Guid> CommentLinks, IReadOnlyList<Notifications.PersonResponse>? People = null,
     string? Icon = null, string? Color = null, bool CanManage = false, DocOrganizationResponse? SharedFrom = null, IReadOnlyList<DocOrgShareResponse>? SharedWith = null,
-    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc);
+    [property: AllowedValues("doc", "board", "kanban", "site")] string Kind = DocKinds.Doc, Guid? ProjectId = null, string? ProjectName = null);
 
 /// <param name="Id">The organisation.</param>
 public sealed record DocOrganizationResponse(Guid Id, string Name);
@@ -64,21 +77,28 @@ public sealed record DocChangedResponse(DocResponse Doc, IReadOnlyList<Guid> Rel
 
 /// <param name="Kind">"doc" (the default), "board", "kanban" or "site".</param>
 /// <param name="KeyPrefix">For a kanban: the prefix of its task keys (<c>WEB</c> for <c>WEB-12</c>); made from the title if left out.</param>
-public sealed record CreateDocRequest(string? Folder, string Title, string? Kind = null, string? KeyPrefix = null);
+/// <param name="ProjectId">The product whose space it goes in; null or left out for General.</param>
+public sealed record CreateDocRequest(string? Folder, string Title, string? Kind = null, string? KeyPrefix = null, Guid? ProjectId = null);
+
+/// <summary>Moves a doc to another space, keeping its folder and title.</summary>
+/// <param name="ProjectId">The product to move it to, or null for General.</param>
+public sealed record MoveDocSpaceRequest(int Version, Guid? ProjectId);
 
 public sealed record UpdateDocRequest(int Version, string? Title, string? Folder);
 
 /// <summary>A doc's icon and colour. Both are replaced: null or empty sets the default.</summary>
 public sealed record DocAppearanceRequest(string? Icon, string? Color);
 
-public sealed record FolderRequest(string Path);
+/// <param name="ProjectId">The product whose space the folder is in; null for General.</param>
+public sealed record FolderRequest(string Path, Guid? ProjectId = null);
 
 public sealed record DocFolderResponse(string Path);
 
 /// <param name="RelinkDocs">Docs whose text links something in the old folder. The client that moved it rewrites those links.</param>
 public sealed record DocFolderMovedResponse(IReadOnlyCollection<Guid> RelinkDocs);
 
-public sealed record MoveFolderRequest(string From, string To);
+/// <param name="ProjectId">The space the folder is in (null for General); it stays in that space.</param>
+public sealed record MoveFolderRequest(string From, string To, Guid? ProjectId = null);
 
 public sealed record DocRevisionResponse(Guid Id, int Version, string Action, DocActor Actor, DateTime OccurredAt, string Folder, string Title);
 
@@ -87,9 +107,10 @@ public sealed record DocRevisionContentResponse(
     Guid Id, int Version, string Action, DocActor Actor, DateTime OccurredAt, string Folder, string Title, string Content, byte[]? State = null);
 
 /// <param name="DeletedBy">Who deleted it.</param>
-public sealed record DeletedDocResponse(Guid Id, string Folder, string Title, DateTime DeletedAt, DocActor DeletedBy, string? Icon = null, string? Color = null);
+public sealed record DeletedDocResponse(
+    Guid Id, string Folder, string Title, DateTime DeletedAt, DocActor DeletedBy, string? Icon = null, string? Color = null, Guid? ProjectId = null);
 
-public sealed record DocSearchResultResponse(Guid Id, string Folder, string Title, string Snippet);
+public sealed record DocSearchResultResponse(Guid Id, string Folder, string Title, string Snippet, Guid? ProjectId = null);
 
 /// <param name="Icon">The tag's Lucide icon, or null for none.</param>
 /// <param name="Color">The tag's colour, <c>#rrggbb</c>, or null for the theme's.</param>
@@ -107,8 +128,9 @@ public sealed record DocGraphEdge(string Source, string Target);
 public sealed record DocGraphResponse(IReadOnlyList<DocGraphNode> Nodes, IReadOnlyList<DocGraphEdge> Edges);
 
 /// <summary>
-/// Docs: an organisation's knowledge base of markdown notes, Obsidian-style. Everyone in the organisation can read them;
-/// Commenters and above create, rename, move and delete them. The text itself is edited live through the docs hub.
+/// Docs: an organisation's knowledge base of markdown notes, Obsidian-style, in spaces: General (everyone in the organisation)
+/// and one per product (people with access to it). Everyone who can see a space reads its docs; Commenters and above there
+/// create, rename, move and delete them. The text itself is edited live through the docs hub.
 /// </summary>
 internal static class DocEndpoints
 {
@@ -119,7 +141,7 @@ internal static class DocEndpoints
         byOrg.MapPost("/", CreateAsync).Produces<DocSummaryResponse>(StatusCodes.Status201Created).WithSummary("Create an empty doc (Commenter and above)");
         byOrg.MapPost("/folders", CreateFolderAsync).Produces<DocFolderResponse>(StatusCodes.Status201Created).WithSummary("Create an empty folder");
         byOrg.MapPatch("/folders", MoveFolderAsync).Produces<DocFolderMovedResponse>().WithSummary("Rename or move a folder, with everything in it");
-        byOrg.MapDelete("/folders", DeleteFolderAsync).Produces(StatusCodes.Status204NoContent).WithSummary("Delete an empty folder: ?path=");
+        byOrg.MapDelete("/folders", DeleteFolderAsync).Produces(StatusCodes.Status204NoContent).WithSummary("Delete an empty folder: ?path= (and ?projectId= for a product's space)");
         byOrg.MapGet("/deleted", DeletedAsync).Produces<List<DeletedDocResponse>>().WithSummary("Deleted docs, most recently deleted first, for restoring");
         byOrg.MapGet("/search", SearchAsync).Produces<List<DocSearchResultResponse>>().WithSummary("Full-text search: ?q=");
         byOrg.MapGet("/lookup", LookupAsync).Produces<List<DocSummaryResponse>>().WithSummary("Docs whose title matches ?q=, for link suggestions");
@@ -133,6 +155,7 @@ internal static class DocEndpoints
         var docs = app.MapGroup("/api/docs").WithTags("Docs").RequireAuthorization();
         docs.MapGet("/{docId:guid}", GetAsync).WithChangeStamp(ChangeAreas.Docs).Produces<DocResponse>().WithSummary("A doc's details, links and backlinks (the text comes from the docs hub)");
         docs.MapPatch("/{docId:guid}", UpdateAsync).Produces<DocChangedResponse>().WithSummary("Rename or move a doc");
+        docs.MapPut("/{docId:guid}/space", MoveSpaceAsync).Produces<DocChangedResponse>().WithSummary("Move a doc to another space: a product, or General (Commenter and above in both)");
         docs.MapPut("/{docId:guid}/appearance", SetAppearanceAsync).Produces<DocResponse>().WithSummary("Set the doc's icon and colour (Commenter and above)");
         docs.MapDelete("/{docId:guid}", DeleteAsync).Produces(StatusCodes.Status204NoContent).WithSummary("Delete a doc: ?version=");
         docs.MapPost("/{docId:guid}/restore", RestoreAsync).Produces<DocSummaryResponse>().WithSummary("Bring back a deleted doc where it was (Commenter and above)");
@@ -152,24 +175,47 @@ internal static class DocEndpoints
             return check.Denied!;
         }
 
-        var docs = await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.DeletedAt == null)
-            .Select(d => new { d.Id, d.Folder, d.Title, d.UpdatedAt, d.Icon, d.Color, d.Kind }).ToListAsync(ct);
+        var scope = await access.GetDocScopeAsync(orgId, ct);
+        var docs = await scope.Filter(db.Docs.AsNoTracking()).Where(d => d.DeletedAt == null)
+            .Select(d => new { d.Id, d.ProjectId, d.Folder, d.Title, d.UpdatedAt, d.Icon, d.Color, d.Kind }).ToListAsync(ct);
+        var ids = docs.Select(d => d.Id).ToHashSet();
         var tags = await TagsByDocAsync(db, orgId, ct);
-        var folders = await FoldersAsync(db, orgId, ct);
+        var spaces = await SpacesAsync(db, scope, ct);
         return TypedResults.Ok(new DocTreeResponse(
-            folders,
+            spaces[0].Folders,
             [.. docs.OrderBy(d => d.Folder, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.Title, StringComparer.OrdinalIgnoreCase)
-                .Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, tags.GetValueOrDefault(d.Id, []), d.Icon, d.Color, d.Kind))],
+                .Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, tags.GetValueOrDefault(d.Id, []), d.Icon, d.Color, d.Kind, d.ProjectId))],
             check.Role.Grants(Permission.Comment),
-            await TagCountsAsync(db, orgId, ct),
-            await DocOrgShareEndpoints.SharedWithAsync(db, orgId, check.Role, ct)));
+            await TagCountsAsync(db, orgId, ids, ct),
+            await DocOrgShareEndpoints.SharedWithAsync(db, orgId, check.Role, ct),
+            spaces));
+    }
+
+    /// <summary>General, then each product the caller can see (archived ones only if they hold docs), with their folders.</summary>
+    private static async Task<List<DocSpaceResponse>> SpacesAsync(InklayerDbContext db, DocScope scope, CancellationToken ct)
+    {
+        var ids = scope.ProjectRoles.Keys.ToList();
+        var used = await db.Docs.AsNoTracking().Where(d => d.ProjectId != null && ids.Contains(d.ProjectId.Value) && d.DeletedAt == null)
+            .Select(d => d.ProjectId!.Value).Distinct().ToListAsync(ct);
+        var products = await db.Projects.AsNoTracking().Where(p => ids.Contains(p.Id) && (!p.IsArchived || used.Contains(p.Id)))
+            .Select(p => new { p.Id, p.Name }).ToListAsync(ct);
+        var spaces = new List<DocSpaceResponse>
+        {
+            new(null, "General", scope.GeneralRole?.Grants(Permission.Comment) == true, await FoldersAsync(db, scope.OrganizationId, null, ct)),
+        };
+        foreach (var p in products.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            spaces.Add(new(p.Id, p.Name, scope.ProjectRoles[p.Id].Grants(Permission.Comment), await FoldersAsync(db, scope.OrganizationId, p.Id, ct)));
+        }
+
+        return spaces;
     }
 
     internal static async Task<IResult> CreateAsync(
         Guid orgId, CreateDocRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, TimeProvider clock,
         FeatureSwitches features, CancellationToken ct)
     {
-        var check = await access.CheckOrganizationAsync(orgId, Permission.Comment, ct);
+        var check = await access.CheckSpaceAsync(orgId, request.ProjectId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -215,14 +261,17 @@ internal static class DocEndpoints
             return TypedResults.Conflict(new { title = $"Another kanban in this organisation already uses {prefix}." });
         }
 
-        if (await db.Docs.AnyAsync(d => d.OrganizationId == orgId && d.DeletedAt == null && d.PathKey == DocPaths.Key(folder, title), ct))
+        if (await PathTakenAsync(db, orgId, request.ProjectId, DocPaths.Key(folder, title), null, ct))
         {
             return Taken(folder, title);
         }
 
         var userId = currentUser.Id!.Value;
         var now = clock.GetUtcNow().UtcDateTime;
-        var doc = new Doc { OrganizationId = orgId, Kind = kind, CreatedByUserId = userId, CreatedAt = now, UpdatedByUserId = userId, UpdatedAt = now };
+        var doc = new Doc
+        {
+            OrganizationId = orgId, ProjectId = request.ProjectId, Kind = kind, CreatedByUserId = userId, CreatedAt = now, UpdatedByUserId = userId, UpdatedAt = now,
+        };
         doc.Place(folder, title);
         if (kind == DocKinds.Kanban)
         {
@@ -258,7 +307,7 @@ internal static class DocEndpoints
         await indexer.RelinkAsync(orgId, [doc.PathKey, doc.TitleKey], ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return TypedResults.Created($"/api/docs/{doc.Id}", new DocSummaryResponse(doc.Id, doc.Folder, doc.Title, doc.UpdatedAt, [], Kind: doc.Kind));
+        return TypedResults.Created($"/api/docs/{doc.Id}", new DocSummaryResponse(doc.Id, doc.Folder, doc.Title, doc.UpdatedAt, [], Kind: doc.Kind, ProjectId: doc.ProjectId));
     }
 
     /* ------------------------------------------------------------------ one doc */
@@ -276,7 +325,8 @@ internal static class DocEndpoints
     }
 
     internal static async Task<IResult> UpdateAsync(
-        Guid docId, UpdateDocRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, TimeProvider clock, CancellationToken ct)
+        Guid docId, UpdateDocRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, DocText text, TimeProvider clock,
+        CancellationToken ct)
     {
         var doc = await db.Docs.SingleOrDefaultAsync(d => d.Id == docId && d.DeletedAt == null, ct);
         if (doc is null)
@@ -301,7 +351,7 @@ internal static class DocEndpoints
         }
 
         var newKey = DocPaths.Key(folder, title);
-        if (newKey != doc.PathKey && await db.Docs.AnyAsync(d => d.OrganizationId == doc.OrganizationId && d.DeletedAt == null && d.PathKey == newKey && d.Id != doc.Id, ct))
+        if (newKey != doc.PathKey && await PathTakenAsync(db, doc.OrganizationId, doc.ProjectId, newKey, doc.Id, ct))
         {
             return Taken(folder, title);
         }
@@ -337,11 +387,81 @@ internal static class DocEndpoints
         }
 
         await indexer.IndexDocAsync(doc, ct);
-        await RewriteCommentsAsync(db, indexer, [new DocMove(doc.Id, oldPathKey, oldTitleKey, doc.Folder, doc.Title)], userId, now, ct);
+        var move = new DocMove(doc.Id, oldPathKey, oldTitleKey, doc.Folder, doc.Title);
+        await RewriteCommentsAsync(db, indexer, [move], userId, now, ct);
         await indexer.RelinkAsync(doc.OrganizationId, [oldPathKey, oldTitleKey, doc.PathKey, doc.TitleKey], ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return TypedResults.Ok(new DocChangedResponse(await ResponseAsync(doc, check.Access!, currentUser, db, ct), relink));
+        var visible = await RewriteHiddenDocsAsync(db, text, relink, [move], userId, ct);
+        return TypedResults.Ok(new DocChangedResponse(await ResponseAsync(doc, check.Access!, currentUser, db, ct), visible));
+    }
+
+    /// <summary>
+    /// Moves a doc to another space (a product, or General), keeping its folder and title. Needs Commenter in both spaces,
+    /// through the doc's own organisation. Links are resolved again: the same [[Title]] can mean another doc from the new space.
+    /// </summary>
+    internal static async Task<IResult> MoveSpaceAsync(
+        Guid docId, MoveDocSpaceRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, TimeProvider clock, CancellationToken ct)
+    {
+        var doc = await db.Docs.SingleOrDefaultAsync(d => d.Id == docId && d.DeletedAt == null, ct);
+        if (doc is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var check = await access.CheckDocHomeAsync(doc.Id, Permission.Comment, ct);
+        if (!check.IsAllowed)
+        {
+            return check.Denied!;
+        }
+
+        if (request.Version != doc.Version)
+        {
+            return Conflict("Someone else renamed or moved this doc. Reload to see the change.");
+        }
+
+        if (doc.ProjectId == request.ProjectId)
+        {
+            return TypedResults.Ok(new DocChangedResponse(await ResponseAsync(doc, check.Access!, currentUser, db, ct), []));
+        }
+
+        var target = await access.CheckSpaceAsync(doc.OrganizationId, request.ProjectId, Permission.Comment, ct);
+        if (!target.IsAllowed)
+        {
+            return target.Denied!;
+        }
+
+        if (await PathTakenAsync(db, doc.OrganizationId, request.ProjectId, doc.PathKey, doc.Id, ct))
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
+                title: $"There's already a doc called \"{doc.Title}\"{(doc.Folder.Length > 0 ? $" in {doc.Folder}" : "")} there. Rename one of them first.");
+        }
+
+        var userId = currentUser.Id!.Value;
+        var now = clock.GetUtcNow().UtcDateTime;
+        doc.ProjectId = request.ProjectId;
+        doc.Version++;
+        doc.UpdatedAt = now;
+        doc.UpdatedByUserId = userId;
+        db.DocRevisions.Add(Revision(doc, DocActions.Moved, userId, now));
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict("Someone else renamed or moved this doc. Reload to see the change.");
+        }
+
+        // Its own links now resolve from the new space first, and links to its path may now mean it (or not).
+        await indexer.IndexDocAsync(doc, ct);
+        await indexer.RelinkAsync(doc.OrganizationId, [doc.PathKey, doc.TitleKey], ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        var moved = await access.CheckDocAsync(doc.Id, Permission.View, ct);
+        return TypedResults.Ok(new DocChangedResponse(await ResponseAsync(doc, moved.Access ?? check.Access!, currentUser, db, ct), []));
     }
 
     /// <summary>
@@ -430,11 +550,12 @@ internal static class DocEndpoints
             return check.Denied!;
         }
 
-        var rows = await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.DeletedAt != null)
+        var scope = await access.GetDocScopeAsync(orgId, ct);
+        var rows = await scope.Filter(db.Docs.AsNoTracking()).Where(d => d.DeletedAt != null)
             .OrderByDescending(d => d.DeletedAt).Take(DeletedListLimit)
-            .Select(d => new { d.Id, d.Folder, d.Title, DeletedAt = d.DeletedAt!.Value, d.UpdatedByUserId, d.Icon, d.Color }).ToListAsync(ct);
+            .Select(d => new { d.Id, d.ProjectId, d.Folder, d.Title, DeletedAt = d.DeletedAt!.Value, d.UpdatedByUserId, d.Icon, d.Color }).ToListAsync(ct);
         var actors = await ActorsAsync(db, rows.Select(r => r.UpdatedByUserId), ct);
-        return TypedResults.Ok(rows.Select(r => new DeletedDocResponse(r.Id, r.Folder, r.Title, r.DeletedAt, actors[r.UpdatedByUserId], r.Icon, r.Color)).ToList());
+        return TypedResults.Ok(rows.Select(r => new DeletedDocResponse(r.Id, r.Folder, r.Title, r.DeletedAt, actors[r.UpdatedByUserId], r.Icon, r.Color, r.ProjectId)).ToList());
     }
 
     internal static async Task<IResult> RestoreAsync(
@@ -446,13 +567,13 @@ internal static class DocEndpoints
             return TypedResults.NotFound();
         }
 
-        var check = await access.CheckOrganizationAsync(doc.OrganizationId, Permission.Comment, ct);
+        var check = await access.CheckSpaceAsync(doc.OrganizationId, doc.ProjectId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
         }
 
-        if (await db.Docs.AnyAsync(d => d.OrganizationId == doc.OrganizationId && d.DeletedAt == null && d.PathKey == doc.PathKey, ct))
+        if (await PathTakenAsync(db, doc.OrganizationId, doc.ProjectId, doc.PathKey, doc.Id, ct))
         {
             return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
                 title: (doc.Folder.Length > 0 ? $"There's a doc called \"{doc.Title}\" in {doc.Folder} again." : $"There's a doc called \"{doc.Title}\" again.")
@@ -474,7 +595,7 @@ internal static class DocEndpoints
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         var tags = await db.DocTags.AsNoTracking().Where(t => t.DocId == doc.Id).Select(t => t.Tag).OrderBy(t => t).ToListAsync(ct);
-        return TypedResults.Ok(new DocSummaryResponse(doc.Id, doc.Folder, doc.Title, doc.UpdatedAt, tags, doc.Icon, doc.Color, doc.Kind));
+        return TypedResults.Ok(new DocSummaryResponse(doc.Id, doc.Folder, doc.Title, doc.UpdatedAt, tags, doc.Icon, doc.Color, doc.Kind, doc.ProjectId));
     }
 
     internal static async Task<IResult> HistoryAsync(Guid docId, AccessService access, InklayerDbContext db, CancellationToken ct)
@@ -512,7 +633,7 @@ internal static class DocEndpoints
 
     private static async Task<IResult> CreateFolderAsync(Guid orgId, FolderRequest request, AccessService access, InklayerDbContext db, CancellationToken ct)
     {
-        var check = await access.CheckOrganizationAsync(orgId, Permission.Comment, ct);
+        var check = await access.CheckSpaceAsync(orgId, request.ProjectId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -523,9 +644,9 @@ internal static class DocEndpoints
             return Invalid("path", error ?? "A folder name is required.");
         }
 
-        if (!(await FoldersAsync(db, orgId, ct)).Contains(path, StringComparer.OrdinalIgnoreCase))
+        if (!(await FoldersAsync(db, orgId, request.ProjectId, ct)).Contains(path, StringComparer.OrdinalIgnoreCase))
         {
-            db.DocFolders.Add(new DocFolder { OrganizationId = orgId, Path = path, PathKey = path.ToLowerInvariant() });
+            db.DocFolders.Add(new DocFolder { OrganizationId = orgId, ProjectId = request.ProjectId, Path = path, PathKey = path.ToLowerInvariant() });
             await db.SaveChangesAsync(ct);
         }
 
@@ -536,9 +657,11 @@ internal static class DocEndpoints
     private const int MoveBatchSize = 20;
 
     private static async Task<IResult> MoveFolderAsync(
-        Guid orgId, MoveFolderRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, TimeProvider clock, CancellationToken ct)
+        Guid orgId, MoveFolderRequest request, AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, DocText text, TimeProvider clock,
+        CancellationToken ct)
     {
-        var check = await access.CheckOrganizationAsync(orgId, Permission.Comment, ct);
+        var space = request.ProjectId;
+        var check = await access.CheckSpaceAsync(orgId, space, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -559,9 +682,9 @@ internal static class DocEndpoints
             return Invalid("to", "A folder can't go inside itself.");
         }
 
-        // Only where each doc is, for the whole organisation: its text and editing state (up to a few MB a doc) are
-        // loaded just for the docs that move, a batch at a time, so a big organisation can't run the server out of memory.
-        var all = await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.DeletedAt == null)
+        // Only where each doc in the space is: its text and editing state (up to a few MB a doc) are loaded just for the
+        // docs that move, a batch at a time, so a big organisation can't run the server out of memory.
+        var all = await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.ProjectId == space && d.DeletedAt == null)
             .Select(d => new { d.Id, d.Folder, d.Title, d.PathKey }).ToListAsync(ct);
         var moving = all.Where(d => DocPaths.IsWithin(d.Folder, from)).ToList();
         var renamedFolder = (string f) => to + f[from.Length..];
@@ -603,7 +726,7 @@ internal static class DocEndpoints
             db.ChangeTracker.Clear();
         }
 
-        var folderRows = await db.DocFolders.Where(f => f.OrganizationId == orgId).ToListAsync(ct);
+        var folderRows = await db.DocFolders.Where(f => f.OrganizationId == orgId && f.ProjectId == space).ToListAsync(ct);
         foreach (var row in folderRows.Where(f => DocPaths.IsWithin(f.Path, from)))
         {
             row.Path = renamedFolder(row.Path);
@@ -613,7 +736,7 @@ internal static class DocEndpoints
         // Keep the folder even if it has no docs.
         if (!folderRows.Any(f => string.Equals(f.Path, to, StringComparison.OrdinalIgnoreCase)))
         {
-            db.DocFolders.Add(new DocFolder { OrganizationId = orgId, Path = to, PathKey = to.ToLowerInvariant() });
+            db.DocFolders.Add(new DocFolder { OrganizationId = orgId, ProjectId = space, Path = to, PathKey = to.ToLowerInvariant() });
         }
 
         foreach (var duplicate in folderRows.GroupBy(f => f.PathKey).SelectMany(g => g.Skip(1)))
@@ -626,12 +749,12 @@ internal static class DocEndpoints
         await indexer.RelinkAsync(orgId, keys, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return TypedResults.Ok(new DocFolderMovedResponse(relink));
+        return TypedResults.Ok(new DocFolderMovedResponse(await RewriteHiddenDocsAsync(db, text, [.. relink], moves, userId, ct)));
     }
 
-    private static async Task<IResult> DeleteFolderAsync(Guid orgId, string path, AccessService access, InklayerDbContext db, CancellationToken ct)
+    private static async Task<IResult> DeleteFolderAsync(Guid orgId, string path, Guid? projectId, AccessService access, InklayerDbContext db, CancellationToken ct)
     {
-        var check = await access.CheckOrganizationAsync(orgId, Permission.Comment, ct);
+        var check = await access.CheckSpaceAsync(orgId, projectId, Permission.Comment, ct);
         if (!check.IsAllowed)
         {
             return check.Denied!;
@@ -642,13 +765,13 @@ internal static class DocEndpoints
             return Invalid("path", "Which folder?");
         }
 
-        var docFolders = await db.Docs.Where(d => d.OrganizationId == orgId && d.DeletedAt == null).Select(d => d.Folder).Distinct().ToListAsync(ct);
+        var docFolders = await db.Docs.Where(d => d.OrganizationId == orgId && d.ProjectId == projectId && d.DeletedAt == null).Select(d => d.Folder).Distinct().ToListAsync(ct);
         if (docFolders.Any(f => DocPaths.IsWithin(f, folder)))
         {
             return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Only empty folders can be deleted. Move or delete its docs first.");
         }
 
-        var rows = await db.DocFolders.Where(f => f.OrganizationId == orgId).ToListAsync(ct);
+        var rows = await db.DocFolders.Where(f => f.OrganizationId == orgId && f.ProjectId == projectId).ToListAsync(ct);
         db.DocFolders.RemoveRange(rows.Where(f => DocPaths.IsWithin(f.Path, folder)));
         await db.SaveChangesAsync(ct);
         return TypedResults.NoContent();
@@ -664,11 +787,13 @@ internal static class DocEndpoints
             return check.Denied!;
         }
 
-        var hits = await indexer.SearchAsync(orgId, q ?? "", 30, ct);
+        // More hits than shown: the ones in spaces the caller can't see are dropped after the match.
+        var hits = await indexer.SearchAsync(orgId, q ?? "", 120, ct);
         var ids = hits.Select(h => h.DocId).ToList();
-        var docs = await db.Docs.AsNoTracking().Where(d => ids.Contains(d.Id) && d.DeletedAt == null).ToDictionaryAsync(d => d.Id, ct);
-        return TypedResults.Ok(hits.Where(h => docs.ContainsKey(h.DocId))
-            .Select(h => new DocSearchResultResponse(h.DocId, docs[h.DocId].Folder, docs[h.DocId].Title, h.Snippet)).ToList());
+        var scope = await access.GetDocScopeAsync(orgId, ct);
+        var docs = await scope.Filter(db.Docs.AsNoTracking()).Where(d => ids.Contains(d.Id) && d.DeletedAt == null).ToDictionaryAsync(d => d.Id, ct);
+        return TypedResults.Ok(hits.Where(h => docs.ContainsKey(h.DocId)).Take(30)
+            .Select(h => new DocSearchResultResponse(h.DocId, docs[h.DocId].Folder, docs[h.DocId].Title, h.Snippet, docs[h.DocId].ProjectId)).ToList());
     }
 
     private static async Task<IResult> LookupAsync(Guid orgId, string? q, AccessService access, InklayerDbContext db, CancellationToken ct)
@@ -680,15 +805,16 @@ internal static class DocEndpoints
         }
 
         var term = (q ?? "").Trim().ToLowerInvariant();
-        var docs = await db.Docs.AsNoTracking()
-            .Where(d => d.OrganizationId == orgId && d.DeletedAt == null && (term.Length == 0 || d.TitleKey.Contains(term)))
-            .Select(d => new { d.Id, d.Folder, d.Title, d.TitleKey, d.UpdatedAt, d.Icon, d.Color, d.Kind })
+        var scope = await access.GetDocScopeAsync(orgId, ct);
+        var docs = await scope.Filter(db.Docs.AsNoTracking())
+            .Where(d => d.DeletedAt == null && (term.Length == 0 || d.TitleKey.Contains(term)))
+            .Select(d => new { d.Id, d.ProjectId, d.Folder, d.Title, d.TitleKey, d.UpdatedAt, d.Icon, d.Color, d.Kind })
             .ToListAsync(ct);
         return TypedResults.Ok(docs
             .OrderBy(d => d.TitleKey.StartsWith(term, StringComparison.Ordinal) ? 0 : 1)
             .ThenByDescending(d => d.UpdatedAt)
             .Take(10)
-            .Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, [], d.Icon, d.Color, d.Kind))
+            .Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, [], d.Icon, d.Color, d.Kind, d.ProjectId))
             .ToList());
     }
 
@@ -700,14 +826,17 @@ internal static class DocEndpoints
             return check.Denied!;
         }
 
-        return TypedResults.Ok(await TagCountsAsync(db, orgId, ct));
+        var scope = await access.GetDocScopeAsync(orgId, ct);
+        var ids = await scope.Filter(db.Docs.AsNoTracking()).Where(d => d.DeletedAt == null).Select(d => d.Id).ToListAsync(ct);
+        return TypedResults.Ok(await TagCountsAsync(db, orgId, ids.ToHashSet(), ct));
     }
 
-    /// <summary>Every tag in use in the organisation's docs, most used first, with its icon and colour.</summary>
-    private static async Task<List<DocTagCountResponse>> TagCountsAsync(InklayerDbContext db, Guid orgId, CancellationToken ct)
+    /// <summary>Every tag in use in <paramref name="docIds"/> (the docs the caller can see), most used first, with its icon and colour.</summary>
+    private static async Task<List<DocTagCountResponse>> TagCountsAsync(InklayerDbContext db, Guid orgId, IReadOnlySet<Guid> docIds, CancellationToken ct)
     {
-        var counts = await db.DocTags.AsNoTracking().Where(t => t.OrganizationId == orgId).GroupBy(t => t.Tag)
-            .Select(g => new { Tag = g.Key, Count = g.Count() }).ToListAsync(ct);
+        var counts = (await db.DocTags.AsNoTracking().Where(t => t.OrganizationId == orgId).Select(t => new { t.DocId, t.Tag }).ToListAsync(ct))
+            .Where(t => docIds.Contains(t.DocId)).GroupBy(t => t.Tag)
+            .Select(g => new { Tag = g.Key, Count = g.Count() }).ToList();
         var styles = await db.DocTagStyles.AsNoTracking().Where(l => l.OrganizationId == orgId).ToDictionaryAsync(l => l.Tag, ct);
         return [.. counts
             .Select(c => styles.TryGetValue(c.Tag, out var style)
@@ -772,9 +901,14 @@ internal static class DocEndpoints
             return check.Denied!;
         }
 
-        var docs = await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.DeletedAt == null)
+        var scope = await access.GetDocScopeAsync(orgId, ct);
+        var docs = await scope.Filter(db.Docs.AsNoTracking()).Where(d => d.DeletedAt == null)
             .Select(d => new { d.Id, d.Title, d.Folder, d.Icon, d.Color, d.Kind }).ToListAsync(ct);
-        var links = await db.DocLinks.AsNoTracking().Where(l => l.OrganizationId == orgId).ToListAsync(ct);
+        var docIds = docs.Select(d => d.Id).ToHashSet();
+
+        // Only links from docs the caller can see (and from comments, checked below), so hidden docs don't show through their links.
+        var links = (await db.DocLinks.AsNoTracking().Where(l => l.OrganizationId == orgId).ToListAsync(ct))
+            .Where(l => l.SourceDocId is not { } source || docIds.Contains(source)).ToList();
 
         // Comments only appear if the caller can see them.
         var visibleProjects = (await LiveEndpoints.VisibleProjectsAsync(currentUser, db, ct) ?? []).Select(v => v.Project.Id).ToHashSet();
@@ -863,6 +997,32 @@ internal static class DocEndpoints
         }
     }
 
+    /// <summary>
+    /// After docs were renamed or moved: rewrites the [[links]] to them in the docs, among <paramref name="relink"/>, that the
+    /// caller can't open (in a product's space they can't see), so those links don't break. Returns the ones they can open, for
+    /// their client to rewrite through live editing as usual.
+    /// </summary>
+    private static async Task<List<Guid>> RewriteHiddenDocsAsync(
+        InklayerDbContext db, DocText text, IReadOnlyCollection<Guid> relink, IReadOnlyList<DocMove> moves, Guid userId, CancellationToken ct)
+    {
+        var visible = await DocAccess.VisibleAsync(db, userId, relink, ct);
+        var byPath = moves.ToDictionary(m => m.OldPathKey, StringComparer.Ordinal);
+        var byTitle = moves.Where(m => !string.Equals(m.OldTitleKey, m.NewTitle, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(m => m.OldTitleKey).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var docId in relink.Where(id => !visible.Contains(id)))
+        {
+            await text.EditAsync(docId, userId, current =>
+            {
+                var rewritten = DocMarkdown.RewriteLinks(current, link => link.Key!.Contains('/', StringComparison.Ordinal)
+                    ? byPath.TryGetValue(link.Key, out var moved) ? (moved.NewFolder.Length > 0 ? $"{moved.NewFolder}/{moved.NewTitle}" : moved.NewTitle) : null
+                    : byTitle.TryGetValue(link.Key, out var renamed) ? renamed.NewTitle : null);
+                return rewritten == current ? [] : [Mcp.InklayerTools.Minimal(current, rewritten)];
+            }, ct);
+        }
+
+        return [.. relink.Where(visible.Contains)];
+    }
+
     internal static async Task<DocResponse> ResponseAsync(Doc doc, DocRole access, CurrentUser currentUser, InklayerDbContext db, CancellationToken ct)
     {
         var role = access.Role;
@@ -871,22 +1031,19 @@ internal static class DocEndpoints
         var incoming = await db.DocLinks.AsNoTracking().Where(l => l.TargetDocId == doc.Id).ToListAsync(ct);
         var sourceDocIds = incoming.Select(l => l.SourceDocId).OfType<Guid>().Where(id => id != doc.Id).Distinct().ToList();
 
-        // Someone who has the doc through a share sees only the docs around it that they can open themselves.
-        HashSet<Guid>? visible = null;
-        if (!access.IsHome)
-        {
-            var outgoingIds = await db.DocLinks.AsNoTracking().Where(l => l.SourceDocId == doc.Id && l.TargetDocId != null).Select(l => l.TargetDocId!.Value).ToListAsync(ct);
-            visible = await DocAccess.VisibleAsync(db, currentUser.Id!.Value, [.. sourceDocIds.Concat(outgoingIds).Distinct()], ct);
-            sourceDocIds = [.. sourceDocIds.Where(visible.Contains)];
-        }
+        // Only the docs around it that the caller can open themselves: others may be in a product's space or another
+        // organisation's (for a shared doc). A link to a doc they can't open shows as not existing yet.
+        var outgoingIds = await db.DocLinks.AsNoTracking().Where(l => l.SourceDocId == doc.Id && l.TargetDocId != null).Select(l => l.TargetDocId!.Value).ToListAsync(ct);
+        var visible = await DocAccess.VisibleAsync(db, currentUser.Id!.Value, [.. sourceDocIds.Concat(outgoingIds).Distinct()], ct);
+        sourceDocIds = [.. sourceDocIds.Where(visible.Contains)];
         var backlinks = await db.Docs.AsNoTracking().Where(d => sourceDocIds.Contains(d.Id) && d.DeletedAt == null)
-            .OrderBy(d => d.Title).Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, new List<string>(), d.Icon, d.Color, d.Kind)).ToListAsync(ct);
+            .OrderBy(d => d.Title).Select(d => new DocSummaryResponse(d.Id, d.Folder, d.Title, d.UpdatedAt, new List<string>(), d.Icon, d.Color, d.Kind, d.ProjectId)).ToListAsync(ct);
 
         var sourceCommentIds = incoming.Select(l => l.SourceAnnotationId).OfType<Guid>().Distinct().ToList();
         var commentBacklinks = await CommentsAsync(sourceCommentIds, currentUser, db, ct);
 
         var outgoing = await db.DocLinks.AsNoTracking().Where(l => l.SourceDocId == doc.Id).ToListAsync(ct);
-        var targetIds = outgoing.Select(l => l.TargetDocId).OfType<Guid>().Where(id => visible is null || visible.Contains(id)).ToList();
+        var targetIds = outgoing.Select(l => l.TargetDocId).OfType<Guid>().Where(visible.Contains).ToList();
         var targets = await db.Docs.AsNoTracking().Where(d => targetIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, ct);
         var links = outgoing.Where(l => l.TargetAnnotationId is null)
             .Select(l => l.TargetDocId is { } id && targets.TryGetValue(id, out var t)
@@ -903,7 +1060,8 @@ internal static class DocEndpoints
             canManage,
             access.IsHome ? null : await db.Organizations.AsNoTracking().Where(o => o.Id == doc.OrganizationId).Select(o => new DocOrganizationResponse(o.Id, o.Name)).SingleAsync(ct),
             access.IsHome ? await DocOrgShareEndpoints.SharesAsync(db, doc.Id, ct) : null,
-            doc.Kind);
+            doc.Kind, doc.ProjectId,
+            doc.ProjectId is { } projectId ? await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.Name).SingleOrDefaultAsync(ct) : null);
     }
 
     /// <summary>The comments, among <paramref name="ids"/>, that the caller can see.</summary>
@@ -951,11 +1109,16 @@ internal static class DocEndpoints
         (await db.DocTags.AsNoTracking().Where(t => t.OrganizationId == orgId).ToListAsync(ct))
             .GroupBy(t => t.DocId).ToDictionary(g => g.Key, g => g.Select(t => t.Tag).Order(StringComparer.Ordinal).ToList());
 
-    /// <summary>Every folder: saved empty ones, and those (and their parents) that contain docs.</summary>
-    private static async Task<List<string>> FoldersAsync(InklayerDbContext db, Guid orgId, CancellationToken ct)
+    /// <summary>Whether a doc other than <paramref name="except"/> already has this path in the space.</summary>
+    internal static Task<bool> PathTakenAsync(InklayerDbContext db, Guid orgId, Guid? projectId, string pathKey, Guid? except, CancellationToken ct) =>
+        db.Docs.AnyAsync(d => d.OrganizationId == orgId && d.ProjectId == projectId && d.DeletedAt == null && d.PathKey == pathKey && d.Id != except, ct);
+
+    /// <summary>Every folder in a space: saved empty ones, and those (and their parents) that contain docs.</summary>
+    private static async Task<List<string>> FoldersAsync(InklayerDbContext db, Guid orgId, Guid? projectId, CancellationToken ct)
     {
-        var paths = await db.DocFolders.AsNoTracking().Where(f => f.OrganizationId == orgId).Select(f => f.Path).ToListAsync(ct);
-        paths.AddRange(await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.DeletedAt == null && d.Folder != "").Select(d => d.Folder).Distinct().ToListAsync(ct));
+        var paths = await db.DocFolders.AsNoTracking().Where(f => f.OrganizationId == orgId && f.ProjectId == projectId).Select(f => f.Path).ToListAsync(ct);
+        paths.AddRange(await db.Docs.AsNoTracking().Where(d => d.OrganizationId == orgId && d.ProjectId == projectId && d.DeletedAt == null && d.Folder != "")
+            .Select(d => d.Folder).Distinct().ToListAsync(ct));
         var all = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in paths)
         {

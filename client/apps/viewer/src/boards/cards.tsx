@@ -10,7 +10,7 @@ import { DocSession } from "@/docs/collab";
 import { taskHooks, taskHref } from "@/docs/doc-view/taskLinks";
 import { DocIcon } from "@/docs/docIcons";
 import { docPath } from "@/docs/docsApi";
-import { resolveLink } from "@/docs/links";
+import { resolveLink, spaceOf } from "@/docs/links";
 import { KanbanOnBoard } from "@/kanban/KanbanOnBoard";
 import { kanbanQueries } from "@/kanban/kanbanApi";
 import type { Task } from "@/kanban/kanbanModel";
@@ -145,12 +145,12 @@ export function DocCardNode({ id, data, selected }: NodeProps<CardNode>) {
       info?.excerpt
         ? renderMarkdown(info.excerpt, {
             doc: (link) => {
-              const target = resolveLink(tree.docs, link);
+              const target = resolveLink(tree.docs, link, spaceOf(tree, card.docId!));
               return target ? { href: docPath(orgId, target.id) } : null;
             },
           })
         : "",
-    [info?.excerpt, tree, orgId],
+    [info?.excerpt, tree, orgId, card.docId],
   );
 
   if (!info) {
@@ -283,7 +283,7 @@ function CardEditor({ docId }: { docId: string }) {
       editor = createEditor(host.current, session, {
         titles: () => treeRef.current.docs,
         openLink: (link, newTab) => {
-          const target = resolveLink(treeRef.current.docs, link);
+          const target = resolveLink(treeRef.current.docs, link, spaceOf(treeRef.current, docId));
           if (!target) return;
           if (newTab) window.open(docPath(orgId, target.id), "_blank", "noopener");
           else navigate(docPath(orgId, target.id));

@@ -9,8 +9,10 @@ import {
   DropdownMenuTrigger,
 } from "@inklayer/ui/components/dropdown-menu";
 import { cn } from "@inklayer/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import {
   BookText,
+  Boxes,
   Building2,
   Check,
   ChevronsUpDown,
@@ -26,7 +28,8 @@ import {
 import { useMe } from "@/App";
 import { NotificationBell } from "@/components/NotificationBell";
 import { api } from "@/lib/api";
-import { setLastOrg, setOrgScope, useCurrentOrg } from "@/lib/orgs";
+import { setLastOrg, setOrgScope, useCurrentOrg, useProductFilter } from "@/lib/orgs";
+import { queries } from "@/lib/queries";
 import { Link, navigate, usePath } from "@/lib/router";
 
 /**
@@ -118,11 +121,18 @@ function NavLink({
 }
 
 /**
- * Shows the organisation you're in; pick another to go to the same place there, or open this one's page (products,
- * members, teams, settings). Highlighted while you're on that page.
+ * Shows the organisation you're in (and the products picked, if any); pick another to go to the same place there, tick
+ * products to show only what's in them (docs, comments, sites), or open this one's page (products, members, teams,
+ * settings). Highlighted while you're on that page.
  */
 function OrgSwitcher({ current, section }: { current: Org; section: string | null }) {
   const { me } = useMe();
+  const products = useProductFilter(current.id);
+  // Only products whose contents they can open; the others' names don't help as a filter.
+  const projects = useQuery(queries.orgProjects(current.id));
+  const choices = (projects.data ?? []).filter((p) => p.myRole && !p.isArchived);
+  const picked = choices.filter((p) => products.ids.includes(p.id));
+
   /** Docs and products go to the same place in the other organisation; elsewhere, the page stays and follows it. */
   const go = (orgId: string) => {
     setLastOrg(orgId);
@@ -130,6 +140,12 @@ function OrgSwitcher({ current, section }: { current: Org; section: string | nul
     else if (section === "products") navigate(`/orgs/${orgId}`);
     else if (section === "comments" || section === "sites") setOrgScope({ kind: "current" });
   };
+
+  const toggle = (projectId: string) =>
+    products.set(
+      products.ids.includes(projectId) ? products.ids.filter((id) => id !== projectId) : [...products.ids, projectId],
+    );
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -137,13 +153,18 @@ function OrgSwitcher({ current, section }: { current: Org; section: string | nul
           <Button
             variant="ghost"
             size="sm"
-            className={cn("max-w-56 font-medium", section === "products" && "bg-muted")}
-            title="Switch or manage organisation"
+            className={cn("max-w-72 font-medium", section === "products" && "bg-muted")}
+            title="Switch organisation, pick products, or manage the organisation"
           />
         }
       >
         <Building2 data-icon="inline-start" />
         <span className="truncate">{current.name}</span>
+        {picked.length > 0 && (
+          <span className="truncate font-normal text-muted-foreground">
+            · {picked.length === 1 ? picked[0]!.name : `${picked.length} products`}
+          </span>
+        )}
         <ChevronsUpDown className="text-muted-foreground" data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-64">
@@ -154,6 +175,34 @@ function OrgSwitcher({ current, section }: { current: Org; section: string | nul
             <span className="text-xs text-muted-foreground">Products, members, teams and settings</span>
           </span>
         </DropdownMenuItem>
+        {choices.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Only show products</DropdownMenuLabel>
+            <DropdownMenuItem closeOnClick={false} onClick={() => products.set([])}>
+              <Boxes className="text-muted-foreground" />
+              <span className="flex-1">All of {current.name}</span>
+              <Check className={cn(products.ids.length > 0 && "invisible")} />
+            </DropdownMenuItem>
+            {choices.map((p) => {
+              const on = products.ids.includes(p.id);
+              return (
+                <DropdownMenuItem key={p.id} closeOnClick={false} onClick={() => toggle(p.id)}>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex size-4 items-center justify-center rounded border",
+                      on && "border-primary bg-primary text-primary-foreground",
+                    )}
+                  >
+                    {on && <Check className="size-3" />}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                </DropdownMenuItem>
+              );
+            })}
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Switch organisation</DropdownMenuLabel>
         {me.organizations.map((o) => (

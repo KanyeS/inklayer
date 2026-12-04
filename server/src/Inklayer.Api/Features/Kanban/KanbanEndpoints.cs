@@ -217,11 +217,21 @@ internal static class KanbanEndpoints
             return denied;
         }
 
-        var orgId = await db.Docs.AsNoTracking().Where(d => d.Id == kanbanId).Select(d => d.OrganizationId).SingleAsync(ct);
+        var kanban = await db.Docs.AsNoTracking().Where(d => d.Id == kanbanId).Select(d => new { d.OrganizationId, d.ProjectId }).SingleAsync(ct);
         var orgIds = await db.DocOrgShares.AsNoTracking().Where(s => s.DocId == kanbanId).Select(s => s.OrganizationId).ToListAsync(ct);
-        orgIds.Add(orgId);
-        var people = await db.OrganizationMembers.AsNoTracking().Where(m => orgIds.Contains(m.OrganizationId) && !m.User!.IsDisabled)
-            .Select(m => new { m.User!.Id, m.User.DisplayName, m.User.PreferredName })
+        var members = db.OrganizationMembers.AsNoTracking().Where(m => !m.User!.IsDisabled
+            && (orgIds.Contains(m.OrganizationId) || (m.OrganizationId == kanban.OrganizationId && kanban.ProjectId == null)));
+        if (kanban.ProjectId is { } projectId)
+        {
+            // In a product's space: only the people who can see that product (its grants, directly or through a team, and Admins).
+            var grants = db.AccessGrants.Where(g => g.ResourceType == AccessResourceType.Project && g.ResourceId == projectId);
+            var users = grants.Where(g => g.PrincipalType == AccessPrincipalType.User).Select(g => g.PrincipalId);
+            var teams = grants.Where(g => g.PrincipalType == AccessPrincipalType.Team).Select(g => g.PrincipalId);
+            members = members.Concat(db.OrganizationMembers.AsNoTracking().Where(m => m.OrganizationId == kanban.OrganizationId && !m.User!.IsDisabled
+                && (m.Role >= Role.Admin || users.Contains(m.UserId) || db.TeamMembers.Any(t => t.UserId == m.UserId && teams.Contains(t.TeamId)))));
+        }
+
+        var people = await members.Select(m => new { m.User!.Id, m.User.DisplayName, m.User.PreferredName })
             .Distinct().Take(1000).ToListAsync(ct);
         return TypedResults.Ok(people.OrderBy(p => p.PreferredName ?? p.DisplayName, StringComparer.OrdinalIgnoreCase)
             .Select(p => new PersonResponse(p.Id, p.PreferredName ?? p.DisplayName, p.DisplayName)).ToList());
@@ -263,7 +273,7 @@ internal static class KanbanEndpoints
         }
 
         var userId = currentUser.Id!.Value;
-        var query = VisibleTasks(db, orgId);
+        var query = VisibleTasks(db, await access.GetDocScopeAsync(orgId, ct));
         if (assignee is { Length: > 0 })
         {
             var person = assignee == "me" ? userId : Guid.TryParse(assignee, out var id) ? id : Guid.Empty;
@@ -314,17 +324,24 @@ internal static class KanbanEndpoints
         }
 
         var wanted = key.Trim().ToUpperInvariant();
-        var found = await DescribeAsync(db, VisibleTasks(db, orgId).Where(t => t.Key == wanted), 10, ct);
+        var found = await DescribeAsync(db, VisibleTasks(db, await access.GetDocScopeAsync(orgId, ct)).Where(t => t.Key == wanted), 10, ct);
         var visible = await DocAccess.VisibleAsync(db, currentUser.Id!.Value, [.. found.Select(t => t.KanbanId).Distinct()], ct);
         // The organisation's own kanban first: keys are unique within an organisation.
         var task = found.Where(t => visible.Contains(t.KanbanId)).OrderBy(t => t.OrganizationId == orgId ? 0 : 1).FirstOrDefault();
         return task is null ? TypedResults.NotFound() : TypedResults.Ok(task);
     }
 
-    /// <summary>Tasks on kanbans that aren't deleted, in the organisation or shared with it.</summary>
-    private static IQueryable<KanbanTask> VisibleTasks(InklayerDbContext db, Guid orgId) =>
-        db.KanbanTasks.Where(t => db.Docs.Any(d => d.Id == t.DocId && d.DeletedAt == null && d.Kind == DocKinds.Kanban
-            && (d.OrganizationId == orgId || db.DocOrgShares.Any(s => s.DocId == d.Id && s.OrganizationId == orgId))));
+    /// <summary>
+    /// Tasks on kanbans that aren't deleted, in the organisation's spaces the caller can see or shared with it. Callers still
+    /// check <see cref="DocAccess.VisibleAsync"/> on the result, which also covers the caller's own role through a share.
+    /// </summary>
+    private static IQueryable<KanbanTask> VisibleTasks(InklayerDbContext db, DocScope scope)
+    {
+        var orgId = scope.OrganizationId;
+        var kanbans = scope.Filter(db.Docs).Where(d => d.DeletedAt == null && d.Kind == DocKinds.Kanban).Select(d => d.Id);
+        return db.KanbanTasks.Where(t => kanbans.Contains(t.DocId)
+            || db.Docs.Any(d => d.Id == t.DocId && d.DeletedAt == null && d.Kind == DocKinds.Kanban && db.DocOrgShares.Any(s => s.DocId == d.Id && s.OrganizationId == orgId)));
+    }
 
     internal static async Task<List<TaskSummaryResponse>> DescribeAsync(InklayerDbContext db, IQueryable<KanbanTask> query, int limit, CancellationToken ct)
     {

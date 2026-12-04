@@ -4065,7 +4065,7 @@
         "tags": [
           "Docs"
         ],
-        "summary": "Delete an empty folder: ?path=",
+        "summary": "Delete an empty folder: ?path= (and ?projectId= for a product\u0027s space)",
         "parameters": [
           {
             "name": "orgId",
@@ -4082,6 +4082,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -4419,6 +4427,47 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/docs/{docId}/space": {
+      "put": {
+        "tags": [
+          "Docs"
+        ],
+        "summary": "Move a doc to another space: a product, or General (Commenter and above in both)",
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDocSpaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocChangedResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -6881,6 +6930,13 @@
               "null",
               "string"
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7217,6 +7273,13 @@
               "null",
               "string"
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7674,6 +7737,19 @@
             ],
             "type": "string",
             "default": "doc"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7785,6 +7861,43 @@
           },
           "snippet": {
             "type": "string"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "DocSpaceResponse": {
+        "required": [
+          "projectId",
+          "name",
+          "canEdit",
+          "folders"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -7839,6 +7952,13 @@
             ],
             "type": "string",
             "default": "doc"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -7909,6 +8029,15 @@
             ],
             "items": {
               "$ref": "#/components/schemas/SharedDocResponse"
+            }
+          },
+          "spaces": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocSpaceResponse"
             }
           }
         }
@@ -8020,6 +8149,13 @@
         "properties": {
           "path": {
             "type": "string"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -8195,6 +8331,13 @@
               "null",
               "string"
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9020,6 +9163,25 @@
           }
         }
       },
+      "MoveDocSpaceRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "MoveFolderRequest": {
         "required": [
           "from",
@@ -9032,6 +9194,13 @@
           },
           "to": {
             "type": "string"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

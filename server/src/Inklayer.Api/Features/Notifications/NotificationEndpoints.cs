@@ -99,8 +99,16 @@ internal static class NotificationEndpoints
         var actorIds = rows.Select(r => r.ActorUserId).OfType<Guid>().Distinct().ToList();
         var actors = await db.Users.AsNoTracking().Where(u => actorIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => new NotificationActor(u.Id, u.PreferredName ?? u.DisplayName, u.DisplayName), ct);
-        return TypedResults.Ok(new InboxResponse(unread, [.. rows.Select(n => new NotificationResponse(
-            n.Id, n.Kind, n.ActorUserId is { } a ? actors.GetValueOrDefault(a) : null, n.OrganizationId, n.AnnotationId, n.DocId, n.Preview, n.Where, n.CreatedAt, n.ReadAt is not null, n.ProjectId, n.TaskKey))]));
+        // Docs they've since lost access to (moved into a product they can't see, say) keep the notification but not its text.
+        var docIds = rows.Select(r => r.DocId).OfType<Guid>().Distinct().ToList();
+        var visible = await Inklayer.Api.Access.DocAccess.VisibleAsync(db, userId, docIds, ct);
+        return TypedResults.Ok(new InboxResponse(unread, [.. rows.Select(n => n.DocId is { } d && !visible.Contains(d)
+            ? new NotificationResponse(
+                n.Id, n.Kind, n.ActorUserId is { } a1 ? actors.GetValueOrDefault(a1) : null, n.OrganizationId, n.AnnotationId, null, "", "A doc you can no longer open",
+                n.CreatedAt, n.ReadAt is not null, n.ProjectId, n.TaskKey)
+            : new NotificationResponse(
+                n.Id, n.Kind, n.ActorUserId is { } a ? actors.GetValueOrDefault(a) : null, n.OrganizationId, n.AnnotationId, n.DocId, n.Preview, n.Where, n.CreatedAt,
+                n.ReadAt is not null, n.ProjectId, n.TaskKey))]));
     }
 
     private static async Task<IResult> MarkReadAsync(MarkReadRequest request, CurrentUser currentUser, InklayerDbContext db, TimeProvider clock, CancellationToken ct)

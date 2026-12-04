@@ -5,7 +5,7 @@ import { type ChangeEvent, type MouseEvent, useEffect, useRef, useState } from "
 import { navigate } from "@/lib/router";
 import type { DocSession } from "../collab";
 import { type DocTree, docPath } from "../docsApi";
-import { resolveLink } from "../links";
+import { resolveLink, spaceOf } from "../links";
 import { commentCard, loadComment } from "./comments";
 import { setTaskChecked } from "./docViewText";
 import { fillTaskLink, loadTask, openTask } from "./taskLinks";
@@ -35,7 +35,7 @@ function useRenderedHtml({ orgId, session, tree, canEdit, person }: DocReadingPr
       setHtml(
         renderMarkdown(session.text.toString(), {
           doc: (link) => {
-            const doc = resolveLink(tree.docs, link);
+            const doc = resolveLink(tree.docs, link, spaceOf(tree, session.docId));
             return doc ? { href: docPath(orgId, doc.id) } : null;
           },
           person,

@@ -12,7 +12,7 @@ import { usePath } from "@/lib/router";
 export function PagesPage() {
   const all = useQuery(queries.livePages());
   const filter = useOrgFilter(usePath());
-  const pages = all.data?.filter((p) => filter.shows(p.organizationId));
+  const pages = all.data?.filter((p) => filter.shows(p.organizationId, p.projectId));
 
   return (
     <Page>

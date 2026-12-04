@@ -44,7 +44,7 @@ const matches: Record<Filter, (s: SiteSummary) => boolean> = {
 export function SitesPage() {
   const all = useQuery(siteQueries.list());
   const filter = useOrgFilter(usePath());
-  const sites = all.data?.filter((s) => filter.shows(s.organizationId));
+  const sites = all.data?.filter((s) => filter.shows(s.organizationId, s.projectId ?? null));
   return (
     <Page>
       <div className="flex flex-wrap items-center justify-between gap-3">

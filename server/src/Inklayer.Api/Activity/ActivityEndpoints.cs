@@ -115,7 +115,7 @@ internal static class ActivityEndpoints
             var orgIds = user.IsSystemAdmin
                 ? await db.Organizations.Select(o => o.Id).ToListAsync(ct)
                 : await db.OrganizationMembers.Where(m => m.UserId == user.Id).Select(m => m.OrganizationId).ToListAsync(ct);
-            items.AddRange(await DocsAsync(db, orgIds, cursor, take, showEmails, ct));
+            items.AddRange(await DocsAsync(db, user.Id, orgIds, cursor, take, showEmails, ct));
         }
 
         if (kinds.Contains(ActivityKinds.SignIns))
@@ -172,13 +172,16 @@ internal static class ActivityEndpoints
     }
 
     private static async Task<List<ActivityItemResponse>> DocsAsync(
-        InklayerDbContext db, List<Guid> organizationIds, DateTime before, int take, bool showEmails, CancellationToken ct)
+        InklayerDbContext db, Guid userId, List<Guid> organizationIds, DateTime before, int take, bool showEmails, CancellationToken ct)
     {
-        var rows = await db.DocRevisions.AsNoTracking()
+        // Only docs they can open: some are in products' spaces. More rows are read than shown, for the ones dropped.
+        var read = await db.DocRevisions.AsNoTracking()
             .Where(r => organizationIds.Contains(r.OrganizationId) && r.OccurredAt < before)
-            .OrderByDescending(r => r.OccurredAt).Take(take)
+            .OrderByDescending(r => r.OccurredAt).Take(take * 4)
             .Select(r => new { r.Id, r.Action, r.OccurredAt, r.ActorUserId, r.DocId, r.Title, r.Folder, r.OrganizationId })
             .ToListAsync(ct);
+        var visible = await Access.DocAccess.VisibleAsync(db, userId, [.. read.Select(r => r.DocId).Distinct()], ct);
+        var rows = read.Where(r => visible.Contains(r.DocId)).Take(take).ToList();
         var actors = await ActorsAsync(db, rows.Select(r => (Guid?)r.ActorUserId), showEmails, ct);
         return rows.Select(r => new ActivityItemResponse(
             r.Id.ToString(), ActivityKinds.Docs, r.Action, r.OccurredAt, actors.GetValueOrDefault(r.ActorUserId),

@@ -9,7 +9,9 @@ namespace Inklayer.Api.Features.Docs;
 /// <summary>
 /// Keeps what is derived from docs' text up to date: links (to docs and comments), tags and the full-text index.
 /// Call after the doc or comment itself is saved; then save again. Link targets are resolved within the organisation:
-/// <c>[[Folder/Title]]</c> by path, <c>[[Title]]</c> by title (a top-level doc wins, then the first by path).
+/// <c>[[Folder/Title]]</c> by path, <c>[[Title]]</c> by title (a top-level doc wins, then the first by path). Paths repeat
+/// across spaces, so a link prefers a doc in its source's own space (a doc's product or General, a comment's product), then
+/// General, then any other product. Whether the reader can see the target is checked when links are shown, not here.
 /// </summary>
 public sealed partial class DocIndexer(InklayerDbContext db)
 {
@@ -29,7 +31,7 @@ public sealed partial class DocIndexer(InklayerDbContext db)
         }
 
         var (links, tags) = DocMarkdown.Extract(doc.Content);
-        var wanted = await LinksAsync(doc.OrganizationId, links, l => new DocLink
+        var wanted = await LinksAsync(doc.OrganizationId, doc.ProjectId, links, l => new DocLink
         {
             OrganizationId = doc.OrganizationId, SourceDocId = doc.Id, TargetAnnotationId = l.CommentId,
             TargetKey = l.TaskKey is { } task ? TaskLinkKey(task) : l.Key ?? "", Text = l.TaskKey is { } shown ? DocMarkdown.TaskPrefix + shown : l.Target ?? "",
@@ -71,7 +73,7 @@ public sealed partial class DocIndexer(InklayerDbContext db)
 
         var replies = await db.AnnotationReplies.Where(r => r.AnnotationId == annotation.Id && r.DeletedAt == null).Select(r => r.Body).ToListAsync(ct);
         var links = DocMarkdown.Links(string.Join('\n', [annotation.Body, .. replies])).Where(l => l.Target is not null).ToList();
-        await AddLinksAsync(annotation.OrganizationId, links, l => new DocLink
+        await AddLinksAsync(annotation.OrganizationId, annotation.ProjectId, links, l => new DocLink
         {
             OrganizationId = annotation.OrganizationId, SourceAnnotationId = annotation.Id, TargetKey = l.Key!, Text = l.Target!,
         }, ct);
@@ -87,24 +89,41 @@ public sealed partial class DocIndexer(InklayerDbContext db)
             return;
         }
 
-        var targets = await ResolveAsync(organizationId, distinct, ct);
+        var docIds = links.Select(l => l.SourceDocId).OfType<Guid>().Distinct().ToList();
+        var commentIds = links.Select(l => l.SourceAnnotationId).OfType<Guid>().Distinct().ToList();
+        var docSpaces = await db.Docs.AsNoTracking().Where(d => docIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.ProjectId, ct);
+        var commentSpaces = await db.Annotations.AsNoTracking().Where(a => commentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => (Guid?)a.ProjectId, ct);
+        var candidates = await CandidatesAsync(organizationId, distinct, ct);
         foreach (var link in links)
         {
-            link.TargetDocId = targets.GetValueOrDefault(link.TargetKey);
+            var space = link.SourceDocId is { } d ? docSpaces.GetValueOrDefault(d) : link.SourceAnnotationId is { } a ? commentSpaces.GetValueOrDefault(a) : null;
+            link.TargetDocId = Pick(candidates, link.TargetKey, space);
         }
     }
 
-    /// <summary>The doc each key refers to, for keys that resolve.</summary>
-    public async Task<Dictionary<string, Guid?>> ResolveAsync(Guid organizationId, IReadOnlyCollection<string> keys, CancellationToken ct)
+    /// <summary>The doc each key refers to, for keys that resolve, seen from a doc or comment in <paramref name="fromProject"/>'s space (null for General).</summary>
+    public async Task<Dictionary<string, Guid?>> ResolveAsync(Guid organizationId, IReadOnlyCollection<string> keys, Guid? fromProject, CancellationToken ct)
     {
-        var candidates = await db.Docs.AsNoTracking()
+        var candidates = await CandidatesAsync(organizationId, keys, ct);
+        return keys.ToDictionary(k => k, k => Pick(candidates, k, fromProject), StringComparer.Ordinal);
+    }
+
+    private sealed record Candidate(Guid Id, Guid? ProjectId, string PathKey, string TitleKey, string Folder);
+
+    private async Task<List<Candidate>> CandidatesAsync(Guid organizationId, IReadOnlyCollection<string> keys, CancellationToken ct) =>
+        await db.Docs.AsNoTracking()
             .Where(d => d.OrganizationId == organizationId && d.DeletedAt == null && (keys.Contains(d.PathKey) || keys.Contains(d.TitleKey)))
-            .Select(d => new { d.Id, d.PathKey, d.TitleKey, d.Folder })
+            .Select(d => new Candidate(d.Id, d.ProjectId, d.PathKey, d.TitleKey, d.Folder))
             .ToListAsync(ct);
-        return keys.ToDictionary(k => k, k => k.Contains('/', StringComparison.Ordinal)
-            ? candidates.FirstOrDefault(c => c.PathKey == k)?.Id
-            : candidates.Where(c => c.TitleKey == k).OrderBy(c => c.Folder.Length == 0 ? 0 : 1).ThenBy(c => c.PathKey, StringComparer.Ordinal).FirstOrDefault()?.Id,
-            StringComparer.Ordinal);
+
+    /// <summary>The doc a key means from <paramref name="space"/>: that space first, then General, then other products.</summary>
+    private static Guid? Pick(List<Candidate> candidates, string key, Guid? space)
+    {
+        int Near(Candidate c) => c.ProjectId == space ? 0 : c.ProjectId is null ? 1 : 2;
+        var matches = key.Contains('/', StringComparison.Ordinal)
+            ? candidates.Where(c => c.PathKey == key).OrderBy(Near).ThenBy(c => c.ProjectId)
+            : candidates.Where(c => c.TitleKey == key).OrderBy(Near).ThenBy(c => c.Folder.Length == 0 ? 0 : 1).ThenBy(c => c.PathKey, StringComparer.Ordinal);
+        return matches.FirstOrDefault()?.Id;
     }
 
     /// <summary>Full-text search within an organisation. Each word matches as a prefix; all words must match.</summary>
@@ -126,14 +145,14 @@ public sealed partial class DocIndexer(InklayerDbContext db)
         return [.. rows.Select(r => (Guid.Parse(r.DocId), r.Snippet))];
     }
 
-    private async Task AddLinksAsync(Guid organizationId, IReadOnlyList<WikiLink> links, Func<WikiLink, DocLink> create, CancellationToken ct) =>
-        db.DocLinks.AddRange(await LinksAsync(organizationId, links, create, ct));
+    private async Task AddLinksAsync(Guid organizationId, Guid? fromProject, IReadOnlyList<WikiLink> links, Func<WikiLink, DocLink> create, CancellationToken ct) =>
+        db.DocLinks.AddRange(await LinksAsync(organizationId, fromProject, links, create, ct));
 
     /// <summary>One link row per distinct target, resolved.</summary>
-    private async Task<List<DocLink>> LinksAsync(Guid organizationId, IReadOnlyList<WikiLink> links, Func<WikiLink, DocLink> create, CancellationToken ct)
+    private async Task<List<DocLink>> LinksAsync(Guid organizationId, Guid? fromProject, IReadOnlyList<WikiLink> links, Func<WikiLink, DocLink> create, CancellationToken ct)
     {
         var keys = links.Where(l => l.Key is not null).Select(l => l.Key!).Distinct(StringComparer.Ordinal).ToList();
-        var targets = keys.Count > 0 ? await ResolveAsync(organizationId, keys, ct) : [];
+        var targets = keys.Count > 0 ? await ResolveAsync(organizationId, keys, fromProject, ct) : [];
         // A task link points at its kanban (found by the key's prefix), so the kanban lists the doc among its backlinks.
         var prefixes = links.Select(l => l.TaskPrefix).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
         var kanbans = prefixes.Count == 0 ? [] : await db.KanbanBoards.AsNoTracking()

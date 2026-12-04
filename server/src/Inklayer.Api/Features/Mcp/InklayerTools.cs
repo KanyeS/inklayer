@@ -36,6 +36,9 @@ internal static class InklayerTools
         - Comments have threads of replies and can be resolved. Comments and docs link each other: [[Doc title]] in a
           comment or doc links a doc; [[comment:<id>]] in a doc links a comment. #tags tag docs.
         - Docs live in folders per organisation and are co-edited live; your edits appear to anyone who has the doc open.
+          Each organisation has spaces: General (everyone in it) and one per product (only people with access to that product).
+          Docs, boards, kanbans and sites go in General unless you pass productId; put product-specific work in its product's
+          space. [[Title]] links prefer a doc in the same space, then General, then other products.
         - Boards (kind "board" in list_docs) live among the docs: canvases of cards (docs, notes, links, columns) with arrows.
           Read them with read_board and change them with edit_board, not read_doc/edit_doc.
         - Kanbans (kind "kanban") live among the docs too: Jira-style columns of tasks with keys like WEB-12, assignees, due
@@ -230,7 +233,9 @@ internal static class InklayerTools
 
     /* ------------------------------------------------------------------ docs: reading */
 
-    [McpServerTool(Name = "list_docs", ReadOnly = true), Description("An organisation's docs and folders, with each doc's tags.")]
+    [McpServerTool(Name = "list_docs", ReadOnly = true), Description(
+        "An organisation's docs and folders that the person can see, with each doc's tags. Docs are in spaces: the organisation's General " +
+        "space (projectId null) and one per product (spaces lists them, with their folders).")]
     public static async Task<string> ListDocs([Description("Organisation id")] Guid orgId, AccessService access, InklayerDbContext db, CancellationToken ct) =>
         ToolResults.ToJson(ToolResults.Value<DocTreeResponse>(await DocEndpoints.TreeAsync(orgId, access, db, ct)));
 
@@ -283,9 +288,10 @@ internal static class InklayerTools
         [Description("Organisation id")] Guid orgId, [Description("Title")] string title,
         AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, DocText text, TimeProvider clock, FeatureSwitches features,
         DiagramChecker diagrams, IHttpContextAccessor http, CancellationToken ct,
-        [Description("Folder path, e.g. Research/Interviews; empty for the top level")] string? folder = null, [Description("Markdown to start with")] string? content = null)
+        [Description("Folder path, e.g. Research/Interviews; empty for the top level")] string? folder = null, [Description("Markdown to start with")] string? content = null,
+        [Description("Product id (from list_projects) whose space it goes in, so only people with access to that product see it; omit for the organisation's General space")] Guid? productId = null)
     {
-        var created = ToolResults.Value<DocSummaryResponse>(await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title), access, currentUser, db, indexer, clock, features, ct));
+        var created = ToolResults.Value<DocSummaryResponse>(await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title, ProjectId: productId), access, currentUser, db, indexer, clock, features, ct));
         var url = DocUrl(http, orgId, created.Id);
         if (string.IsNullOrEmpty(content))
         {
@@ -345,10 +351,11 @@ internal static class InklayerTools
     public static async Task<string> CreateBoard(
         [Description("Organisation id")] Guid orgId, [Description("Title")] string title,
         AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, TimeProvider clock, FeatureSwitches features,
-        CancellationToken ct, [Description("Folder path, e.g. Research/Interviews; empty for the top level")] string? folder = null)
+        CancellationToken ct, [Description("Folder path, e.g. Research/Interviews; empty for the top level")] string? folder = null,
+        [Description("Product id (from list_projects) whose space it goes in, so only people with access to that product see it; omit for the organisation's General space")] Guid? productId = null)
     {
         var created = ToolResults.Value<DocSummaryResponse>(
-            await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title, DocKinds.Board), access, currentUser, db, indexer, clock, features, ct));
+            await DocEndpoints.CreateAsync(orgId, new CreateDocRequest(folder, title, DocKinds.Board, ProjectId: productId), access, currentUser, db, indexer, clock, features, ct));
         return ToolResults.ToJson(new { created.Id, created.Folder, created.Title, created.Kind });
     }
 
@@ -392,16 +399,37 @@ internal static class InklayerTools
         }
     }
 
-    [McpServerTool(Name = "rename_or_move_doc", OpenWorld = false), Description("Rename a doc and/or move it to another folder. [[Links]] to it in other docs and in comments are updated.")]
+    [McpServerTool(Name = "rename_or_move_doc", OpenWorld = false), Description(
+        "Rename a doc, move it to another folder, and/or move it to another space: a product's (only people with access to that product see it) " +
+        "or the organisation's General space. [[Links]] to it in other docs and in comments are updated.")]
     public static async Task<string> RenameOrMoveDoc(
         [Description("Doc id")] Guid docId,
         AccessService access, CurrentUser currentUser, InklayerDbContext db, DocIndexer indexer, DocText docText, TimeProvider clock, CancellationToken ct,
-        [Description("New title (omit to keep)")] string? title = null, [Description("New folder path (omit to keep; empty for the top level)")] string? folder = null)
+        [Description("New title (omit to keep)")] string? title = null, [Description("New folder path (omit to keep; empty for the top level)")] string? folder = null,
+        [Description("Move it to this space: a product id (from list_projects), or \"general\" (omit to keep)")] string? space = null)
     {
+        if (!(await access.CheckDocAsync(docId, Domain.Authorization.Permission.View, ct)).IsAllowed)
+        {
+            throw new McpException("Not found, or you don't have access to it.");
+        }
+
+        if (space is { Length: > 0 })
+        {
+            Guid? target = space.Equals("general", StringComparison.OrdinalIgnoreCase) ? null
+                : Guid.TryParse(space, out var productId) ? productId : throw new McpException("space is a product id, or \"general\".");
+            var version = await db.Docs.AsNoTracking().Where(d => d.Id == docId).Select(d => d.Version).SingleAsync(ct);
+            ToolResults.Value<DocChangedResponse>(await DocEndpoints.MoveSpaceAsync(docId, new MoveDocSpaceRequest(version, target), access, currentUser, db, indexer, clock, ct));
+            if (title is null && folder is null)
+            {
+                var moved = await db.Docs.AsNoTracking().Where(d => d.Id == docId).Select(d => new { d.Id, d.Folder, d.Title, d.ProjectId }).SingleAsync(ct);
+                return ToolResults.ToJson(new { moved.Id, moved.Folder, moved.Title, ProductId = moved.ProjectId, UpdatedLinksIn = 0 });
+            }
+        }
+
         var before = await db.Docs.AsNoTracking().Where(d => d.Id == docId && d.DeletedAt == null).Select(d => new { d.Version, d.Folder, d.Title, d.PathKey, d.TitleKey }).SingleOrDefaultAsync(ct)
             ?? throw new McpException("Not found, or you don't have access to it.");
         var changed = ToolResults.Value<DocChangedResponse>(
-            await DocEndpoints.UpdateAsync(docId, new UpdateDocRequest(before.Version, title, folder), access, currentUser, db, indexer, clock, ct));
+            await DocEndpoints.UpdateAsync(docId, new UpdateDocRequest(before.Version, title, folder), access, currentUser, db, indexer, docText, clock, ct));
 
         // Other docs that linked the old name: rewrite their links (comments were rewritten by the update itself).
         var after = changed.Doc;
@@ -416,7 +444,7 @@ internal static class InklayerTools
             }, ct);
         }
 
-        return ToolResults.ToJson(new { after.Id, after.Folder, after.Title, UpdatedLinksIn = changed.RelinkDocs.Count });
+        return ToolResults.ToJson(new { after.Id, after.Folder, after.Title, ProductId = after.ProjectId, UpdatedLinksIn = changed.RelinkDocs.Count });
     }
 
     [McpServerTool(Name = "delete_doc", Destructive = true, OpenWorld = false), Description("Delete a doc. Links to it show as missing; its history is kept, and it can be restored from Deleted docs in the docs sidebar.")]

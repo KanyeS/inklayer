@@ -63,8 +63,8 @@ internal static class ShareEndpoints
                 return TypedResults.NotFound();
             }
 
-            var doc = await db.Docs.AsNoTracking().Where(d => d.Id == request.DocId && d.DeletedAt == null).Select(d => new { d.Id, d.OrganizationId }).SingleOrDefaultAsync(ct);
-            var check = doc is null ? AccessResult.NotFound() : await access.CheckOrganizationAsync(doc.OrganizationId, Permission.Comment, ct);
+            var doc = await db.Docs.AsNoTracking().Where(d => d.Id == request.DocId && d.DeletedAt == null).Select(d => new { d.Id, d.OrganizationId, d.ProjectId }).SingleOrDefaultAsync(ct);
+            var check = doc is null ? AccessResult.NotFound() : await access.CheckSpaceAsync(doc.OrganizationId, doc.ProjectId, Permission.Comment, ct);
             if (!check.IsAllowed)
             {
                 return check.Denied!;
@@ -161,8 +161,8 @@ internal static class ShareEndpoints
 
         if (docId is { } d)
         {
-            var orgId = await db.Docs.Where(x => x.Id == d && x.DeletedAt == null).Select(x => (Guid?)x.OrganizationId).SingleOrDefaultAsync(ct);
-            var check = orgId is null ? AccessResult.NotFound() : await access.CheckOrganizationAsync(orgId.Value, Permission.View, ct);
+            var doc = await db.Docs.Where(x => x.Id == d && x.DeletedAt == null).Select(x => new { x.OrganizationId, x.ProjectId }).SingleOrDefaultAsync(ct);
+            var check = doc is null ? AccessResult.NotFound() : await access.CheckSpaceAsync(doc.OrganizationId, doc.ProjectId, Permission.View, ct);
             if (!check.IsAllowed)
             {
                 return check.Denied!;
@@ -186,8 +186,9 @@ internal static class ShareEndpoints
 
         var me = currentUser.Id!.Value;
         // Doc links: anyone who could make the doc public. Page and project links: who made them, or a project Admin.
+        var docSpace = share.DocId is { } sharedDoc ? await db.Docs.Where(x => x.Id == sharedDoc).Select(x => x.ProjectId).SingleOrDefaultAsync(ct) : null;
         var check = share.DocId is { }
-            ? await access.CheckOrganizationAsync(share.OrganizationId, Permission.Comment, ct)
+            ? await access.CheckSpaceAsync(share.OrganizationId, docSpace, Permission.Comment, ct)
             : await access.CheckProjectAsync(share.ProjectId!.Value, share.CreatedByUserId == me ? Permission.View : Permission.ManageAccess, ct);
         if (!check.IsAllowed)
         {

@@ -208,6 +208,21 @@ internal sealed class NotificationService(InklayerDbContext db, IEmailSender ema
         var people = await db.OrganizationMembers.Where(m => m.OrganizationId == organizationId && ids.Contains(m.UserId))
             .Join(db.Users.Where(u => !u.IsDisabled), m => m.UserId, u => u.Id, (m, u) => new { u.Id, u.Email, u.EmailNotifications })
             .ToListAsync(ct);
+        // About a doc: only people who can open it (it may be in a product's space they can't see).
+        if (doc is not null)
+        {
+            var allowed = new List<Guid>();
+            foreach (var person in people)
+            {
+                if ((await Inklayer.Api.Access.DocAccess.VisibleAsync(db, person.Id, [doc.Id], ct)).Count > 0)
+                {
+                    allowed.Add(person.Id);
+                }
+            }
+
+            people = [.. people.Where(p => allowed.Contains(p.Id))];
+        }
+
         if (people.Count == 0)
         {
             return;

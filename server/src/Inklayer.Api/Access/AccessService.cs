@@ -56,6 +56,7 @@ public sealed class CallerAccess(Role? organizationRole, IReadOnlySet<Guid> team
 public sealed class AccessService(InklayerDbContext db, CurrentUser currentUser)
 {
     private readonly Dictionary<Guid, CallerAccess> _callers = [];
+    private readonly Dictionary<Guid, DocScope> _scopes = [];
 
     public async Task<Role?> GetOrganizationRoleAsync(Guid organizationId, CancellationToken cancellationToken)
     {
@@ -166,6 +167,40 @@ public sealed class AccessService(InklayerDbContext db, CurrentUser currentUser)
         }
 
         return home.Grants(permission) ? check : new DocAccessResult(check.Access, AccessResult.Forbidden(home, check.Access.OrganizationId).Denied);
+    }
+
+    /// <summary>The doc spaces the caller can see in an organisation (General and products), loaded once per request.</summary>
+    public async Task<DocScope> GetDocScopeAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        if (_scopes.TryGetValue(organizationId, out var cached))
+        {
+            return cached;
+        }
+
+        var caller = await GetCallerAsync(organizationId, cancellationToken);
+        var scope = caller.OrganizationRole is not { } orgRole
+            ? DocScope.None(organizationId)
+            : DocAccess.FromGrants(
+                organizationId, orgRole,
+                await db.Projects.Where(p => p.OrganizationId == organizationId).Select(p => p.Id).ToListAsync(cancellationToken),
+                caller.Grants.Where(g => g.ResourceType == AccessResourceType.Project).ToLookup(g => g.ResourceId, g => g.Role));
+        _scopes[organizationId] = scope;
+        return scope;
+    }
+
+    /// <summary>
+    /// The caller's role in one doc space of an organisation: General (<paramref name="projectId"/> null) or a product,
+    /// checked against <paramref name="permission"/>. A product that isn't in the organisation, or that they can't see, is 404.
+    /// </summary>
+    public async Task<AccessResult> CheckSpaceAsync(Guid organizationId, Guid? projectId, Permission permission, CancellationToken cancellationToken)
+    {
+        var scope = await GetDocScopeAsync(organizationId, cancellationToken);
+        if (scope.RoleIn(projectId) is not { } role)
+        {
+            return AccessResult.NotFound();
+        }
+
+        return role.Grants(permission) ? new AccessResult(role, organizationId, null) : AccessResult.Forbidden(role, organizationId);
     }
 
     /// <summary>The caller's role in every product of an organisation they can see. Products they can't see are left out.</summary>

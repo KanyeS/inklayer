@@ -4181,11 +4181,12 @@ export interface paths {
                 };
             };
         };
-        /** Delete an empty folder: ?path= */
+        /** Delete an empty folder: ?path= (and ?projectId= for a product's space) */
         delete: {
             parameters: {
                 query: {
                     path: string;
+                    projectId?: string;
                 };
                 header?: never;
                 path: {
@@ -4556,6 +4557,48 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/docs/{docId}/space": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move a doc to another space: a product, or General (Commenter and above in both) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    docId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoveDocSpaceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocChangedResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/docs/{docId}/appearance": {
@@ -5917,6 +5960,8 @@ export interface components {
             title: string;
             kind?: null | string;
             keyPrefix?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         CreateIntegrationRequest: {
             kind: string;
@@ -5994,6 +6039,8 @@ export interface components {
             deletedBy: components["schemas"]["DocActor"];
             icon?: null | string;
             color?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         DocActor: {
             /** Format: uuid */
@@ -6107,6 +6154,9 @@ export interface components {
              * @enum {string}
              */
             kind?: "doc" | "board" | "kanban" | "site";
+            /** Format: uuid */
+            projectId?: null | string;
+            projectName?: null | string;
         };
         DocRevisionContentResponse: {
             /** Format: uuid */
@@ -6141,6 +6191,15 @@ export interface components {
             folder: string;
             title: string;
             snippet: string;
+            /** Format: uuid */
+            projectId?: null | string;
+        };
+        DocSpaceResponse: {
+            /** Format: uuid */
+            projectId: null | string;
+            name: string;
+            canEdit: boolean;
+            folders: string[];
         };
         DocSummaryResponse: {
             /** Format: uuid */
@@ -6157,6 +6216,8 @@ export interface components {
              * @enum {string}
              */
             kind?: "doc" | "board" | "kanban" | "site";
+            /** Format: uuid */
+            projectId?: null | string;
         };
         DocTagCountResponse: {
             tag: string;
@@ -6171,6 +6232,7 @@ export interface components {
             canEdit: boolean;
             tags?: null | components["schemas"]["DocTagCountResponse"][];
             shared?: null | components["schemas"]["SharedDocResponse"][];
+            spaces?: null | components["schemas"]["DocSpaceResponse"][];
         };
         EmailSetupResponse: {
             configured: boolean;
@@ -6202,6 +6264,8 @@ export interface components {
         };
         FolderRequest: {
             path: string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         FoundIssue: {
             externalId: string;
@@ -6249,6 +6313,8 @@ export interface components {
             lastActivityAt: string;
             icon?: null | string;
             color?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         InboxResponse: {
             /** Format: int32 */
@@ -6468,9 +6534,17 @@ export interface components {
             joinedAt: string;
             fullName?: null | string;
         };
+        MoveDocSpaceRequest: {
+            /** Format: int32 */
+            version: number;
+            /** Format: uuid */
+            projectId?: null | string;
+        };
         MoveFolderRequest: {
             from: string;
             to: string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         MyOrganization: {
             /** Format: uuid */
@@ -7201,6 +7275,7 @@ export type DocResponse = components['schemas']['DocResponse'];
 export type DocRevisionContentResponse = components['schemas']['DocRevisionContentResponse'];
 export type DocRevisionResponse = components['schemas']['DocRevisionResponse'];
 export type DocSearchResultResponse = components['schemas']['DocSearchResultResponse'];
+export type DocSpaceResponse = components['schemas']['DocSpaceResponse'];
 export type DocSummaryResponse = components['schemas']['DocSummaryResponse'];
 export type DocTagCountResponse = components['schemas']['DocTagCountResponse'];
 export type DocTreeResponse = components['schemas']['DocTreeResponse'];
@@ -7236,6 +7311,7 @@ export type MarkReadRequest = components['schemas']['MarkReadRequest'];
 export type MeResponse = components['schemas']['MeResponse'];
 export type MediaResponse = components['schemas']['MediaResponse'];
 export type MemberResponse = components['schemas']['MemberResponse'];
+export type MoveDocSpaceRequest = components['schemas']['MoveDocSpaceRequest'];
 export type MoveFolderRequest = components['schemas']['MoveFolderRequest'];
 export type MyOrganization = components['schemas']['MyOrganization'];
 export type NetworkAccessResponse = components['schemas']['NetworkAccessResponse'];

@@ -579,6 +579,9 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasMaxLength(701)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("SnapshotSeq")
                         .HasColumnType("INTEGER");
 
@@ -609,9 +612,15 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "PathKey")
                         .IsUnique()
-                        .HasFilter("\"DeletedAt\" IS NULL");
+                        .HasDatabaseName("IX_Docs_General_PathKey")
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"ProjectId\" IS NULL");
 
                     b.HasIndex("OrganizationId", "TitleKey");
+
+                    b.HasIndex("ProjectId", "PathKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Docs_Project_PathKey")
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"ProjectId\" IS NOT NULL");
 
                     b.ToTable("Docs");
                 });
@@ -635,10 +644,20 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OrganizationId", "PathKey")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_DocFolders_General_PathKey")
+                        .HasFilter("\"ProjectId\" IS NULL");
+
+                    b.HasIndex("ProjectId", "PathKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DocFolders_Project_PathKey")
+                        .HasFilter("\"ProjectId\" IS NOT NULL");
 
                     b.ToTable("DocFolders");
                 });
@@ -2258,6 +2277,11 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Inklayer.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Inklayer.Domain.Docs.DocFolder", b =>
@@ -2267,6 +2291,11 @@ namespace Inklayer.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Inklayer.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Inklayer.Domain.Docs.DocLink", b =>

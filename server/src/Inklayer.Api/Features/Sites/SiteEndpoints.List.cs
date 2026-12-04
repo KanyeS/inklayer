@@ -15,10 +15,11 @@ namespace Inklayer.Api.Features.Sites;
 /// <param name="ScanStatus">What the checks found in the live version: clean, warnings or blocked; null without one.</param>
 /// <param name="OpenComments">Open comments on its pages, in products the caller can see.</param>
 /// <param name="LastActivityAt">The latest upload or comment.</param>
+/// <param name="ProjectId">The product whose space it's in, or null for General.</param>
 public sealed record HostedSiteSummaryResponse(
     Guid DocId, Guid OrganizationId, string OrganizationName, string Title, string Folder, string Description, string Url, int? LiveVersion,
     string? ScanStatus, int FileCount, long Bytes, DocActor? UploadedBy, DateTime? UploadedAt, int OpenComments, int ResolvedComments,
-    DateTime LastActivityAt, string? Icon = null, string? Color = null);
+    DateTime LastActivityAt, string? Icon = null, string? Color = null, Guid? ProjectId = null);
 
 internal static partial class SiteEndpoints
 {
@@ -36,7 +37,7 @@ internal static partial class SiteEndpoints
         var all = await db.HostedSites.AsNoTracking()
             .Join(db.Docs.Where(d => d.DeletedAt == null && d.Kind == DocKinds.Site), s => s.DocId, d => d.Id, (s, d) => new
             {
-                s.DocId, s.OrganizationId, s.Slug, s.Description, s.LiveVersion, d.Title, d.Folder, d.Icon, d.Color, d.CreatedAt,
+                s.DocId, s.OrganizationId, s.Slug, s.Description, s.LiveVersion, d.Title, d.Folder, d.Icon, d.Color, d.CreatedAt, d.ProjectId,
             })
             .ToListAsync(ct);
         var visible = await DocAccess.VisibleAsync(db, userId, [.. all.Select(s => s.DocId)], ct);
@@ -76,7 +77,7 @@ internal static partial class SiteEndpoints
                 s.DocId, s.OrganizationId, orgNames.GetValueOrDefault(s.OrganizationId) ?? "", s.Title, s.Folder, s.Description, SitePolicy.Prefix(s.Slug),
                 live?.Number, live?.ScanStatus, live?.FileCount ?? 0, live?.Bytes ?? 0,
                 latest is null ? null : people.GetValueOrDefault(latest.UploadedByUserId), latest?.CreatedAt,
-                onSite.Count(c => c.Status == AnnotationStatus.Open), onSite.Count(c => c.Status == AnnotationStatus.Resolved), lastActivity, s.Icon, s.Color);
+                onSite.Count(c => c.Status == AnnotationStatus.Open), onSite.Count(c => c.Status == AnnotationStatus.Resolved), lastActivity, s.Icon, s.Color, s.ProjectId);
         }).OrderByDescending(s => s.LastActivityAt).ToList();
         return TypedResults.Ok(list);
     }

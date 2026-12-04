@@ -33,20 +33,20 @@ function freeTitle(tree: DocTree, folder: string, base: string): string {
 
 /**
  * Makes a board of a flowchart: a note for each box (coloured by its shape) and an arrow, with its label, for each link,
- * laid out along the flowchart's direction. The board goes in the same folder as the doc. Returns the board's id.
+ * laid out along the flowchart's direction. The board goes in the same folder and space as the doc. Returns the board's id.
  */
 export async function boardFromDiagram(
   orgId: string,
   tree: DocTree,
   source: string,
-  from: { title: string; folder: string },
+  from: { title: string; folder: string; projectId: string | null },
 ): Promise<string> {
   const graph = await flowchartGraph(source);
   if (!graph) throw new Error("only flowcharts can become boards");
   if (graph.nodes.length === 0) throw new Error("the flowchart has no boxes");
 
   const title = freeTitle(tree, from.folder, `${from.title} (diagram)`);
-  const created = await docsApi.create(orgId, title, from.folder, "board");
+  const created = await docsApi.create(orgId, title, from.folder, "board", from.projectId);
   const session = new DocSession(created.id);
   session.markdown = () => summaryMarkdown(session.doc, new Map());
   try {

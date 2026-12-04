@@ -271,7 +271,7 @@ internal sealed partial class BoardEditor(InklayerDbContext db, DocText docText,
         }
 
         var board = await db.Docs.AsNoTracking().Where(d => d.Id == boardId && d.DeletedAt == null)
-            .Select(d => new { d.Id, d.OrganizationId, d.Folder, d.Title, d.Kind }).SingleOrDefaultAsync(ct);
+            .Select(d => new { d.Id, d.OrganizationId, d.ProjectId, d.Folder, d.Title, d.Kind }).SingleOrDefaultAsync(ct);
         if (board is null)
         {
             return null;
@@ -283,7 +283,7 @@ internal sealed partial class BoardEditor(InklayerDbContext db, DocText docText,
         }
 
         // Looked up first (the change itself is made in one go): the docs to add, and what the links' pages say.
-        var docsToAdd = await ResolveDocsAsync(board.OrganizationId, operations.Where(o => o.Op == "add_doc").Select(o => o.Doc ?? ""), ct);
+        var docsToAdd = await ResolveDocsAsync(board.OrganizationId, board.ProjectId, operations.Where(o => o.Op == "add_doc").Select(o => o.Doc ?? ""), ct);
         var previews = new Dictionary<string, LinkPreviewResponse>(StringComparer.Ordinal);
         foreach (var op in operations.Where(o => o.Op == "add_link" && o.Title is null && Uri.TryCreate(o.Url, UriKind.Absolute, out _)))
         {
@@ -578,12 +578,12 @@ internal sealed partial class BoardEditor(InklayerDbContext db, DocText docText,
     }
 
     /// <summary>The docs named (by id, title or Folder/Title) that the caller can open: ids may be other organisations' shared docs.</summary>
-    private async Task<Dictionary<string, Guid>> ResolveDocsAsync(Guid orgId, IEnumerable<string> names, CancellationToken ct)
+    private async Task<Dictionary<string, Guid>> ResolveDocsAsync(Guid orgId, Guid? space, IEnumerable<string> names, CancellationToken ct)
     {
         var all = names.Where(n => n.Length > 0).Distinct(StringComparer.Ordinal).ToList();
         var byId = all.Where(n => Guid.TryParse(n, out _)).ToDictionary(n => n, Guid.Parse);
         var keys = all.Where(n => !byId.ContainsKey(n)).ToDictionary(n => n, n => n.Trim().TrimStart('[').TrimEnd(']').ToLowerInvariant());
-        var resolved = keys.Count == 0 ? [] : await indexer.ResolveAsync(orgId, [.. keys.Values.Distinct()], ct);
+        var resolved = keys.Count == 0 ? [] : await indexer.ResolveAsync(orgId, [.. keys.Values.Distinct()], space, ct);
         var wanted = byId.Values.Concat(resolved.Values.OfType<Guid>()).Distinct().ToList();
         var visible = await DocAccess.VisibleAsync(db, currentUser.Id!.Value, wanted, ct);
         var live = await db.Docs.AsNoTracking().Where(d => visible.Contains(d.Id) && d.DeletedAt == null).Select(d => d.Id).ToListAsync(ct);

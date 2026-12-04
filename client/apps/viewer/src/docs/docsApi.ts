@@ -12,6 +12,7 @@ export type {
   DocResponse as DocInfo,
   DocRevisionResponse as DocRevision,
   DocSearchResultResponse as DocSearchResult,
+  DocSpaceResponse as DocSpace,
   DocSummaryResponse as DocSummary,
   DocTagCountResponse as DocTagInfo,
   DocTreeResponse as DocTree,
@@ -27,14 +28,22 @@ const doc = (docId: string) => ({ params: { path: { docId } } });
 
 export const docsApi = {
   tree: (orgId: string) => api.get("/api/orgs/{orgId}/docs", org(orgId)),
-  create: (orgId: string, title: string, folder = "", kind: "doc" | "board" | "kanban" | "site" = "doc") =>
-    api.post("/api/orgs/{orgId}/docs", { ...org(orgId), body: { title, folder, kind } }),
-  createFolder: (orgId: string, path: string) =>
-    api.post("/api/orgs/{orgId}/docs/folders", { ...org(orgId), body: { path } }),
-  moveFolder: (orgId: string, from: string, to: string) =>
-    api.patch("/api/orgs/{orgId}/docs/folders", { ...org(orgId), body: { from, to } }),
-  deleteFolder: (orgId: string, path: string) =>
-    api.delete("/api/orgs/{orgId}/docs/folders", { params: { path: { orgId }, query: { path } } }),
+  /** `projectId` is the product whose space it goes in; null or left out for General. */
+  create: (
+    orgId: string,
+    title: string,
+    folder = "",
+    kind: "doc" | "board" | "kanban" | "site" = "doc",
+    projectId: string | null = null,
+  ) => api.post("/api/orgs/{orgId}/docs", { ...org(orgId), body: { title, folder, kind, projectId } }),
+  createFolder: (orgId: string, path: string, projectId: string | null = null) =>
+    api.post("/api/orgs/{orgId}/docs/folders", { ...org(orgId), body: { path, projectId } }),
+  moveFolder: (orgId: string, from: string, to: string, projectId: string | null = null) =>
+    api.patch("/api/orgs/{orgId}/docs/folders", { ...org(orgId), body: { from, to, projectId } }),
+  deleteFolder: (orgId: string, path: string, projectId: string | null = null) =>
+    api.delete("/api/orgs/{orgId}/docs/folders", {
+      params: { path: { orgId }, query: projectId ? { path, projectId } : { path } },
+    }),
   /** Deleted docs, most recently deleted first. */
   deleted: (orgId: string) => api.get("/api/orgs/{orgId}/docs/deleted", org(orgId)),
   search: (orgId: string, q: string) =>
@@ -50,6 +59,9 @@ export const docsApi = {
   doc: (docId: string) => api.get("/api/docs/{docId}", doc(docId)),
   update: (docId: string, body: { version: number; title?: string; folder?: string }) =>
     api.patch("/api/docs/{docId}", { ...doc(docId), body }),
+  /** Moves a doc to another space (a product, or General with null), keeping its folder and title. */
+  moveSpace: (docId: string, version: number, projectId: string | null) =>
+    api.put("/api/docs/{docId}/space", { ...doc(docId), body: { version, projectId } }),
   delete: (docId: string, version: number) =>
     api.delete("/api/docs/{docId}", { params: { path: { docId }, query: { version } } }),
   /** Brings a deleted doc back where it was, with its text, tags and links. */
