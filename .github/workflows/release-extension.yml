@@ -3,7 +3,8 @@ name: Release extension
 # Builds the browser extension and attaches it to the GitHub Release for the tag, as
 #   pinmeld-extension-chrome-<version>.zip   (Chrome, Edge, Brave: unzip, then "Load unpacked")
 #   pinmeld-extension-firefox-<version>.zip  (Firefox: unsigned, loads as a temporary add-on)
-#   git tag v0.2.0 && git push origin v0.2.0   ->  Release v0.2.0 with both zips (same tag as the server image)
+#   pinmeld-extension-chrome-store-<version>.zip  (the Chrome build for the Chrome Web Store upload: no manifest "key")
+#   git tag v0.2.0 && git push origin v0.2.0   ->  Release v0.2.0 with the zips (same tag as the server image)
 #   Manual run from the Actions tab             ->  the zips as a workflow artifact only, no release
 on:
   push:
@@ -57,6 +58,15 @@ jobs:
           mkdir -p ../out
           (cd apps/extension/dist && zip -qr "$GITHUB_WORKSPACE/out/pinmeld-extension-chrome-$VERSION.zip" .)
           (cd apps/extension/dist-firefox && zip -qr "$GITHUB_WORKSPACE/out/pinmeld-extension-firefox-$VERSION.zip" .)
+          # The Chrome Web Store refuses a manifest with "key" (the store holds the item's key itself), so its upload is
+          # the Chrome build without it. Same extension ID: the key only pins unpacked installs to the store's ID.
+          rm -rf ../store && cp -r apps/extension/dist ../store
+          node -e '
+            const fs = require("fs"), p = "../store/manifest.json";
+            const m = JSON.parse(fs.readFileSync(p, "utf8"));
+            delete m.key;
+            fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");'
+          (cd ../store && zip -qr "$GITHUB_WORKSPACE/out/pinmeld-extension-chrome-store-$VERSION.zip" .)
           ls -l ../out
 
       - uses: actions/upload-artifact@v7
