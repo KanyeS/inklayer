@@ -7,16 +7,23 @@ import { useMe } from "@/App";
 import { Page, PageTitle } from "@/components/Layout";
 import { type CardItem, LinkCards } from "@/components/LinkCards";
 import { MyTasks } from "@/kanban/MyTasks";
+import { homeGraph, useCurrentOrg } from "@/lib/orgs";
 import { queries } from "@/lib/queries";
 import { Link } from "@/lib/router";
 
 /** Sections that used to sit on Home and now live in Settings; older links (the extension, the server) use these anchors. */
 const MOVED_TO_SETTINGS = ["connected-apps", "tracker-accounts"];
 
-/** Home: your organisations and your tasks. Connecting apps and accounts is under Settings. */
+/**
+ * Home is the current organisation's graph: this sends / on to it. The list of organisations below is only what's left
+ * when there's no graph to go to (no organisation yet, or docs turned off). Connecting apps and accounts is under
+ * Settings.
+ */
 export function HomePage() {
   const { me } = useMe();
-  useForwardMovedSections();
+  const graph = homeGraph(me.features.docs, useCurrentOrg("/")?.id);
+  useForwardMovedSections(graph);
+  if (graph) return null;
   const items: CardItem[] = me.organizations.map((o) => ({
     key: o.id,
     to: `/orgs/${o.id}`,
@@ -69,12 +76,16 @@ function ConnectAssistantPrompt() {
   );
 }
 
-/** Sends /#connected-apps and /#tracker-accounts on to their Settings pages, keeping the query (a connect error). */
-function useForwardMovedSections() {
+/**
+ * Sends /#connected-apps and /#tracker-accounts on to their Settings pages, keeping the query (a connect error), and
+ * otherwise / on to the graph when there is one. Both replace the address, so Back skips /.
+ */
+function useForwardMovedSections(graph: string | null) {
   useLayoutEffect(() => {
     const id = location.hash.slice(1);
-    if (!MOVED_TO_SETTINGS.includes(id)) return;
-    history.replaceState(history.state, "", `/settings/${id}${location.search}`);
+    const to = MOVED_TO_SETTINGS.includes(id) ? `/settings/${id}${location.search}` : graph;
+    if (!to) return;
+    history.replaceState(history.state, "", to);
     window.dispatchEvent(new Event("pinmeld:navigate"));
-  }, []);
+  }, [graph]);
 }

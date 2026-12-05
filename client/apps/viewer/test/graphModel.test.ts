@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DocGraph, DocTree } from "../src/docs/docsApi";
 import {
   buildGraph,
+  centreOn,
+  FOCUS_ZOOM,
   labelVisible,
   MAX_ZOOM,
   MIN_ZOOM,
@@ -103,20 +105,21 @@ describe("drawing decisions", () => {
     expect(shortLabel("x".repeat(41))).toBe(`${"x".repeat(40)}…`);
   });
 
-  it("matches the highlight text anywhere in the label", () => {
-    expect(matches(node({ label: "Release Plan" }), "plan")).toBe(true);
-    expect(matches(node({ label: "Notes" }), "plan")).toBe(false);
-    expect(matches(node(), "")).toBe(true);
+  it("lights the nodes the search found, and every node with no search", () => {
+    expect(matches(node(), new Set(["d:1"]))).toBe(true);
+    expect(matches(node(), new Set(["d:2"]))).toBe(false);
+    expect(matches(node(), new Set())).toBe(false);
+    expect(matches(node(), null)).toBe(true);
   });
 
   it("shows labels for the hovered node, its neighbours, zoomed in, or matching", () => {
-    const base = { hovered: false, focus: null, zoom: 0.5, query: "" };
+    const base = { hovered: false, focus: null, zoom: 0.5, highlight: null };
     expect(labelVisible(node(), base)).toBe(false);
     expect(labelVisible(node(), { ...base, hovered: true })).toBe(true);
     expect(labelVisible(node(), { ...base, focus: new Set(["d:1"]) })).toBe(true);
     expect(labelVisible(node(), { ...base, focus: new Set(["d:2"]), zoom: 2 })).toBe(false);
     expect(labelVisible(node(), { ...base, zoom: 1 })).toBe(true);
-    expect(labelVisible(node(), { ...base, query: "pla" })).toBe(true);
+    expect(labelVisible(node(), { ...base, highlight: new Set(["d:1"]) })).toBe(true);
     expect(labelVisible(node({ kind: "comment" }), { ...base, zoom: 2 })).toBe(false);
   });
 });
@@ -144,5 +147,14 @@ describe("pointer and zoom", () => {
     expect(toWorld(zoomed, { x: 100, y: 100 }).x).toBeCloseTo(100);
     expect(zoomView(view, { x: 0, y: 0 }, -1e6).k).toBe(MAX_ZOOM);
     expect(zoomView(view, { x: 0, y: 0 }, 1e6).k).toBe(MIN_ZOOM);
+  });
+
+  it("centres a chosen node, zooming in but never out", () => {
+    const size = { width: 800, height: 600 };
+    const near = centreOn({ x: 0, y: 0, k: 0.5 }, { x: 10, y: 20 }, size);
+    expect(near.k).toBe(FOCUS_ZOOM);
+    expect(near.x + 10 * near.k).toBeCloseTo(400);
+    expect(near.y + 20 * near.k).toBeCloseTo(300);
+    expect(centreOn({ x: 0, y: 0, k: 3 }, { x: 0, y: 0 }, size).k).toBe(3);
   });
 });

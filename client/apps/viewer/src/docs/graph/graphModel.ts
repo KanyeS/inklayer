@@ -152,23 +152,35 @@ export function shortLabel(label: string): string {
   return label.length > MAX_LABEL_CHARS ? `${label.slice(0, MAX_LABEL_CHARS)}…` : label;
 }
 
-/** Whether a node matches the highlight text (already trimmed and lower-cased); everything matches "". */
-export function matches(n: Pick<Node, "label">, query: string): boolean {
-  return !query || n.label.toLowerCase().includes(query);
+/** The ids of the nodes a search found; null while nothing is being searched for. */
+export type Highlight = ReadonlySet<string> | null;
+
+/** Whether a node is lit by the search: with no search, every node is. */
+export function matches(n: Pick<Node, "id">, highlight: Highlight): boolean {
+  return !highlight || highlight.has(n.id);
 }
 
 /**
- * Whether a node's label is drawn: the hovered node's always; with something hovered, its neighbours'; otherwise all
- * once zoomed in, or those matching the highlight. Comments never show labels (they're long).
+ * Whether a node's label is drawn: the hovered (or chosen) node's always; with one of those, its neighbours'; otherwise
+ * all once zoomed in, or those the search found. Comments never show labels (they're long).
  */
 export function labelVisible(
   n: Pick<Node, "id" | "kind" | "label">,
-  state: { hovered: boolean; focus: Set<string> | null; zoom: number; query: string },
+  state: { hovered: boolean; focus: Set<string> | null; zoom: number; highlight: Highlight },
 ): boolean {
   if (state.hovered) return true;
   if (n.kind === "comment") return false;
   if (state.focus) return state.focus.has(n.id);
-  return state.zoom > LABELS_FROM_ZOOM || (state.query !== "" && matches(n, state.query));
+  return state.zoom > LABELS_FROM_ZOOM || state.highlight?.has(n.id) === true;
+}
+
+/** How far in the view zooms to show a node chosen from the search. */
+export const FOCUS_ZOOM = 1.4;
+
+/** The view that puts a world point in the middle of a canvas this size, zoomed in at least to FOCUS_ZOOM. */
+export function centreOn(view: View, point: { x: number; y: number }, size: { width: number; height: number }): View {
+  const k = Math.max(view.k, FOCUS_ZOOM);
+  return { k, x: size.width / 2 - point.x * k, y: size.height / 2 - point.y * k };
 }
 
 /** Screen coordinates (relative to the canvas) to world coordinates. */

@@ -28,13 +28,13 @@ import {
 import { useMe } from "@/App";
 import { NotificationBell } from "@/components/NotificationBell";
 import { api } from "@/lib/api";
-import { setLastOrg, setOrgScope, useCurrentOrg, useProductFilter } from "@/lib/orgs";
+import { homeGraph, setLastOrg, setOrgScope, useCurrentOrg, useProductFilter } from "@/lib/orgs";
 import { queries } from "@/lib/queries";
 import { Link, navigate, usePath } from "@/lib/router";
 
 /**
  * The bar across the top: the organisation you're in (switch it, or manage its products, members and settings, from
- * its menu), then Home, its Docs, and the Comments and Sites lists (which show that organisation unless others are
+ * its menu), then Home (its graph of docs), its Docs, and the Comments and Sites lists (which show that organisation unless others are
  * picked), then notifications and an account menu with Settings, Admin and Sign out.
  */
 export function AppHeader({ wide }: { wide?: boolean }) {
@@ -42,30 +42,20 @@ export function AppHeader({ wide }: { wide?: boolean }) {
   const path = usePath();
   const org = useCurrentOrg(path);
   const docsOn = me.features.docs;
+  const home = homeGraph(docsOn, org?.id) ?? "/";
 
-  const section =
-    path === "/"
-      ? "home"
-      : path.startsWith("/pages") || path.startsWith("/comments")
-        ? "comments"
-        : path.startsWith("/hosted-sites")
-          ? "sites"
-          : /^\/orgs\/[^/]+\/(docs|graph)/.test(path)
-            ? "docs"
-            : path.startsWith("/orgs/") || path.startsWith("/projects/")
-              ? "products"
-              : null;
+  const section = sectionOf(path);
 
   return (
     <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
       <div className={cn("mx-auto flex h-14 items-center gap-2 px-5", !wide && "max-w-6xl")}>
-        <Link to="/" className="mr-1 font-heading text-lg font-bold tracking-tight">
+        <Link to={home} className="mr-1 font-heading text-lg font-bold tracking-tight">
           Pinmeld
         </Link>
         {org && <OrgSwitcher current={org} section={section} />}
         <span className="mx-1 h-5 w-px bg-border" aria-hidden />
         <nav className="flex items-center gap-0.5">
-          <NavLink to="/" icon={House} active={section === "home"}>
+          <NavLink to={home} icon={House} active={section === "home"}>
             Home
           </NavLink>
           {org && docsOn && (
@@ -89,6 +79,21 @@ export function AppHeader({ wide }: { wide?: boolean }) {
       </div>
     </header>
   );
+}
+
+/** Which part of the top bar a page belongs to, to show it as the current one. */
+function sectionOf(path: string): string | null {
+  return path === "/" || /^\/orgs\/[^/]+\/graph/.test(path)
+    ? "home"
+    : path.startsWith("/pages") || path.startsWith("/comments")
+      ? "comments"
+      : path.startsWith("/hosted-sites")
+        ? "sites"
+        : /^\/orgs\/[^/]+\/docs/.test(path)
+          ? "docs"
+          : path.startsWith("/orgs/") || path.startsWith("/projects/")
+            ? "products"
+            : null;
 }
 
 type Org = ReturnType<typeof useMe>["me"]["organizations"][number];

@@ -9,7 +9,6 @@ import { DocSession } from "./collab";
 import { DocBody } from "./doc-view/DocBody";
 import { DocHeader, type Mode } from "./doc-view/DocHeader";
 import { DocInfoPanel } from "./doc-view/DocInfoPanel";
-import { diagramInUrl } from "./doc-view/DocReading";
 import { HistoryDialog } from "./doc-view/HistoryDialog";
 import { scrollToPointer } from "./doc-view/usePresence";
 import { useSessionState } from "./doc-view/useSessionState";
@@ -49,8 +48,8 @@ function useDocSession(docId: string, shareAwareness: boolean): DocSession | nul
  */
 export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
   const info = useQuery({ ...queries.doc(docId), refetchInterval: INFO_REFRESH_MS });
-  // A link to one of its diagrams (?diagram=2) opens the doc as people read it.
-  const [mode, setMode] = useState<Mode>(tree.canEdit && !diagramInUrl() ? "edit" : "read");
+  // Every doc opens in the reading view; editors switch to editing with the header's Edit button.
+  const [mode, setMode] = useState<Mode>("read");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   // The editor (while editing), shared by the formatting toolbar and the cheat sheet's Insert buttons.

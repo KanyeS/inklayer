@@ -2,27 +2,36 @@ import { Button } from "@pinmeld/ui/components/button";
 import { Checkbox } from "@pinmeld/ui/components/checkbox";
 import { Input } from "@pinmeld/ui/components/input";
 import { Label } from "@pinmeld/ui/components/label";
+import { cn } from "@pinmeld/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, MessageSquare, Search, TextSearch } from "lucide-react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorText, Loading } from "@/components/Layout";
 import { queries } from "@/lib/queries";
-import { Link } from "@/lib/router";
-import { GraphCanvas } from "./graph/GraphCanvas";
+import { Link, navigate } from "@/lib/router";
+import { type DocSearchResult, docsApi } from "./docsApi";
+import { GraphCanvas, type GraphFocus } from "./graph/GraphCanvas";
+import { buildGraph, type Node } from "./graph/graphModel";
+import { type GraphHit, searchGraph, textHitsById } from "./graph/graphSearch";
+import { Snippet } from "./QuickSwitcher";
 import { TagPill } from "./tags";
+
+/** How many search results the list shows; the graph lights up all of them. */
+const MAX_RESULTS = 8;
 
 /**
  * The organisation's docs as a graph, like Obsidian's: each doc as its icon in its colour (chosen in the doc's header),
- * sized by how linked it is, and a line per link.
+ * sized by how linked it is, and a line per link. It's Home in the top bar.
  * Comments that link docs (or are linked from them) and tags can be shown too, and the graph can be narrowed to docs
  * with chosen tags. Drag to pan, scroll to zoom, drag a node to move it, hover to see its neighbours, click to open.
+ * The search finds docs by title or by their words (and tags and comments on the graph): what it finds lights up, and
+ * choosing a result glides the graph to it.
  */
 export function GraphPage({ orgId }: { orgId: string }) {
   const graph = useQuery(queries.docGraph(orgId));
   const tree = useQuery(queries.docTree(orgId));
   const [showComments, setShowComments] = useState(true);
   const [showTags, setShowTags] = useState(false);
-  const [filter, setFilter] = useState("");
   // Only docs with any of these tags; empty for every doc.
   const [onlyTags, setOnlyTags] = useState<ReadonlySet<string>>(new Set());
   const toggleTag = (tag: string) =>
@@ -31,6 +40,14 @@ export function GraphPage({ orgId }: { orgId: string }) {
       if (!next.delete(tag)) next.add(tag);
       return next;
     });
+  const data = useMemo(
+    () =>
+      graph.data && tree.data
+        ? buildGraph(orgId, graph.data, tree.data, { showComments, showTags, onlyTags })
+        : null,
+    [orgId, graph.data, tree.data, showComments, showTags, onlyTags],
+  );
+  const search = useGraphSearch(orgId, data?.nodes ?? []);
 
   if (graph.error || tree.error)
     return (
@@ -38,7 +55,7 @@ export function GraphPage({ orgId }: { orgId: string }) {
         <ErrorText error={graph.error ?? tree.error} />
       </div>
     );
-  if (!graph.data || !tree.data)
+  if (!graph.data || !tree.data || !data)
     return (
       <div className="p-6">
         <Loading />
@@ -58,12 +75,7 @@ export function GraphPage({ orgId }: { orgId: string }) {
           <ArrowLeft data-icon="inline-start" />
           Docs
         </Button>
-        <Input
-          placeholder="Highlight docs…"
-          aria-label="Highlight docs whose title contains"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
+        <GraphSearchBox search={search} />
         <Label className="flex items-center gap-2 font-normal">
           <Checkbox checked={showComments} onCheckedChange={(v) => setShowComments(v === true)} />
           Page comments
@@ -95,14 +107,164 @@ export function GraphPage({ orgId }: { orgId: string }) {
         </p>
       </div>
       <GraphCanvas
-        orgId={orgId}
-        graph={graph.data}
-        tree={tree.data}
-        showComments={showComments}
-        showTags={showTags}
-        onlyTags={onlyTags}
-        filter={filter}
+        data={data}
+        highlight={search.highlight}
+        focus={search.focus}
+        onClearFocus={() => search.setFocus(null)}
       />
     </div>
   );
+}
+
+type GraphSearch = ReturnType<typeof useGraphSearch>;
+
+/**
+ * The search's state: the query, what it finds (by title now, by words a moment after typing stops), the result
+ * picked in the list, and the node chosen to glide to.
+ */
+function useGraphSearch(orgId: string, nodes: readonly Node[]) {
+  const [query, setQuery] = useState("");
+  const [textResults, setTextResults] = useState<DocSearchResult[]>([]);
+  const [selected, setSelected] = useState(0);
+  const [focus, setFocusState] = useState<GraphFocus | null>(null);
+  const seq = useRef(0);
+  const setFocus = (id: string | null) => setFocusState(id ? { id, seq: ++seq.current } : null);
+
+  // The words in docs, a moment after typing stops; "#…" searches tags only.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || q.startsWith("#")) {
+      setTextResults([]);
+      return;
+    }
+    let current = true;
+    const timer = window.setTimeout(() => {
+      docsApi
+        .search(orgId, q)
+        .then((found) => current && setTextResults(found))
+        .catch(() => current && setTextResults([]));
+    }, 200);
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, [orgId, query]);
+
+  const hits = useMemo(() => searchGraph(nodes, query, textHitsById(textResults)), [nodes, query, textResults]);
+  const highlight = useMemo(() => (query.trim() ? new Set(hits.map((h) => h.node.id)) : null), [hits, query]);
+
+  // A new query starts at the first result and lets go of the chosen node.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these reset whenever the query changes
+  useEffect(() => {
+    setSelected(0);
+    setFocusState(null);
+  }, [query]);
+
+  return { query, setQuery, hits, highlight, selected, setSelected, focus, setFocus };
+}
+
+/** The search box, with its results under it. */
+function GraphSearchBox({ search }: { search: GraphSearch }) {
+  const { query, setQuery, hits, selected, setSelected, focus, setFocus } = search;
+  const input = useRef<HTMLInputElement>(null);
+  const shown = hits.slice(0, MAX_RESULTS);
+
+  // "/" or Ctrl/Cmd+K from anywhere on the page goes to the search.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable=true]");
+      const slash = e.key === "/" && !typing;
+      const k = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey);
+      if (!slash && !k) return;
+      e.preventDefault();
+      input.current?.focus();
+      input.current?.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const open = (hit: GraphHit | undefined, newTab: boolean) => {
+    const href = hit?.node.href;
+    if (!href) return;
+    if (newTab) window.open(href, "_blank", "noopener");
+    else navigate(href);
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelected(Math.min(shown.length - 1, selected + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelected(Math.max(0, selected - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const hit = shown[selected];
+      if (!hit) return;
+      if (e.metaKey || e.ctrlKey) open(hit, e.shiftKey);
+      else setFocus(hit.node.id);
+    } else if (e.key === "Escape") {
+      if (query) e.preventDefault();
+      setQuery("");
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={input}
+          className="pl-8"
+          placeholder="Search the graph…"
+          aria-label="Search docs, tags and comments in the graph"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={onKeyDown}
+          role="combobox"
+          aria-expanded={query.trim() !== ""}
+          aria-controls="graph-search-results"
+        />
+      </div>
+      {query.trim() && (
+        <>
+          <div id="graph-search-results" role="listbox" className="flex max-h-72 flex-col overflow-y-auto">
+            {shown.length === 0 && <p className="px-2 py-2 text-xs text-muted-foreground">Nothing found.</p>}
+            {shown.map((hit, i) => (
+              <div key={hit.node.id} role="option" tabIndex={-1} aria-selected={i === selected}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setSelected(i)}
+                  onClick={(e) => (e.metaKey || e.ctrlKey ? open(hit, true) : setFocus(hit.node.id))}
+                  onDoubleClick={() => open(hit, false)}
+                  className={cn(
+                    "flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm",
+                    i === selected && "bg-accent text-accent-foreground",
+                    focus?.id === hit.node.id && "font-medium",
+                  )}
+                >
+                  <HitIcon hit={hit} />
+                  <span className="min-w-0">
+                    <span className="block truncate">{hit.node.label}</span>
+                    {hit.snippet && <Snippet text={hit.snippet} />}
+                  </span>
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {hits.length > shown.length && `${hits.length} found · `}Enter to find · Ctrl+Enter to open
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function HitIcon({ hit }: { hit: GraphHit }) {
+  const className = "mt-0.5 size-4 shrink-0 text-muted-foreground";
+  if (hit.node.kind === "comment") return <MessageSquare className={className} />;
+  if (hit.node.kind === "tag") return <span className={cn(className, "text-center leading-4")}>#</span>;
+  return <TextSearch className={className} />;
 }

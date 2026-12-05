@@ -1,5 +1,14 @@
 import { type IconLibrary, iconPath } from "../docIcons";
-import { type Edge, labelVisible, matches, type Node, radius, shortLabel, type View } from "./graphModel";
+import {
+  type Edge,
+  type Highlight,
+  labelVisible,
+  matches,
+  type Node,
+  radius,
+  shortLabel,
+  type View,
+} from "./graphModel";
 
 /** Painting the docs graph on a canvas: links, then nodes, then labels. */
 
@@ -38,8 +47,10 @@ export interface Scene {
   width: number;
   height: number;
   hover: Node | null;
-  /** The highlight text, trimmed and lower-cased. */
-  query: string;
+  /** The node chosen from the search: lit with its links, like a hovered one, while nothing is hovered. */
+  selected: Node | null;
+  /** The nodes the search found; null while nothing is searched for. */
+  highlight: Highlight;
   palette: Palette;
   icons: IconLibrary | null;
 }
@@ -51,25 +62,27 @@ function colorOf(n: Node, palette: Palette): string {
 }
 
 export function drawGraph(ctx: CanvasRenderingContext2D, scene: Scene): void {
-  const { view, hover } = scene;
+  const { view } = scene;
+  const hover = scene.hover ?? scene.selected;
   ctx.save();
   ctx.clearRect(0, 0, scene.width, scene.height);
   ctx.translate(view.x, view.y);
   ctx.scale(view.k, view.k);
   const focus = hover ? (scene.neighbours.get(hover.id) ?? null) : null;
-  drawEdges(ctx, scene, focus);
+  drawEdges(ctx, scene, hover, focus);
   for (const n of scene.nodes) {
-    const dim = (focus && !focus.has(n.id)) || !matches(n, scene.query);
+    const dim = focus ? !focus.has(n.id) : !matches(n, scene.highlight);
     drawNode(ctx, n, { alpha: dim ? 0.2 : 1, hovered: n === hover, palette: scene.palette, icons: scene.icons });
   }
-  drawLabels(ctx, scene, focus);
+  drawLabels(ctx, scene, hover, focus);
   ctx.restore();
 }
 
-/** Links: those of the hovered node in its colour; the rest faded while something is hovered or highlighted. */
+/** Links: those of the hovered node in its colour; the rest faded while something is hovered or searched for. */
 function drawEdges(
   ctx: CanvasRenderingContext2D,
-  { edges, hover, query, palette, view }: Scene,
+  { edges, highlight, palette, view }: Scene,
+  hover: Node | null,
   focus: Set<string> | null,
 ) {
   ctx.lineWidth = 1 / view.k;
@@ -78,7 +91,7 @@ function drawEdges(
     const t = e.target as Node;
     const lit = hover !== null && (s.id === hover.id || t.id === hover.id);
     ctx.strokeStyle = lit && hover ? colorOf(hover, palette) : palette.line;
-    ctx.globalAlpha = focus && !lit ? 0.25 : query ? 0.35 : 0.9;
+    ctx.globalAlpha = focus && !lit ? 0.25 : highlight ? 0.35 : 0.9;
     ctx.beginPath();
     ctx.moveTo(s.x ?? 0, s.y ?? 0);
     ctx.lineTo(t.x ?? 0, t.y ?? 0);
@@ -86,17 +99,18 @@ function drawEdges(
   }
 }
 
-/** Labels when zoomed in, for the hovered node and its neighbours, and for highlighted docs. */
+/** Labels when zoomed in, for the hovered node and its neighbours, and for what the search found. */
 function drawLabels(
   ctx: CanvasRenderingContext2D,
-  { nodes, hover, query, palette, view }: Scene,
+  { nodes, highlight, palette, view }: Scene,
+  hover: Node | null,
   focus: Set<string> | null,
 ) {
   ctx.font = `${12 / view.k}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   for (const n of nodes) {
-    if (!labelVisible(n, { hovered: n === hover, focus, zoom: view.k, query })) continue;
+    if (!labelVisible(n, { hovered: n === hover, focus, zoom: view.k, highlight })) continue;
     ctx.globalAlpha = focus && !focus.has(n.id) ? 0.2 : 1;
     ctx.fillStyle = n === hover ? palette.text : palette.muted;
     ctx.fillText(shortLabel(n.label), n.x ?? 0, (n.y ?? 0) + radius(n) + 3 / view.k);

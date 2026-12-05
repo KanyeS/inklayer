@@ -236,7 +236,7 @@ function tagItems(tree: DocTree, typed: string): Item[] {
 }
 
 /** The server marks matched words with \u0002 … \u0003. */
-function Snippet({ text }: { text: string }) {
+export function Snippet({ text }: { text: string }) {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: the server marks matches with these control characters
   const parts = text.split(/(\u0002[^\u0003]*\u0003)/);
   return (

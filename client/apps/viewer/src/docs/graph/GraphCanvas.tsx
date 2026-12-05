@@ -1,30 +1,41 @@
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { navigate } from "@/lib/router";
 import { type IconLibrary, useIcons } from "../docIcons";
-import type { DocGraph, DocTree } from "../docsApi";
 import { drawGraph, readPalette, type Scene } from "./drawGraph";
 import {
-  buildGraph,
+  centreOn,
   type Edge,
-  type GraphOptions,
+  type Highlight,
   type Node,
   neighboursOf,
   nodeAt,
   radius,
   toWorld,
+  type View,
   zoomView,
 } from "./graphModel";
 
 /** A press that moves less than this (screen pixels) is a click, not a drag. */
 const CLICK_SLOP_PX = 3;
+/** How long the view takes to glide to a node chosen from the search. */
+const GLIDE_MS = 350;
 
-export interface GraphCanvasProps extends GraphOptions {
-  orgId: string;
-  graph: DocGraph;
-  tree: DocTree;
-  /** Highlight docs whose title contains this. */
-  filter: string;
+/** A node chosen from the search; `seq` changes on every choice, so choosing the same node again glides back to it. */
+export interface GraphFocus {
+  id: string;
+  seq: number;
+}
+
+export interface GraphCanvasProps {
+  /** The nodes and links to show (from buildGraph). The simulation moves the nodes in place. */
+  data: { nodes: Node[]; edges: Edge[] };
+  /** The nodes the search found, drawn lit while the rest fade; null while nothing is searched for. */
+  highlight: Highlight;
+  /** The node chosen from the search: the view glides to it, and it's lit with its links. */
+  focus: GraphFocus | null;
+  /** A click on empty space: let go of the chosen node. */
+  onClearFocus: () => void;
 }
 
 interface Drag {
@@ -36,16 +47,21 @@ interface Drag {
   viewY: number;
 }
 
-/** The force-directed graph on a canvas: drag to pan, scroll to zoom, drag a node to move it, click to open it. */
-export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTags, filter }: GraphCanvasProps) {
+/**
+ * The force-directed graph on a canvas: drag to pan, scroll to zoom, drag a node to move it, click to open it. A node
+ * chosen from the search is glided to and lit.
+ */
+export function GraphCanvas({ data, highlight, focus, onClearFocus }: GraphCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const data = useMemo(
-    () => buildGraph(orgId, graph, tree, { showComments, showTags, onlyTags }),
-    [orgId, graph, tree, showComments, showTags, onlyTags],
-  );
-  const filterRef = useRef(filter);
-  filterRef.current = filter.trim().toLowerCase();
+  const highlightRef = useRef(highlight);
+  highlightRef.current = highlight;
+  const focusId = focus?.id ?? null;
+  const focusRef = useRef(focusId);
+  focusRef.current = focusId;
+  const onClearFocusRef = useRef(onClearFocus);
+  onClearFocusRef.current = onClearFocus;
   const redraw = useRef<() => void>(() => undefined);
+  const glideTo = useRef<(id: string) => void>(() => undefined);
   // The icon set loads after the page; until then nodes are plain dots.
   const library = useIcons();
   const libraryRef = useRef<IconLibrary | null>(library);
@@ -64,15 +80,19 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
       width: 0,
       height: 0,
       hover: null,
-      query: "",
+      selected: null,
+      highlight: null,
       palette: readPalette(),
       icons: null,
     };
     let dragging: Drag | null = null;
     let frame = 0;
+    let glide = 0;
+    const byId = new Map(nodes.map((n) => [n.id, n]));
 
     const draw = () => {
-      scene.query = filterRef.current;
+      scene.highlight = highlightRef.current;
+      scene.selected = focusRef.current ? (byId.get(focusRef.current) ?? null) : null;
       scene.icons = libraryRef.current;
       drawGraph(ctx, scene);
     };
@@ -117,7 +137,30 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
     };
     const hit = (e: PointerEvent) => nodeAt(nodes, worldAt(e), scene.view.k);
 
+    /** Eases the view to centre the node, following it as the simulation still moves it. */
+    const glideToNode = (id: string) => {
+      const node = byId.get(id);
+      if (!node) return;
+      cancelAnimationFrame(glide);
+      const from: View = { ...scene.view };
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / GLIDE_MS);
+        const ease = 1 - (1 - t) ** 3;
+        const to = centreOn(from, { x: node.x ?? 0, y: node.y ?? 0 }, scene);
+        scene.view = {
+          x: from.x + (to.x - from.x) * ease,
+          y: from.y + (to.y - from.y) * ease,
+          k: from.k + (to.k - from.k) * ease,
+        };
+        draw();
+        if (t < 1) glide = requestAnimationFrame(step);
+      };
+      glide = requestAnimationFrame(step);
+    };
+
     const onPointerDown = (e: PointerEvent) => {
+      cancelAnimationFrame(glide);
       canvas.setPointerCapture(e.pointerId);
       const node = hit(e);
       const { x: viewX, y: viewY } = scene.view;
@@ -160,6 +203,7 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
         current.node.fx = null;
         current.node.fy = null;
       }
+      if (current && !current.moved && !current.node) onClearFocusRef.current();
       const href = current && !current.moved ? current.node?.href : null;
       if (!href) return;
       if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
@@ -167,6 +211,7 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      cancelAnimationFrame(glide);
       const rect = canvas.getBoundingClientRect();
       scene.view = zoomView(scene.view, { x: e.clientX - rect.left, y: e.clientY - rect.top }, e.deltaY);
       schedule();
@@ -177,6 +222,7 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
     };
 
     redraw.current = schedule;
+    glideTo.current = glideToNode;
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     canvas.addEventListener("pointerdown", onPointerDown);
@@ -189,6 +235,7 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
       simulation.stop();
       observer.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(glide);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
@@ -197,9 +244,15 @@ export function GraphCanvas({ orgId, graph, tree, showComments, showTags, onlyTa
     };
   }, [data]);
 
-  // Redraw when the highlight text changes, and when the icons arrive.
+  // Redraw when the search's results or chosen node change, and when the icons arrive.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are what the drawing depends on; redraw is a ref
-  useEffect(() => redraw.current(), [filter, library]);
+  useEffect(() => redraw.current(), [highlight, focusId, library]);
+
+  // Glide to each node chosen from the search (again when the same one is chosen again).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seq is what asks for a glide; glideTo is a ref
+  useEffect(() => {
+    if (focus) glideTo.current(focus.id);
+  }, [focus?.seq, data]);
 
   return (
     <canvas ref={canvasRef} className="block size-full cursor-grab touch-none" aria-label="Graph of docs and links" />

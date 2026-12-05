@@ -55,6 +55,11 @@ export function useCurrentOrg(path: string): Org | undefined {
   return me.organizations.find((o) => o.id === wanted) ?? me.organizations[0];
 }
 
+/** Where Home goes: the organisation's graph, or null when there's none to show. */
+export function homeGraph(docsOn: boolean, orgId: string | undefined): string | null {
+  return docsOn && orgId ? `/orgs/${orgId}/graph` : null;
+}
+
 /** Which organisations a list shows: the one you're in (the default), all of them, or the ones picked. */
 export type OrgScope = { kind: "current" } | { kind: "all" } | { kind: "some"; ids: string[] };
 
