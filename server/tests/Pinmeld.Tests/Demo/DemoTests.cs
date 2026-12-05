@@ -264,6 +264,27 @@ public sealed class DemoTests(DemoApiFactory factory)
     }
 
     [Fact]
+    public async Task The_sample_docs_and_tags_each_have_their_own_icon_and_colour()
+    {
+        var (visitor, _) = await VisitorAsync();
+        using var docs = await visitor.GetAsync(new Uri($"/api/orgs/{DemoPolicy.OrganizationId}/docs", UriKind.Relative));
+        var tree = await docs.ReadAsync<DocTreeDto>();
+
+        var samples = tree.Docs.Where(d => d.Title is "Welcome to the Pinmeld demo" or "Run your own Pinmeld" or "Checkout bugs"
+            or "Demo roadmap" or "Everything a doc can do" or "Demo map").ToList();
+        Assert.Equal(6, samples.Count);
+        Assert.All(samples, d => Assert.False(d.Icon is null || d.Color is null, $"{d.Title} has no icon or colour"));
+        Assert.Equal(6, samples.Select(d => d.Icon).Distinct().Count());
+        Assert.Equal(6, samples.Select(d => d.Color).Distinct().Count());
+
+        var tags = tree.Tags ?? [];
+        foreach (var tag in new[] { "bugs", "checkout", "showcase" })
+        {
+            Assert.Contains(tags, t => t.Tag == tag && t.Icon is not null && t.Color is not null);
+        }
+    }
+
+    [Fact]
     public async Task Visitors_appear_to_each_other_as_guests()
     {
         var (visitor, me) = await VisitorAsync();

@@ -269,7 +269,7 @@ internal sealed partial class DemoSeeder(
             - Each person gets {policy.Options.CommentsPerDay} comments, {policy.Options.RepliesPerDay} replies and {policy.Options.DocsPerDay} new docs a day.
 
             Want all of it? Pinmeld is open source: run your own server with one container. See [[Run your own Pinmeld]].
-            """);
+            """, icon: "party-popper", color: "#7c3aed");
         AddDoc(null, "", "Run your own Pinmeld", now, """
             # Run your own Pinmeld
 
@@ -278,7 +278,7 @@ internal sealed partial class DemoSeeder(
 
             - Source and install guide: https://github.com/KanyeS/pinmeld
             - Back to [[Welcome to the Pinmeld demo]]
-            """);
+            """, icon: "server", color: "#475569");
         var checkout = AddDoc(DemoPolicy.ProductId, "", "Checkout bugs", now, """
             # Checkout bugs
 
@@ -288,10 +288,17 @@ internal sealed partial class DemoSeeder(
             - The price doesn't show the sale price.
 
             #bugs #checkout
-            """);
-        var roadmap = AddDoc(DemoPolicy.ProductId, "", "Demo roadmap", now, "## To do\n\n## In progress\n\n## Done\n", DocKinds.Kanban);
+            """, icon: "bug", color: "#dc2626");
+        var roadmap = AddDoc(DemoPolicy.ProductId, "", "Demo roadmap", now, "## To do\n\n## In progress\n\n## Done\n", DocKinds.Kanban,
+            icon: "rocket", color: "#2563eb");
         db.KanbanBoards.Add(new KanbanBoard { DocId = roadmap.Id, OrganizationId = DemoPolicy.OrganizationId, KeyPrefix = "DEMO" });
-        AddDoc(null, "", "Everything a doc can do", now, Showcase);
+        AddDoc(null, "", "Everything a doc can do", now, Showcase, icon: "sparkles", color: "#e8a100");
+        // The sample tags each get their own look too, so the graph and the sidebar show what styling does.
+        foreach (var (tag, icon, color) in new[] { ("bugs", "triangle-alert", "#ea580c"), ("checkout", "shopping-cart", "#16a34a"), ("showcase", "wand-sparkles", "#db2777") })
+        {
+            db.DocTagStyles.Add(new DocTagStyle { OrganizationId = DemoPolicy.OrganizationId, Tag = tag, Icon = icon, Color = color });
+        }
+
         AddBoard(practice, welcome, checkout, roadmap, now);
         await db.SaveChangesAsync(ct);
 
@@ -484,7 +491,7 @@ internal sealed partial class DemoSeeder(
             Draw an arrow from a card's edge to another card. Docs that link each other get one by themselves.
 
             Where the bugs are found
-            """, DocKinds.Board);
+            """, DocKinds.Board, icon: "map", color: "#0891b2");
 
         using var ydoc = DocText.Load(null, []);
         var cardsMap = ydoc.Map("cards");
@@ -534,12 +541,14 @@ internal sealed partial class DemoSeeder(
         return after.StateDiffV1(empty);
     }
 
-    private Doc AddDoc(Guid? projectId, string folder, string title, DateTime now, string content, string kind = DocKinds.Doc)
+    /// <summary>Adds a sample doc. Each has its own icon and colour (from the picker's swatches), so the demo shows them off.</summary>
+    private Doc AddDoc(
+        Guid? projectId, string folder, string title, DateTime now, string content, string kind = DocKinds.Doc, string? icon = null, string? color = null)
     {
         var doc = new Doc
         {
             OrganizationId = DemoPolicy.OrganizationId, ProjectId = projectId, Kind = kind, CreatedByUserId = Team, CreatedAt = now,
-            UpdatedByUserId = Team, UpdatedAt = now, Content = content,
+            UpdatedByUserId = Team, UpdatedAt = now, Content = content, Icon = icon, Color = color,
         };
         if (kind == DocKinds.Kanban)
         {
