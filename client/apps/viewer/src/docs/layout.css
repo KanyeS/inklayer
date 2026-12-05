@@ -6,7 +6,12 @@
   /* The docs page: sidebar | doc | info panel (the panel only on wide screens). The sidebar's width comes from
      --docs-sidebar-width, set by sidebar/resize.tsx (0 while collapsed). DocsPage.tsx */
   .docs-layout {
-    @apply grid min-h-[calc(100svh-3.5rem)] grid-cols-1 md:grid-cols-[var(--docs-sidebar-width,260px)_minmax(0,1fr)] xl:grid-cols-[var(--docs-sidebar-width,260px)_minmax(0,1fr)_300px];
+    @apply grid min-h-[calc(100svh-3.5rem)] grid-cols-1 md:grid-cols-[var(--docs-sidebar-width,260px)_minmax(0,1fr)] xl:grid-cols-[var(--docs-sidebar-width,260px)_minmax(0,1fr)_var(--doc-info-width,300px)];
+  }
+
+  /* The info panel closed: its column is 0 wide. */
+  .docs-layout:has(> .doc-info-panel[data-collapsed]) {
+    --doc-info-width: 0px;
   }
 
   /* The tree of docs on the left; scrolls on its own beside the doc on wider screens. sidebar/Sidebar.tsx */
@@ -41,6 +46,11 @@
   /* The links and outline beside a doc, on wide screens. doc-view/DocInfoPanel.tsx */
   .doc-info-panel {
     @apply hidden border-l px-5 py-6 text-sm xl:sticky xl:top-14 xl:block xl:h-[calc(100svh-3.5rem)] xl:overflow-y-auto;
+  }
+
+  /* Closed: it stays in the grid (so the doc keeps its column) but isn't shown. DocView's header opens it. */
+  .doc-info-panel[data-collapsed] {
+    @apply xl:invisible xl:overflow-hidden xl:border-l-0 xl:p-0;
   }
 
   .doc-panel-heading {

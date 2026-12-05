@@ -8,7 +8,7 @@ import { queries } from "@/lib/queries";
 import { DocSession } from "./collab";
 import { DocBody } from "./doc-view/DocBody";
 import { DocHeader, type Mode } from "./doc-view/DocHeader";
-import { DocInfoPanel } from "./doc-view/DocInfoPanel";
+import { DocInfoPanel, useInfoPanelOpen } from "./doc-view/DocInfoPanel";
 import { useDemoPeers } from "./doc-view/demoPeers";
 import { HistoryDialog } from "./doc-view/HistoryDialog";
 import { scrollToPointer } from "./doc-view/usePresence";
@@ -53,6 +53,7 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
   const [mode, setMode] = useState<Mode>("read");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useInfoPanelOpen();
   // The editor (while editing), shared by the formatting toolbar and the cheat sheet's Insert buttons.
   const editorRef = useRef<DocEditor | null>(null);
   const readingRef = useRef<HTMLDivElement | null>(null);
@@ -110,6 +111,8 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
             canEdit={canEdit}
             onHistory={() => setHistoryOpen(true)}
             onGuide={() => setGuideOpen(true)}
+            infoOpen={infoOpen}
+            setInfoOpen={setInfoOpen}
             onTag={onTag}
             onFollow={
               liveCursors
@@ -143,7 +146,7 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
           )}
         </div>
       </main>
-      <DocInfoPanel orgId={orgId} info={info.data} session={session} />
+      <DocInfoPanel orgId={orgId} info={info.data} session={session} open={infoOpen} />
       <HistoryDialog
         docId={docId}
         session={session}

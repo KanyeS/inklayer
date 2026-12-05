@@ -32,6 +32,8 @@ import {
   Link2,
   Lock,
   MoreHorizontal,
+  PanelRightClose,
+  PanelRightOpen,
   PenLine,
   Printer,
   Trash2,
@@ -71,6 +73,9 @@ export interface DocHeaderProps {
   onGuide: () => void;
   /** Scrolls to someone's pointer; left out when live cursors are off. */
   onFollow?: (peerId: string) => void;
+  /** Whether the links and outline panel beside the doc is open (wide screens), and opens or closes it. */
+  infoOpen: boolean;
+  setInfoOpen: (open: boolean) => void;
 }
 
 /** The doc's folder, save status and tools, then its icon, title, tags and who edited it last. */
@@ -187,6 +192,8 @@ function DocTools({
   canEdit,
   onHistory,
   onGuide,
+  infoOpen,
+  setInfoOpen,
   onError,
 }: DocHeaderProps & { onError: (e: Error | null) => void }) {
   const { me } = useMe();
@@ -242,6 +249,17 @@ function DocTools({
         onClick={onGuide}
       >
         <Info />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="hidden size-8 xl:inline-flex"
+        title={infoOpen ? "Hide links and outline" : "Show links and outline"}
+        aria-label={infoOpen ? "Hide links and outline" : "Show links and outline"}
+        aria-pressed={infoOpen}
+        onClick={() => setInfoOpen(!infoOpen)}
+      >
+        {infoOpen ? <PanelRightClose /> : <PanelRightOpen />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger

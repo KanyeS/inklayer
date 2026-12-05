@@ -1,6 +1,6 @@
 import { headings } from "@pinmeld/docs/docMarkdown";
 import { Link2, MessageSquare } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { hostOf } from "@/lib/format";
 import { personTitle } from "@/lib/people";
 import { Link } from "@/lib/router";
@@ -12,11 +12,36 @@ import { headingText } from "./docViewText";
 /** How long typing must pause before the outline is worked out again. */
 const OUTLINE_DELAY_MS = 400;
 
-/** The right-hand panel: docs and page comments linking here, this doc's links, and its outline. */
-export function DocInfoPanel({ orgId, info, session }: { orgId: string; info: DocInfo; session: DocSession }) {
+const OPEN_KEY = "pinmeld.docInfoPanel";
+
+/** Whether the panel is open: closed until someone opens it, then as they last left it (remembered in the browser). */
+export function useInfoPanelOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpenState] = useState(() => localStorage.getItem(OPEN_KEY) === "1");
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    localStorage.setItem(OPEN_KEY, next ? "1" : "0");
+  }, []);
+  return [open, setOpen];
+}
+
+/**
+ * The right-hand panel: docs and page comments linking here, this doc's links, and its outline. Closed, it keeps its
+ * place in the layout with no width, like the collapsed docs sidebar.
+ */
+export function DocInfoPanel({
+  orgId,
+  info,
+  session,
+  open,
+}: {
+  orgId: string;
+  info: DocInfo;
+  session: DocSession;
+  open: boolean;
+}) {
   const outline = useOutline(session);
   return (
-    <aside className="doc-info-panel">
+    <aside className="doc-info-panel" data-collapsed={open ? undefined : ""} aria-hidden={!open}>
       <PanelSection icon={<Link2 className="size-4" />} title="Linked from" count={info.backlinks.length}>
         {info.backlinks.length === 0 ? (
           <Muted>No other docs link here yet.</Muted>
