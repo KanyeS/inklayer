@@ -545,6 +545,10 @@ section.feature:nth-of-type(even) {
   color: var(--muted-foreground);
   font-size: 15.5px;
 }
+.tryit-actions {
+  display: grid;
+  gap: 10px;
+}
 .tryit ol {
   margin: 8px 0 0;
   padding-left: 20px;

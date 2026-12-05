@@ -279,6 +279,14 @@ export class DocSession {
         const seq = await hub.invoke<number>("Update", this.docId, toBase64(merged));
         this.#markApplied(seq);
       } catch (e) {
+        // A demo server refused it (a blocked word, a picture, today's limit): it would be refused every time, so stop
+        // sending and ask for a reload, which drops it. Nobody else got it.
+        if (isDemoRefusal(e)) {
+          this.#pending = [];
+          this.#dirty = false;
+          this.closedByServer(cleanError(e));
+          return;
+        }
         // Keep the edit; it goes again on the next flush, or as part of the diff after reconnecting.
         this.#pending.unshift(merged);
         this.error = cleanError(e);
@@ -307,6 +315,11 @@ export class DocSession {
       this.savedMarkdown = this.markdown();
       this.#dirty = false;
     } catch (e) {
+      if (isDemoRefusal(e)) {
+        this.#dirty = false;
+        this.closedByServer(cleanError(e));
+        return;
+      }
       this.error = cleanError(e);
       this.#emit();
     }
@@ -411,6 +424,13 @@ export async function editDoc(docId: string, change: (text: Y.Text) => void): Pr
   } finally {
     await session.close();
   }
+}
+
+/** Starts the message of a demo server's refusal (DemoDocGuard.RefusalPrefix on the server). */
+const DEMO_REFUSAL = "Not allowed in the demo: ";
+
+function isDemoRefusal(e: unknown): boolean {
+  return cleanError(e).startsWith(DEMO_REFUSAL);
 }
 
 function cleanError(e: unknown): string {

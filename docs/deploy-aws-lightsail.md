@@ -152,6 +152,45 @@ stopped, so the server carries on without diagram checks for that call. To turn 
 Pinmeld review plugin's, can look at it there. People download diagrams as PNG, animated GIF or SVG with the buttons
 on each one.
 
+## Running it as a public demo
+
+`PINMELD_DEMO=true` in `.env` turns the server into a public demo, as on demo.pinmeld.online. Then:
+
+- **Anyone can sign in** with a verified Google account, no invitation needed. They join the "Pinmeld demo" organisation
+  as Commenters, in the "Demo visitors" team, which can comment in the "Pinmeld tour" product.
+- **Everyone is a guest.** A visitor's Google name and picture aren't kept: they appear as "Guest 48213" (the same
+  number every time), can't choose a name, and see no email addresses in member, team or access lists. Their email
+  is still stored, for sign-in and for dealing with abuse. Administrators see names and emails as usual.
+- **No emails**: notification emails are never sent, whatever an organisation's integrations say.
+- **Comments only go on the practice pages**: `PINMELD_DEMO_PRACTICE_PAGES`, comma-separated URL prefixes (default
+  `https://pinmeld.online/try/`, the tutorial page). On other sites the extension shows comments but offers no tools.
+- **No uploads or freehand drawing.** Screenshots and page details, AI assistants (MCP), issue trackers, share links
+  and hosted sites are turned off, whatever the Admin panel says. Pictures on boards, link previews and pictures in
+  docs (`![](…)`) are refused too.
+- **Links to other websites are refused** in the same places: full addresses, `www.…`, bare domains such as
+  `example.com`, and email addresses. Links to the practice pages' sites and `Pinmeld__Demo__AllowedLinkHosts`
+  (default `pinmeld.online`, with its subdomains) are fine.
+- **Some words are refused** in comments, replies, names, doc titles and live edits to docs, kanbans and boards. The
+  list is [dsojevic/profanity-list](https://github.com/dsojevic/profanity-list) (MIT), bundled with the server.
+  `Pinmeld__Demo__MinSeverity` (default 2, so "hell" and "damn" pass), `Pinmeld__Demo__AllowedWords` and
+  `Pinmeld__Demo__ExtraBlockedWords` tune it. A live edit that adds a blocked word is never stored or sent to
+  anyone; the editor that sent it asks its user to reload.
+- **Daily limits per person**: `Pinmeld__Demo__CommentsPerDay` (20), `RepliesPerDay` (40), `DocsPerDay` (5) and
+  `DocEditsPerDay` (4000 live edits; the editor sends about four a second while typing). And for everyone together,
+  so a crowd or someone with many accounts can't flood it: `TotalCommentsPerDay` (500), `TotalRepliesPerDay` (1000),
+  `TotalDocsPerDay` (100).
+- **A daily reset** at `PINMELD_DEMO_RESET_AT_UTC` (HH:mm, default 00:00) wipes the demo organisation (comments,
+  docs, kanbans, boards and their files) and puts the sample comments, docs and kanban back. Everyone stays a member,
+  and the limits start again. The reset also deletes visitors who haven't signed in for
+  `Pinmeld__Demo__ForgetVisitorsAfterDays` (30), and audit entries older than `Pinmeld__Demo__KeepAuditDays` (30).
+  An instance administrator can reset it now with `POST /api/admin/demo/reset`.
+- **Privacy**: the site's [privacy policy](https://pinmeld.online/privacy.html#demo) describes the demo; keep it in
+  step if you change these settings (and with Litestream's backup retention, 8 days).
+
+Instance administrators (`PINMELD_BOOTSTRAP_ADMINS`) aren't limited by any of this. Everything is in the database,
+so anything outside the demo organisation is kept, but treat the whole server as disposable: don't run a demo on a
+server that holds real work.
+
 ## Keyless backups (optional)
 
 Lightsail instances can't have IAM roles, so by default Litestream uses an access key. Instead, you can back up to a **Lightsail bucket** and attach the instance to it ("resource access"). The instance then gets short-lived credentials automatically, and no key is stored on the server.

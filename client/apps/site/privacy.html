@@ -43,7 +43,7 @@
   <p class="updated">Pinmeld browser extension (Chrome and Firefox) and the pinmeld.online website. Last updated 5 December 2026.</p>
 
   <div class="summary">
-    <p><strong>Short version.</strong> Pinmeld is self-hosted. The extension talks only to the Pinmeld server that you (or your team) set up and enter in the extension. We, the developers of Pinmeld, do not run that server, do not receive your data, and the extension has no analytics, tracking or advertising of any kind. This website (pinmeld.online) uses Google Tag Manager to measure visits; see <a href="#website">This website</a>.</p>
+    <p><strong>Short version.</strong> Pinmeld is self-hosted. The extension talks only to the Pinmeld server that you (or your team) set up and enter in the extension. We, the developers of Pinmeld, do not run that server, do not receive your data, and the extension has no analytics, tracking or advertising of any kind. This website (pinmeld.online) uses Google Tag Manager to measure visits; see <a href="#website">This website</a>. The one server we do run is the public demo at demo.pinmeld.online; see <a href="#demo">The public demo</a>.</p>
   </div>
 
   <h2>Who is responsible for your data</h2>
@@ -108,13 +108,30 @@
   <h2 id="website">This website</h2>
   <p>This policy's sections above are about the extension. The pinmeld.online website itself loads Google Tag Manager (container GTM-58ZB8MQS), which we use to measure how the site is used. When you visit, Google receives the usual details a browser sends with a request, such as your IP address, browser and the address of the page, and the tags it runs may set cookies. Google handles that data under its own <a href="https://policies.google.com/privacy">privacy policy</a>. You can block it with a content blocker or your browser's tracking protection; the site works the same without it. Nothing from the extension, your Pinmeld server or your comments is sent to Google.</p>
 
-  <h2>Hosted service</h2>
-  <p>If we ever offer a hosted Pinmeld server, using it will mean we hold your data. That service will have its own privacy policy, and this page will be updated before it launches.</p>
+  <h2 id="demo">The public demo (demo.pinmeld.online)</h2>
+  <p>We run one Pinmeld server ourselves: the public demo at demo.pinmeld.online, for trying Pinmeld out. If you connect the extension to it, we are the people running your server, and this section applies.</p>
+  <h3>What we keep</h3>
+  <ul>
+    <li><strong>Your account.</strong> When you sign in with Google, Google tells the demo your email address, name and profile picture, and an account id. We keep the email address and the account id, so you can sign in again and so we can deal with abuse. We don't keep your name or picture: in the demo everyone appears as a guest, such as "Guest 48213", and you can't choose a name.</li>
+    <li><strong>What you add.</strong> Comments, replies, docs, boards and kanban changes you make in the demo, with the practice page's address and where on it you commented. Everyone in the demo can see them, shown as by your guest name. Don't post anything private.</li>
+    <li><strong>Logs.</strong> The server records sign-ins and changes (with your account, the time and your IP address) in an audit log, and keeps technical logs of requests and errors, to keep the demo working and to deal with abuse.</li>
+  </ul>
+  <p>Other visitors don't see your email address, name or picture. The demo doesn't send emails, and its features that connect to other services (issue trackers, Claude, share links) are turned off. Screenshots, page details, pictures and recordings can't be uploaded to it.</p>
+  <h3>How long we keep it</h3>
+  <ul>
+    <li>Everything people add to the demo is deleted every day at 00:00 UTC, when the demo is reset.</li>
+    <li>Accounts that haven't signed in for 30 days are deleted at the next reset, email address included.</li>
+    <li>Audit log entries are deleted after 30 days. Technical logs are capped in size and overwritten as new ones come in, usually within days.</li>
+    <li>The demo's database is backed up continuously to Amazon S3, and backups are kept for 8 days, so something deleted from the demo is gone from the backups 8 days later.</li>
+  </ul>
+  <h3>Your choices</h3>
+  <p>To have your demo account deleted sooner, or to ask what we hold about you, contact us (see <a href="#contact">Contact</a>). Signing out of the extension removes its tokens from your browser. The demo runs on Amazon Web Services (a Lightsail server in Sydney, with backups in Amazon S3), and Google handles the sign-in. We don't sell or share demo data, and we don't use it for anything but running the demo.</p>
+  <p>If we ever offer a hosted Pinmeld service beyond the demo, it will have its own privacy policy, and this page will be updated before it launches.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, the new version will be published on this page with a new date. Significant changes will be noted in the extension's release notes.</p>
 
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p>Questions about this policy or the extension: open an issue on <a href="https://github.com/KanyeS/pinmeld/issues">GitHub</a>.</p>
 </main>
 

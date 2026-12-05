@@ -16,7 +16,8 @@ public sealed record TextEdit(int Index, int Delete, string Insert);
 /// editing in the browser, who merge it like any other edit.
 /// </summary>
 internal sealed class DocText(
-    PinmeldDbContext db, DocIndexer indexer, DocEditBuffer edits, IHubContext<DocsHub> hub, TimeProvider clock, Notifications.NotificationService notifications)
+    PinmeldDbContext db, DocIndexer indexer, DocEditBuffer edits, IHubContext<DocsHub> hub, TimeProvider clock, Notifications.NotificationService notifications,
+    Demo.DemoPolicy demoPolicy, Demo.DemoDocGuard demoGuard, IHttpContextAccessor http)
 {
     /// <summary>The doc's current text, including live edits not yet in a snapshot. Null if the doc doesn't exist. For a board:
     /// its markdown summary (the docs on it as links, and its notes), as of its last snapshot.</summary>
@@ -134,10 +135,18 @@ internal sealed class DocText(
             stateVector = read.StateVectorV1();
         }
 
+        var limited = demoPolicy.Enabled ? await Demo.DemoCaller.LimitedUserAsync(http.HttpContext, db, ct) : null;
+        var textBefore = limited is null ? null : Demo.DemoDocGuard.TextOf(ydoc, kind);
         var (before, changed) = await change(ydoc, storedContent);
         if (changed is not { } after)
         {
             return before;
+        }
+
+        // On a demo server, what a demo user changes here is checked before anyone else gets it, like their live edits.
+        if (textBefore is not null)
+        {
+            demoPolicy.CheckText(Demo.DemoDocGuard.TextOf(ydoc, kind), textBefore);
         }
 
         byte[] update, state;
@@ -169,6 +178,8 @@ internal sealed class DocText(
         }
 
         await hub.Clients.Group(DocsHub.Group(docId)).SendAsync("update", docId, seq, update, ct);
+        demoGuard.Forget(docId); // the demo's copy of it didn't see this edit
+
 
         // And saved as a snapshot straight away, so search, links and history see it. The state is what this read (up to
         // includedSeq) plus this edit. If no one else's edit was numbered in between, the snapshot covers this edit's number

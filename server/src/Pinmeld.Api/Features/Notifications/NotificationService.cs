@@ -26,7 +26,8 @@ internal sealed class IntegrationSecrets(IDataProtectionProvider provider)
 /// only new ones when text is edited. Organisations' integrations (email, Slack, webhooks) get the same events, queued in
 /// the outbox and sent by <see cref="NotificationDispatcher"/>.
 /// </summary>
-internal sealed class NotificationService(PinmeldDbContext db, IEmailSender email, IHttpContextAccessor http, IConfiguration configuration, TimeProvider clock)
+internal sealed class NotificationService(PinmeldDbContext db, IEmailSender email, IHttpContextAccessor http, IConfiguration configuration, TimeProvider clock,
+    Demo.DemoPolicy demo)
 {
     private const int PreviewLength = 280;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -256,8 +257,8 @@ internal sealed class NotificationService(PinmeldDbContext db, IEmailSender emai
             });
         }
 
-        // Emails, if the organisation sends them and the server can.
-        if (!email.IsConfigured || !await db.Integrations.AnyAsync(i => i.OrganizationId == organizationId && i.Kind == IntegrationKinds.Email && i.Enabled, ct))
+        // Emails, if the organisation sends them and the server can. Never in the demo: its visitors only signed in to try it.
+        if (demo.Enabled || !email.IsConfigured || !await db.Integrations.AnyAsync(i => i.OrganizationId == organizationId && i.Kind == IntegrationKinds.Email && i.Enabled, ct))
         {
             return;
         }

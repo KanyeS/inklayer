@@ -114,7 +114,8 @@ internal static class TeamEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<IResult> MembersAsync(Guid teamId, AccessService access, PinmeldDbContext db, CancellationToken ct)
+    private static async Task<IResult> MembersAsync(
+        Guid teamId, AccessService access, PinmeldDbContext db, Demo.DemoPolicy demo, HttpContext http, CancellationToken ct)
     {
         var orgId = await db.Teams.Where(t => t.Id == teamId).Select(t => (Guid?)t.OrganizationId).SingleOrDefaultAsync(ct);
         if (orgId is null)
@@ -132,6 +133,11 @@ internal static class TeamEndpoints
             .Where(m => m.TeamId == teamId)
             .Select(m => new TeamMemberResponse(m.UserId, m.User!.Email, m.User.PreferredName ?? m.User.DisplayName, m.User.AvatarUrl))
             .ToListAsync(ct);
+        if (await demo.HidesEmailsAsync(http, db, ct))
+        {
+            members = members.ConvertAll(m => m with { Email = "" });
+        }
+
         return TypedResults.Ok(members.OrderBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase).ToList());
     }
 

@@ -171,6 +171,19 @@
         }
       }
     },
+    "/api/admin/demo/reset": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Wipe the demo organisation and put the sample data back now (instance administrators, demo servers only)",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/storage/warnings": {
       "get": {
         "tags": [
@@ -7591,6 +7604,44 @@
           }
         }
       },
+      "DemoInfo": {
+        "required": [
+          "practicePages",
+          "commentsPerDay",
+          "repliesPerDay",
+          "docsPerDay",
+          "nextResetAt",
+          "limited"
+        ],
+        "type": "object",
+        "properties": {
+          "practicePages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commentsPerDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repliesPerDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "docsPerDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextResetAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "limited": {
+            "type": "boolean"
+          }
+        }
+      },
       "DocActor": {
         "required": [
           "id",
@@ -8580,6 +8631,16 @@
           "sites": {
             "type": "boolean",
             "default": false
+          },
+          "demo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DemoInfo"
+              }
+            ]
           }
         }
       },
@@ -12376,6 +12437,9 @@
       "name": "Access"
     },
     {
+      "name": "Admin"
+    },
+    {
       "name": "Storage"
     },
     {
@@ -12383,9 +12447,6 @@
     },
     {
       "name": "Issues"
-    },
-    {
-      "name": "Admin"
     },
     {
       "name": "Sharing"

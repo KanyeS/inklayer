@@ -48,7 +48,7 @@ export function Popup() {
     <div className="flex flex-col">
       <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <span className="font-heading text-base font-bold tracking-tight">Pinmeld</span>
-        <span className="truncate text-xs text-muted-foreground">{state?.me?.email}</span>
+        {state?.me && <SignedInMark />}
       </header>
       <main className="flex flex-col gap-2 p-4 text-sm">{body}</main>
     </div>
@@ -72,4 +72,26 @@ function Screen({
   if (screen === "settings") return <Settings state={state} onChangeServer={changeServer} onBack={refresh} />;
   if (screen === "signIn" || !state.me) return <SignIn state={state} onDone={refresh} onChangeServer={changeServer} />;
   return <SignedIn state={state} me={state.me} onSettings={() => onChoose("settings")} onSignedOut={refresh} />;
+}
+
+/** Shows that someone is signed in, without who: no email address or name in the extension's pages. */
+function SignedInMark() {
+  return (
+    <span role="img" aria-label="Signed in" title="Signed in" className="text-emerald-600">
+      <svg
+        viewBox="0 0 24 24"
+        className="size-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2 21a8 8 0 0 1 13.29-6" />
+        <circle cx="10" cy="8" r="5" />
+        <path d="m16 19 2 2 4-4" />
+      </svg>
+    </span>
+  );
 }

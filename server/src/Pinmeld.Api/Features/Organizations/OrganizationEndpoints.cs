@@ -113,7 +113,8 @@ internal static class OrganizationEndpoints
         return TypedResults.Ok(ToResponse(organization, check.Role));
     }
 
-    private static async Task<IResult> ListMembersAsync(Guid orgId, AccessService access, PinmeldDbContext db, CancellationToken ct)
+    private static async Task<IResult> ListMembersAsync(
+        Guid orgId, AccessService access, PinmeldDbContext db, Demo.DemoPolicy demo, HttpContext http, CancellationToken ct)
     {
         var check = await access.CheckOrganizationAsync(orgId, Permission.View, ct);
         if (!check.IsAllowed)
@@ -126,6 +127,11 @@ internal static class OrganizationEndpoints
             .OrderBy(m => m.User!.DisplayName)
             .Select(m => new MemberResponse(m.UserId, m.User!.Email, m.User.PreferredName ?? m.User.DisplayName, m.User.AvatarUrl, m.Role, m.JoinedAt, m.User.DisplayName))
             .ToListAsync(ct);
+        if (await demo.HidesEmailsAsync(http, db, ct))
+        {
+            members = members.ConvertAll(m => m with { Email = "" });
+        }
+
         return TypedResults.Ok(members);
     }
 

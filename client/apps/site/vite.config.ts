@@ -11,6 +11,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, "index.html"),
         privacy: resolve(import.meta.dirname, "privacy.html"),
         notFound: resolve(import.meta.dirname, "404.html"),
+        try: resolve(import.meta.dirname, "try/index.html"),
       },
     },
   },

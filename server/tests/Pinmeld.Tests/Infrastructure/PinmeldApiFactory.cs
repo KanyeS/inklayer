@@ -16,7 +16,7 @@ namespace Pinmeld.Tests.Infrastructure;
 /// Boots the real API against a throwaway SQLite file in a temp directory. One instance is shared per test group,
 /// so tests use unique emails and names and never assume the database is empty.
 /// </summary>
-public sealed class PinmeldApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class PinmeldApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string BootstrapAdminEmail = "admin@pinmeld.test";
     public const string ExtensionRedirectUri = "https://extension-id.chromiumapp.org/";
@@ -57,6 +57,9 @@ public sealed class PinmeldApiFactory : WebApplicationFactory<Program>, IAsyncLi
 
     public Task InitializeAsync() => Task.CompletedTask;
 
+    /// <summary>More settings, for a factory that runs the server differently (such as a demo server).</summary>
+    protected virtual IReadOnlyDictionary<string, string> ExtraSettings => new Dictionary<string, string>();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -68,6 +71,10 @@ public sealed class PinmeldApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseSetting("Pinmeld:Sharing:PublicRequestsPerMinute", "100000");
         builder.UseSetting("Pinmeld:IpData:Enabled", "false");
         builder.UseSetting("Pinmeld:Sites:RetireRepositoryUrl", ""); // tests give the scanner a database of their own
+        foreach (var (key, value) in ExtraSettings)
+        {
+            builder.UseSetting(key, value);
+        }
 
         // Two providers, so sign-in shows a chooser. Google's metadata is only fetched on a challenge, which tests don't follow.
         builder.UseSetting("Pinmeld:Auth:Google:ClientId", "google-client");

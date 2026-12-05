@@ -96,8 +96,14 @@ public enum FeatureSource
 public sealed record FeatureState(bool Enabled, FeatureSource Source);
 
 /// <summary>Which features are on: the server's configuration, then administrators' choices (cached; changed through <see cref="SaveAsync"/>).</summary>
-public sealed class FeatureSwitches(IOptions<FeatureOptions> options, IServiceScopeFactory scopes) : IDisposable
+public sealed class FeatureSwitches(IOptions<FeatureOptions> options, IServiceScopeFactory scopes, IOptions<Demo.DemoOptions> demo) : IDisposable
 {
+    /// <summary>
+    /// Off on a demo server whatever administrators chose: they take uploads (screenshots, recordings, sites) or reach other
+    /// services (AI assistants, issue trackers, public share links).
+    /// </summary>
+    public static readonly IReadOnlySet<Feature> OffInDemo = new HashSet<Feature> { Feature.BugContext, Feature.Mcp, Feature.IssueTrackers, Feature.Sharing, Feature.Sites };
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } };
     private readonly SemaphoreSlim _loadLock = new(1, 1);
     private Dictionary<Feature, bool>? _saved;
@@ -110,9 +116,12 @@ public sealed class FeatureSwitches(IOptions<FeatureOptions> options, IServiceSc
     public async Task<IReadOnlyDictionary<Feature, FeatureState>> StatesAsync(CancellationToken ct)
     {
         var saved = await SavedAsync(ct);
-        return Enum.GetValues<Feature>().ToDictionary(f => f, f => saved.TryGetValue(f, out var on)
-            ? new FeatureState(on, FeatureSource.Admin)
-            : new FeatureState(options.Value[f], options.Value[f] ? FeatureSource.Default : FeatureSource.Config));
+        var isDemo = demo.Value.Enabled;
+        return Enum.GetValues<Feature>().ToDictionary(f => f, f => isDemo && OffInDemo.Contains(f)
+            ? new FeatureState(false, FeatureSource.Config)
+            : saved.TryGetValue(f, out var on)
+                ? new FeatureState(on, FeatureSource.Admin)
+                : new FeatureState(options.Value[f], options.Value[f] ? FeatureSource.Default : FeatureSource.Config));
     }
 
     /// <summary>Saves administrators' choices (merged with earlier ones) and applies them straight away.</summary>
@@ -180,6 +189,9 @@ public sealed class FeatureSwitches(IOptions<FeatureOptions> options, IServiceSc
 /// <param name="Sites">On only while docs are on too: hosted sites are docs.</param>
 public sealed record FeaturesResponse(bool Docs, bool LiveCursors, bool Mcp, bool BugContext, bool IssueTrackers, bool Sharing, bool Boards = false, bool Kanban = false, bool Sites = false)
 {
+    /// <summary>Set on a demo server: what it allows and when it resets. Null otherwise.</summary>
+    public Demo.DemoInfo? Demo { get; init; }
+
     public static FeaturesResponse From(IReadOnlyDictionary<Feature, FeatureState> states) =>
         new(states[Feature.Docs].Enabled, states[Feature.LiveCursors].Enabled, states[Feature.Mcp].Enabled,
             states[Feature.BugContext].Enabled, states[Feature.IssueTrackers].Enabled, states[Feature.Sharing].Enabled,

@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddDbContextPool<PinmeldDbContext>((sp, options) => options
             .UseSqlite(connectionString)
             .AddInterceptors(SqlitePragmaInterceptor.Instance, sp.GetRequiredService<ChangeClockInterceptor>())
+            // Interceptors the API adds (the demo's rules), registered as IInterceptor.
+            .AddInterceptors(sp.GetServices<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor>())
             .UseOpenIddict());
 
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName));

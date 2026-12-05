@@ -37,6 +37,7 @@ try
     builder.Services.AddPinmeldLoadShedding(builder.Configuration);
     builder.Services.AddPinmeldNetworkAccess(builder.Configuration);
     builder.Services.AddPinmeldFeatureSwitches(builder.Configuration);
+    Pinmeld.Api.Demo.DemoSetup.AddPinmeldDemo(builder.Services, builder.Configuration);
     builder.Services.AddPinmeldMedia(builder.Configuration);
     builder.Services.AddPinmeldStorage();
     builder.Services.AddPinmeldNetworkLookup(builder.Configuration);
@@ -59,6 +60,7 @@ try
     app.UseViewerApp();
     app.UsePinmeldLoadShedding();
     app.UsePinmeldAuth();
+    Pinmeld.Api.Demo.DemoSetup.UsePinmeldDemo(app);
 
     app.MapPinmeldHealthChecks();
     app.MapOpenApi("/openapi/{documentName}.json");
@@ -75,6 +77,7 @@ try
     app.MapAccessRequestEndpoints();
     app.MapAccessMapEndpoints();
     app.MapAdminEndpoints();
+    Pinmeld.Api.Demo.DemoSetup.MapDemoEndpoints(app);
     app.MapAnnotationEndpoints();
     app.MapContextEndpoints();
     app.MapPublicMediaEndpoints();

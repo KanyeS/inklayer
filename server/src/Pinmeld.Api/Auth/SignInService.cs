@@ -35,7 +35,8 @@ public sealed class SignInService(
     PinmeldDbContext db,
     IOptions<PinmeldAuthOptions> options,
     AuditLog audit,
-    TimeProvider clock)
+    TimeProvider clock,
+    Demo.DemoPolicy demo)
 {
     public async Task<SignInDecision> SignInAsync(ExternalIdentity identity, CancellationToken cancellationToken)
     {
@@ -85,7 +86,8 @@ public sealed class SignInService(
             ? await db.OrganizationDomains.Where(d => d.Domain == hd).Select(d => (Guid?)d.OrganizationId).SingleOrDefaultAsync(cancellationToken)
             : null;
 
-        if (user is null && !isBootstrapAdmin && invitations.Count == 0 && domainOrganizationId is null)
+        // On a demo server anyone may sign in: they join the demo organisation below.
+        if (user is null && !isBootstrapAdmin && invitations.Count == 0 && domainOrganizationId is null && !demo.Enabled)
         {
             return await DenyAsync(identity, SignInDenialReason.NotInvited, cancellationToken);
         }
@@ -105,6 +107,14 @@ public sealed class SignInService(
         user.Email = identity.Email;
         user.DisplayName = identity.Name ?? user.DisplayName;
         user.AvatarUrl = identity.Picture ?? user.AvatarUrl;
+        if (demo.Enabled && !isBootstrapAdmin && !user.IsSystemAdmin)
+        {
+            // In the demo everyone is a guest to everyone else: their Google name and picture aren't kept.
+            user.DisplayName = Demo.DemoPolicy.GuestName(user.Id);
+            user.PreferredName = null;
+            user.AvatarUrl = null;
+        }
+
         user.LastSignInAt = now;
         user.IsSystemAdmin |= isBootstrapAdmin;
 
@@ -133,6 +143,11 @@ public sealed class SignInService(
             var defaultRole = await db.Organizations.Where(o => o.Id == orgId).Select(o => o.DefaultRole).SingleAsync(cancellationToken);
             db.OrganizationMembers.Add(new OrganizationMember { OrganizationId = orgId, UserId = user.Id, Role = defaultRole, JoinedAt = now });
             audit.Record(AuditActions.MemberJoined, orgId, "user", user.Id, new { via = "domain", domain = identity.VerifiedDomain, provider = identity.Provider, role = defaultRole }, actorUserId: user.Id);
+        }
+
+        if (demo.Enabled)
+        {
+            await Demo.DemoSeeder.JoinAsync(db, user, memberships, now, cancellationToken);
         }
 
         audit.Record(AuditActions.SignInSucceeded, null, "user", user.Id, null, actorUserId: user.Id);

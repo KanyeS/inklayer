@@ -43,7 +43,8 @@ internal static class AccessEndpoints
         return app;
     }
 
-    private static async Task<IResult> GetAsync(string resourceType, Guid resourceId, AccessService access, PinmeldDbContext db, CancellationToken ct)
+    private static async Task<IResult> GetAsync(
+        string resourceType, Guid resourceId, AccessService access, PinmeldDbContext db, Demo.DemoPolicy demo, HttpContext http, CancellationToken ct)
     {
         if (await CheckAsync(resourceType, resourceId, Permission.View, access, ct) is not { } found)
         {
@@ -60,13 +61,14 @@ internal static class AccessEndpoints
             .ToListAsync(ct);
         var userIds = grants.Where(g => g.PrincipalType == AccessPrincipalType.User).Select(g => g.PrincipalId).ToList();
         var teamIds = grants.Where(g => g.PrincipalType == AccessPrincipalType.Team).Select(g => g.PrincipalId).ToList();
+        var hideEmails = await demo.HidesEmailsAsync(http, db, ct);
         var users = await db.Users.Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => (Name: u.PreferredName ?? u.DisplayName, u.Email), ct);
         var teams = await db.Teams.Where(t => teamIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Name, ct);
 
         var rows = grants
             .Select(g => g.PrincipalType == AccessPrincipalType.Team
                 ? new GrantResponse(g.PrincipalType, g.PrincipalId, teams.GetValueOrDefault(g.PrincipalId, "(deleted team)"), null, g.Role)
-                : new GrantResponse(g.PrincipalType, g.PrincipalId, users.TryGetValue(g.PrincipalId, out var u) ? u.Name : "(deleted user)", users.TryGetValue(g.PrincipalId, out var e) ? e.Email : null, g.Role))
+                : new GrantResponse(g.PrincipalType, g.PrincipalId, users.TryGetValue(g.PrincipalId, out var u) ? u.Name : "(deleted user)", !hideEmails && users.TryGetValue(g.PrincipalId, out var e) ? e.Email : null, g.Role))
             .OrderBy(g => g.PrincipalType).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -74,7 +76,8 @@ internal static class AccessEndpoints
         return TypedResults.Ok(new AccessResponse(found.Type, resourceId, myRole, myRole.Grants(Permission.ManageAccess), rows));
     }
 
-    private static async Task<IResult> PeopleAsync(string resourceType, Guid resourceId, AccessService access, PinmeldDbContext db, CancellationToken ct)
+    private static async Task<IResult> PeopleAsync(
+        string resourceType, Guid resourceId, AccessService access, PinmeldDbContext db, Demo.DemoPolicy demo, HttpContext http, CancellationToken ct)
     {
         if (await CheckAsync(resourceType, resourceId, Permission.View, access, ct) is not { } found)
         {
@@ -119,6 +122,11 @@ internal static class AccessEndpoints
             {
                 people.Add(new AccessPersonResponse(member.UserId, member.Email, member.Name, reasons[0].Role, reasons.Select(r => $"{r.Why} ({r.Role})").ToList()));
             }
+        }
+
+        if (await demo.HidesEmailsAsync(http, db, ct))
+        {
+            people = people.ConvertAll(p => p with { Email = "" });
         }
 
         return TypedResults.Ok(people.OrderByDescending(p => p.Role).ThenBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase).ToList());

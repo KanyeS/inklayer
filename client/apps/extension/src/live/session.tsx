@@ -40,7 +40,7 @@ import { ActivityView } from "./views/activity";
 import { cornerPin, header, launcher, sizeBar } from "./views/chrome";
 import { bubbleContent, type CommentActions, listEntry } from "./views/comment";
 import { CommentParts } from "./views/comment-parts";
-import { cannotComment, draftBox, draftInput, scopeChooser, toolbar } from "./views/composer";
+import { cannotComment, composer, draftBox, draftInput, scopeChooser } from "./views/composer";
 import { commentList, DEFAULT_PRODUCT_MENU_VIEW, productFilter, readProductMenuView } from "./views/filter";
 import { InboxView } from "./views/inbox";
 import { pullRequestBox } from "./views/pull-request";
@@ -685,7 +685,7 @@ export class LiveSession {
   }
 
   #toolbar(target: LiveProject): ComponentChild {
-    return toolbar({
+    return composer(this.#init.features.demo, location.href, {
       commentable: this.#init.projects.filter((p) => p.canComment),
       target,
       tool: this.#tool,

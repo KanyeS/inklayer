@@ -68,8 +68,8 @@ internal static class PinmeldTools
     /* ------------------------------------------------------------------ who and where */
 
     [McpServerTool(Name = "whoami", ReadOnly = true), Description("The signed-in person and the organisations they belong to, with their role in each.")]
-    public static async Task<string> WhoAmI(CurrentUser currentUser, PinmeldDbContext db, FeatureSwitches features, CancellationToken ct) =>
-        ToolResults.ToJson(ToolResults.Value<MeResponse>(await MeEndpoints.MeAsync(currentUser, db, features, ct)));
+    public static async Task<string> WhoAmI(CurrentUser currentUser, PinmeldDbContext db, FeatureSwitches features, Demo.DemoPolicy demo, CancellationToken ct) =>
+        ToolResults.ToJson(ToolResults.Value<MeResponse>(await MeEndpoints.MeAsync(currentUser, db, features, demo, ct)));
 
     [McpServerTool(Name = "list_projects", ReadOnly = true), Description("Products (projects) in an organisation. Page comments belong to them. myRole is null for products the person can't open yet; they can ask for access in Pinmeld.")]
     public static async Task<string> ListProjects(

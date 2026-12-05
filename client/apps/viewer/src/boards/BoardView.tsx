@@ -164,6 +164,11 @@ export function BoardView({ orgId, docId, tree }: { orgId: string; docId: string
         )}
       </header>
       <ErrorText error={error} />
+      {state?.loaded && state.status === "closed" && state.error && (
+        <div className="px-6 pt-4">
+          <ErrorText error={new Error(state.error)} />
+        </div>
+      )}
       {state?.loaded ? (
         <BoardCanvas
           orgId={orgId}

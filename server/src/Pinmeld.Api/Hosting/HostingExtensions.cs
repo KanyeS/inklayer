@@ -12,6 +12,7 @@ internal static partial class HostingExtensions
     public static IServiceCollection AddPinmeldHosting(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddProblemDetails();
+        services.AddExceptionHandler<Demo.DemoRefusalHandler>(); // before the recorder: a refusal isn't an error
         services.AddExceptionHandler<Activity.ErrorRecorder>();
         services.AddOpenApi(o => o.UsePinmeldSchemaRules());
 

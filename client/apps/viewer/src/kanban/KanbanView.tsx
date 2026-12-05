@@ -218,6 +218,11 @@ export function KanbanView({ orgId, docId, tree }: { orgId: string; docId: strin
         )}
       </header>
       <ErrorText error={error} />
+      {sessionState?.loaded && sessionState.status === "closed" && sessionState.error && (
+        <div className="px-6 pt-4">
+          <ErrorText error={new Error(sessionState.error)} />
+        </div>
+      )}
       {sessionState?.loaded ? (
         <KanbanBody
           orgId={orgId}

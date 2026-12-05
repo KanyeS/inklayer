@@ -26,7 +26,7 @@ internal static class MeEndpoints
         return app;
     }
 
-    internal static async Task<IResult> MeAsync(CurrentUser currentUser, PinmeldDbContext db, FeatureSwitches features, CancellationToken ct)
+    internal static async Task<IResult> MeAsync(CurrentUser currentUser, PinmeldDbContext db, FeatureSwitches features, Demo.DemoPolicy demo, CancellationToken ct)
     {
         var user = await currentUser.GetAsync(ct);
         if (user is null)
@@ -43,10 +43,11 @@ internal static class MeEndpoints
                 .ToListAsync(ct);
 
         return TypedResults.Ok(new MeResponse(user.Id, user.Email, user.Name, user.AvatarUrl, user.IsSystemAdmin, organizations,
-            FeaturesResponse.From(await features.StatesAsync(ct)), user.DisplayName, user.PreferredName, user.EmailNotifications));
+            FeaturesResponse.From(await features.StatesAsync(ct)) with { Demo = demo.Info(limited: !user.IsSystemAdmin) },
+            user.DisplayName, user.PreferredName, user.EmailNotifications));
     }
 
-    private static async Task<IResult> UpdateAsync(UpdateMeRequest request, CurrentUser currentUser, PinmeldDbContext db, FeatureSwitches features, CancellationToken ct)
+    private static async Task<IResult> UpdateAsync(UpdateMeRequest request, CurrentUser currentUser, PinmeldDbContext db, FeatureSwitches features, Demo.DemoPolicy demo, CancellationToken ct)
     {
         var id = currentUser.Id;
         var user = id is null ? null : await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
@@ -72,7 +73,7 @@ internal static class MeEndpoints
 
         user.EmailNotifications = request.EmailNotifications ?? user.EmailNotifications;
         await db.SaveChangesAsync(ct);
-        return await MeAsync(currentUser, db, features, ct);
+        return await MeAsync(currentUser, db, features, demo, ct);
     }
 
     internal static async Task RevokeUserAccessAsync(Guid userId, PinmeldDbContext db, IServiceProvider services, CancellationToken ct)

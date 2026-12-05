@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+import type { DemoInfo } from "@pinmeld/api";
 import type { Tool } from "@pinmeld/overlay";
 import type { ComponentChild } from "preact";
 import type { LiveProject } from "../../lib/live";
@@ -17,6 +18,8 @@ export interface ToolbarOptions {
   tool: Tool;
   color: string;
   drafting: boolean;
+  /** Tools this server doesn't allow (a demo server has no freehand drawing). */
+  hiddenTools?: readonly Tool[];
   onTarget(projectId: string): void;
   onTool(tool: Tool): void;
   onColor(color: string): void;
@@ -41,7 +44,7 @@ export function toolbar(o: ToolbarOptions): ComponentChild {
         <p className="hint">New comments go to {o.target.name}.</p>
       )}
       <div className="tools">
-        {TOOLS.map((t) => (
+        {TOOLS.filter((t) => !o.hiddenTools?.includes(t.tool)).map((t) => (
           <button
             type="button"
             key={t.tool}
@@ -77,6 +80,36 @@ export function cannotComment(hasProjects: boolean): ComponentChild {
       {hasProjects
         ? "You can view comments here, but not add them (Viewer)."
         : "You're not in any project yet. Ask an administrator to invite you."}
+    </p>
+  );
+}
+
+/** Whether a page may have comments on a demo server: its address (without query or #hash) starts with a practice page. */
+export function onPracticePage(href: string, practicePages: readonly string[]): boolean {
+  const url = new URL(href);
+  const page = `${url.origin}${url.pathname}`.toLowerCase();
+  return practicePages.some((p) => {
+    const prefix = p.toLowerCase();
+    return page.startsWith(prefix) || page === prefix.replace(/\/+$/, "");
+  });
+}
+
+/**
+ * The toolbar, as a demo server allows it for this person: without freehand drawing, and away from the practice page
+ * (where the server would refuse a new comment) a note saying where comments can go instead.
+ */
+export function composer(demo: DemoInfo | null | undefined, href: string, o: ToolbarOptions): ComponentChild {
+  if (!demo?.limited) return toolbar(o);
+  if (onPracticePage(href, demo.practicePages)) return toolbar({ ...o, hiddenTools: ["ink"] });
+  const page = demo.practicePages[0];
+  return (
+    <p className="hint">
+      This is the Pinmeld demo, so new comments can only go on the practice page.{" "}
+      {page && (
+        <a href={page} target="_blank" rel="noreferrer">
+          Open the practice page
+        </a>
+      )}
     </p>
   );
 }

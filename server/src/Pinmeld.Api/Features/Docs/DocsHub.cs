@@ -47,6 +47,9 @@ internal sealed class DocsConnection(string connectionId, HubCallerContext conte
     public IPAddress? Address { get; } = address;
 
     public ConcurrentDictionary<Guid, OpenDoc> Docs { get; } = new();
+
+    /// <summary>On a demo server, whether the demo's limits apply to this person (everyone but instance administrators).</summary>
+    public bool DemoLimited { get; init; }
 }
 
 /// <summary>Who has which doc open, in memory. The docs themselves are never held here.</summary>
@@ -95,7 +98,7 @@ internal sealed class DocsRegistry(IOptions<PresenceOptions> options)
 [Authorize(AuthenticationSchemes = PresenceTicketHandler.SchemeName)]
 internal sealed partial class DocsHub(
     DocsRegistry registry, PinmeldDbContext db, DocIndexer indexer, DocEditBuffer edits, IOptions<PresenceOptions> options, TimeProvider clock,
-    FeatureSwitches features, Notifications.NotificationService notifications) : Hub
+    FeatureSwitches features, Notifications.NotificationService notifications, Demo.DemoDocGuard demo) : Hub
 {
     /// <summary>Ask an editor for a snapshot once this many updates are waiting, and again every <see cref="CompactEvery"/> after.</summary>
     public const int CompactAfter = 100;
@@ -115,7 +118,10 @@ internal sealed partial class DocsHub(
         }
 
         LiveIdentity.AttachBucket(Context, options.Value, clock);
-        var connection = new DocsConnection(Context.ConnectionId, Context, LiveIdentity.PeerFor(user), user.SecurityStamp, Context.GetHttpContext()?.Connection.RemoteIpAddress);
+        var connection = new DocsConnection(Context.ConnectionId, Context, LiveIdentity.PeerFor(user), user.SecurityStamp, Context.GetHttpContext()?.Connection.RemoteIpAddress)
+        {
+            DemoLimited = !user.IsSystemAdmin,
+        };
         if (!registry.TryAdd(connection))
         {
             Context.Abort();
@@ -200,6 +206,7 @@ internal sealed partial class DocsHub(
             throw new HubException("That edit is too large.");
         }
 
+        await DemoCheckAsync(() => demo.CheckUpdateAsync(docId, LimitedUser(me), update, () => StoredForDemoAsync(docId)));
         var (seq, snapshotSeq) = await edits.AppendAsync(docId, me.Peer.UserId, update, Context.ConnectionAborted);
         await Clients.OthersInGroup(Group(docId)).SendAsync("update", docId, seq, update);
         var waiting = seq - snapshotSeq;
@@ -234,9 +241,13 @@ internal sealed partial class DocsHub(
             throw new HubException("This doc is too large to save. Split it into smaller docs.");
         }
 
+        await DemoCheckAsync(() => demo.CheckSnapshotAsync(docId, LimitedUser(me), state, markdown, () => StoredForDemoAsync(docId)));
+
         // The edits it includes may still be waiting to be saved.
         await edits.FlushAsync(Context.ConnectionAborted);
-        var saved = await SaveSnapshotAsync(db, indexer, docId, state, markdown, upToSeq, me.Peer.UserId, clock.GetUtcNow().UtcDateTime, default);
+        (Doc Doc, string OldContent, Guid LastEditor, IReadOnlyList<Kanban.KanbanIndexer.Assignment> Assigned)? saved = null;
+        await DemoCheckAsync(async () =>
+            saved = await SaveSnapshotAsync(db, indexer, docId, state, markdown, upToSeq, me.Peer.UserId, clock.GetUtcNow().UtcDateTime, default));
         if (saved is null)
         {
             return false;
@@ -332,6 +343,36 @@ internal sealed partial class DocsHub(
                 db.DocRevisions.Add(DocEndpoints.Revision(doc, DocActions.Edited, editor, now));
             }
         }
+    }
+
+    /// <summary>The caller's id if the demo's limits apply to them (see <see cref="Demo.DemoCaller"/>); null otherwise.</summary>
+    private static Guid? LimitedUser(DocsConnection me) => me.DemoLimited ? me.Peer.UserId : null;
+
+    /// <summary>Runs a demo check or a save; a refusal goes back to the editor as a hub error with its reason.</summary>
+    private static async Task DemoCheckAsync(Func<Task> check)
+    {
+        try
+        {
+            await check();
+        }
+        catch (Demo.DemoRefusedException refused)
+        {
+            throw new HubException(refused.Message.StartsWith(Demo.DemoDocGuard.RefusalPrefix, StringComparison.Ordinal)
+                ? refused.Message
+                : Demo.DemoDocGuard.RefusalPrefix + refused.Message);
+        }
+    }
+
+    /// <summary>What's stored for a doc, with every numbered edit, for the demo's copy of it.</summary>
+    private async Task<Demo.DemoDocGuard.Stored> StoredForDemoAsync(Guid docId)
+    {
+        await edits.FlushAsync(Context.ConnectionAborted);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var doc = await db.Docs.AsNoTracking().Where(d => d.Id == docId).Select(d => new { d.State, d.SnapshotSeq, d.Kind }).SingleAsync();
+        var updates = await db.DocUpdates.AsNoTracking().Where(u => u.DocId == docId && u.Seq > doc.SnapshotSeq).OrderBy(u => u.Seq)
+            .Select(u => u.Bytes).ToListAsync();
+        await tx.CommitAsync();
+        return new Demo.DemoDocGuard.Stored(doc.State, updates, doc.Kind);
     }
 
     private DocsConnection Me() => registry.Get(Context.ConnectionId) ?? throw new HubException("This connection is closing.");

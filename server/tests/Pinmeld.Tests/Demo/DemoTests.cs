@@ -1,0 +1,408 @@
+using System.Net;
+using System.Text.Json;
+using Pinmeld.Api.Demo;
+using Pinmeld.Tests.Features;
+using Pinmeld.Tests.Infrastructure;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Pinmeld.Tests.Demo;
+
+/// <summary>A server with <c>Pinmeld:Demo</c> on, small daily limits, and a practice page of its own.</summary>
+public sealed class DemoApiFactory : PinmeldApiFactory
+{
+    public const string PracticePage = "https://practice.test/try/";
+
+    protected override IReadOnlyDictionary<string, string> ExtraSettings => new Dictionary<string, string>
+    {
+        ["Pinmeld:Demo:Enabled"] = "true",
+        ["Pinmeld:Demo:PracticePages"] = PracticePage,
+        ["Pinmeld:Demo:CommentsPerDay"] = "3",
+        ["Pinmeld:Demo:DocsPerDay"] = "3",
+    };
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)] // its own server: two starting at once trip over the shared bootstrap logger
+public sealed class DemoTestGroup : ICollectionFixture<DemoApiFactory>
+{
+    public const string Name = "demo";
+}
+
+[Collection(DemoTestGroup.Name)]
+public sealed class DemoTests(DemoApiFactory factory)
+{
+    private const string Practice = DemoApiFactory.PracticePage;
+
+    [Fact]
+    public async Task Anyone_can_sign_in_and_comment_on_the_practice_page()
+    {
+        var (visitor, me) = await VisitorAsync();
+
+        Assert.Contains(me.Organizations, o => o.Id == DemoPolicy.OrganizationId);
+        using var projects = await visitor.GetAsync(new Uri("/api/live/projects", UriKind.Relative));
+        var product = Assert.Single(await projects.ReadAsync<List<LiveProjectDto>>(), p => p.Id == DemoPolicy.ProductId);
+        Assert.True(product.CanComment);
+
+        using var created = await CommentAsync(visitor, Practice + "#pricing", "The price looks wrong here");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+    }
+
+    [Fact]
+    public async Task Comments_only_go_on_the_practice_page_and_never_freehand()
+    {
+        var (visitor, _) = await VisitorAsync();
+
+        await ExpectRefusedAsync(await CommentAsync(visitor, "https://example.com/", "Hello"), "practice page");
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "Look", kind: "Ink"), "drawing");
+    }
+
+    [Fact]
+    public async Task Blocked_words_are_refused_wherever_people_write()
+    {
+        var (visitor, _) = await VisitorAsync();
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "this is sh1t"), "friendly");
+
+        using var ok = await CommentAsync(visitor, Practice, "Nice page");
+        var commentId = (await ok.ReadAsync<JsonElement>(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await ExpectRefusedAsync(await visitor.PostJsonAsync($"/api/annotations/{commentId}/replies", new { body = "f u c k" }), "friendly");
+        await ExpectRefusedAsync(await visitor.PostJsonAsync($"/api/orgs/{DemoPolicy.OrganizationId}/docs", new { title = "bitches" }), "friendly");
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "![look](https://example.com/x.png)"), "Pictures");
+
+        // Ordinary words that contain blocked ones are fine.
+        using var fine = await CommentAsync(visitor, Practice, "Assign the class to Scunthorpe's assistant");
+        Assert.Equal(HttpStatusCode.Created, fine.StatusCode);
+    }
+
+    [Fact]
+    public async Task Links_to_other_websites_are_refused_however_they_are_written()
+    {
+        var (visitor, _) = await VisitorAsync();
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "see https://evil.example/page"), "Links");
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "go to www.spam.test"), "Links");
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "cheap stuff at deals.com"), "Links");
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "[click](http://x.io)"), "Links");
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "mail me: someone@gmail.com"), "Links");
+        await ExpectRefusedAsync(await visitor.PatchJsonAsync("/api/me", new { preferredName = "visit spam.net" }), "guest");
+        using var own = await CommentAsync(visitor, Practice, $"Also see {Practice} and https://demo.pinmeld.online/docs and pinmeld.online");
+        Assert.Equal(HttpStatusCode.Created, own.StatusCode);
+        using var code = await CommentAsync(visitor, Practice, "Node.js crashes in index.html at v1.2.3, e.g. see README.md");
+        Assert.Equal(HttpStatusCode.Created, code.StatusCode);
+
+        // Replies too.
+        using var ok = await CommentAsync(visitor, Practice, "Nice page");
+        var commentId = (await ok.ReadAsync<JsonElement>(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await ExpectRefusedAsync(await visitor.PostJsonAsync($"/api/annotations/{commentId}/replies", new { body = "https://bad.example" }), "Links");
+    }
+
+    [Fact]
+    public async Task Each_person_gets_so_many_comments_a_day()
+    {
+        var (visitor, _) = await VisitorAsync();
+        for (var i = 0; i < 3; i++)
+        {
+            using var created = await CommentAsync(visitor, Practice, $"Comment {i}");
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+
+        await ExpectRefusedAsync(await CommentAsync(visitor, Practice, "One too many"), "limit of 3 comments");
+
+        // Someone else still has theirs.
+        var (other, _) = await VisitorAsync();
+        using var theirs = await CommentAsync(other, Practice, "Mine");
+        Assert.Equal(HttpStatusCode.Created, theirs.StatusCode);
+    }
+
+    [Fact]
+    public async Task Apps_are_told_about_the_demo_and_uploads_are_off()
+    {
+        var (visitor, _) = await VisitorAsync();
+        using var response = await visitor.GetAsync(new Uri("/api/features", UriKind.Relative));
+        var features = await response.ReadAsync<JsonElement>();
+        Assert.False(features.GetProperty("bugContext").GetBoolean());
+        Assert.False(features.GetProperty("sharing").GetBoolean());
+        Assert.False(features.GetProperty("mcp").GetBoolean());
+        Assert.True(features.GetProperty("docs").GetBoolean());
+        var demo = features.GetProperty("demo");
+        Assert.Equal(Practice, demo.GetProperty("practicePages")[0].GetString());
+        Assert.True(demo.GetProperty("limited").GetBoolean());
+
+        using var created = await visitor.PostJsonAsync($"/api/orgs/{DemoPolicy.OrganizationId}/docs", new { title = $"Board {Guid.NewGuid():N}", kind = "board" });
+        var board = await created.ReadAsync<DocSummaryDto>(HttpStatusCode.Created);
+        using var upload = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]);
+        upload.Headers.ContentType = new("image/png");
+        using var uploaded = await visitor.PostAsync(new Uri($"/api/boards/{board.Id}/media", UriKind.Relative), upload);
+        Assert.Equal(HttpStatusCode.Forbidden, uploaded.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_extension_can_sign_in_to_a_demo_server()
+    {
+        // Signing in stores the extension's redirect address in OpenIddict's records, which the link rule mustn't refuse.
+        var (visitor, _) = await VisitorAsync();
+        var verifier = Microsoft.IdentityModel.Tokens.Base64UrlEncoder.Encode(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        var challenge = Microsoft.IdentityModel.Tokens.Base64UrlEncoder.Encode(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(verifier)));
+        var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("/connect/authorize", new Dictionary<string, string?>
+        {
+            ["client_id"] = "pinmeld-extension", ["redirect_uri"] = PinmeldApiFactory.ExtensionRedirectUri, ["response_type"] = "code",
+            ["scope"] = "openid email profile offline_access", ["code_challenge"] = challenge, ["code_challenge_method"] = "S256", ["state"] = "s",
+        });
+        using var authorize = await visitor.GetAsync(new Uri(url, UriKind.Relative));
+        Assert.Equal(HttpStatusCode.Redirect, authorize.StatusCode);
+        var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
+
+        using var client = factory.CreateClient();
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = PinmeldApiFactory.ExtensionRedirectUri,
+            ["client_id"] = "pinmeld-extension", ["code_verifier"] = verifier,
+        });
+        using var token = await client.PostAsync(new Uri("/connect/token", UriKind.Relative), form);
+        var accessToken = (await token.ReadAsync<JsonElement>()).GetProperty("access_token").GetString();
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", accessToken);
+        using var created = await CommentAsync(client, Practice, "From the extension");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+    }
+
+    [Fact]
+    public async Task Instance_administrators_are_not_limited()
+    {
+        await DemoReadyAsync();
+        var admin = await factory.SignInAsAdminAsync();
+        using var created = await CommentAsync(admin, "https://example.com/", "Admins can comment anywhere, even freehand", kind: "Ink");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+    }
+
+    [Fact]
+    public async Task Live_doc_edits_that_add_blocked_words_pictures_or_links_are_refused()
+    {
+        var (visitor, _) = await VisitorAsync();
+        using var created = await visitor.PostJsonAsync($"/api/orgs/{DemoPolicy.OrganizationId}/docs", new { title = $"Notes {Guid.NewGuid():N}" });
+        var doc = await created.ReadAsync<DocSummaryDto>(HttpStatusCode.Created);
+
+        await using var probe = await DocsProbe.ConnectAsync(factory, visitor);
+        await probe.OpenAsync(doc.Id);
+        using var ydoc = new YDotNet.Document.Doc();
+        var text = ydoc.Text("content");
+
+        Assert.Equal(1, await probe.UpdateAsync(doc.Id, Insert(ydoc, text, "Hello there. ")));
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => probe.UpdateAsync(doc.Id, Insert(ydoc, text, "you sh!t")));
+        Assert.Contains(DemoDocGuard.RefusalPrefix, refused.Message, StringComparison.Ordinal);
+
+        // A fresh editor, without the refused text, carries on; a picture is refused the same way.
+        using var fresh = new YDotNet.Document.Doc();
+        var freshText = fresh.Text("content");
+        await using var again = await DocsProbe.ConnectAsync(factory, visitor);
+        var opened = await again.OpenAsync(doc.Id, clientId: 2);
+        Apply(fresh, opened);
+        Assert.DoesNotContain("sh!t", Read(fresh, freshText), StringComparison.Ordinal);
+        await Assert.ThrowsAsync<HubException>(() => again.UpdateAsync(doc.Id, Insert(fresh, freshText, "![x](https://example.com/a.png)")));
+
+        await using var third = await DocsProbe.ConnectAsync(factory, visitor);
+        using var linkDoc = new YDotNet.Document.Doc();
+        var linkText = linkDoc.Text("content");
+        Apply(linkDoc, await third.OpenAsync(doc.Id, clientId: 3));
+        var link = await Assert.ThrowsAsync<HubException>(() => third.UpdateAsync(doc.Id, Insert(linkDoc, linkText, " visit https://spam.example")));
+        Assert.Contains("Links", link.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_reset_wipes_what_people_made_and_puts_the_samples_back()
+    {
+        var (visitor, _) = await VisitorAsync();
+        using var created = await CommentAsync(visitor, Practice, "Made before the reset");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var admin = await factory.SignInAsAdminAsync();
+        await admin.PostJsonAsync("/api/admin/demo/reset", new { }).ExpectAsync(HttpStatusCode.NoContent);
+
+        using var page = await visitor.GetAsync(new Uri($"/api/live/annotations?url={Uri.EscapeDataString(Practice)}", UriKind.Relative));
+        var bodies = (await page.ReadAsync<JsonElement>()).EnumerateArray()
+            .SelectMany(p => p.GetProperty("annotations").EnumerateArray()).Select(a => a.GetProperty("body").GetString()).ToList();
+        Assert.DoesNotContain("Made before the reset", bodies);
+        Assert.Equal(4, bodies.Count);
+
+        // They're still in the demo, and their daily count started again.
+        using var projects = await visitor.GetAsync(new Uri("/api/live/projects", UriKind.Relative));
+        Assert.Contains(await projects.ReadAsync<List<LiveProjectDto>>(), p => p.Id == DemoPolicy.ProductId && p.CanComment);
+        using var docs = await visitor.GetAsync(new Uri($"/api/orgs/{DemoPolicy.OrganizationId}/docs", UriKind.Relative));
+        var tree = await docs.ReadAsync<DocTreeDto>();
+        Assert.Contains(tree.Docs, d => d.Title == "Welcome to the Pinmeld demo");
+        Assert.Contains(tree.Docs, d => d.Title == "Demo roadmap" && d.Kind == "kanban");
+    }
+
+    [Fact]
+    public async Task Visitors_appear_to_each_other_as_guests()
+    {
+        var (visitor, me) = await VisitorAsync();
+        var (_, other) = await VisitorAsync();
+
+        Assert.Equal(DemoPolicy.GuestName(me.Id), me.DisplayName);
+        Assert.StartsWith("Guest ", me.DisplayName, StringComparison.Ordinal);
+        Assert.DoesNotContain("Test User", me.DisplayName, StringComparison.Ordinal);
+        await ExpectRefusedAsync(await visitor.PatchJsonAsync("/api/me", new { preferredName = "Bob" }), "guest");
+
+        using var members = await visitor.GetAsync(new Uri($"/api/orgs/{DemoPolicy.OrganizationId}/members", UriKind.Relative));
+        var list = await members.ReadAsync<List<JsonElement>>();
+        var them = Assert.Single(list, m => m.GetProperty("userId").GetGuid() == other.Id);
+        Assert.Equal(DemoPolicy.GuestName(other.Id), them.GetProperty("displayName").GetString());
+        Assert.All(list, m => Assert.Equal("", m.GetProperty("email").GetString()));
+        Assert.DoesNotContain(other.Email, await members.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        using var team = await visitor.GetAsync(new Uri($"/api/teams/{DemoPolicy.VisitorsTeamId}/members", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, team.StatusCode);
+        Assert.DoesNotContain(other.Email, await team.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        using var people = await visitor.GetAsync(new Uri($"/api/access/project/{DemoPolicy.ProductId}/people", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, people.StatusCode);
+        Assert.DoesNotContain(other.Email, await people.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        // Administrators still see who's who, to moderate.
+        var admin = await factory.SignInAsAdminAsync();
+        using var adminView = await admin.GetAsync(new Uri($"/api/orgs/{DemoPolicy.OrganizationId}/members", UriKind.Relative));
+        Assert.Contains(other.Email, await adminView.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Everyone_together_gets_so_many_comments_a_day()
+    {
+        var (visitor, _) = await VisitorAsync();
+        var options = factory.Services.GetRequiredService<DemoPolicy>().Options;
+        var before = options.TotalCommentsPerDay;
+        try
+        {
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<Pinmeld.Infrastructure.Persistence.PinmeldDbContext>();
+                var since = factory.Services.GetRequiredService<DemoPolicy>().DayStart();
+                options.TotalCommentsPerDay = db.Annotations.Count(a => a.OrganizationId == DemoPolicy.OrganizationId && a.CreatedAt >= since) + 1;
+            }
+
+            using var last = await CommentAsync(visitor, Practice, "The last one today");
+            Assert.Equal(HttpStatusCode.Created, last.StatusCode);
+            var (someoneElse, _) = await VisitorAsync();
+            await ExpectRefusedAsync(await CommentAsync(someoneElse, Practice, "One too many"), "all the new comments");
+        }
+        finally
+        {
+            options.TotalCommentsPerDay = before;
+        }
+    }
+
+    [Fact]
+    public async Task The_reset_forgets_visitors_who_have_gone_and_old_audit_entries()
+    {
+        var (_, gone) = await VisitorAsync();
+        var (_, still) = await VisitorAsync();
+        var oldEvent = Guid.CreateVersion7();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Pinmeld.Infrastructure.Persistence.PinmeldDbContext>();
+            var user = db.Users.Single(u => u.Id == gone.Id);
+            user.LastSignInAt = DateTime.UtcNow.AddDays(-40);
+            var stillHere = db.Users.Single(u => u.Id == still.Id);
+            stillHere.PreferredName = "Real Name"; // from before the server was a demo
+            stillHere.AvatarUrl = "https://example.com/me.png";
+            db.AuditEvents.Add(new Pinmeld.Domain.Auditing.AuditEvent { Id = oldEvent, Action = "test.old", OccurredAt = DateTime.UtcNow.AddDays(-60) });
+            await db.SaveChangesAsync();
+        }
+
+        var admin = await factory.SignInAsAdminAsync();
+        await admin.PostJsonAsync("/api/admin/demo/reset", new { }).ExpectAsync(HttpStatusCode.NoContent);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Pinmeld.Infrastructure.Persistence.PinmeldDbContext>();
+            Assert.False(db.Users.Any(u => u.Id == gone.Id));
+            var stillHere = db.Users.Single(u => u.Id == still.Id);
+            Assert.Null(stillHere.PreferredName);
+            Assert.Null(stillHere.AvatarUrl);
+            Assert.Equal(DemoPolicy.GuestName(still.Id), stillHere.DisplayName);
+            Assert.False(db.AuditEvents.Any(a => a.Id == oldEvent));
+            Assert.True(db.OrganizationMembers.Any(m => m.UserId == still.Id && m.OrganizationId == DemoPolicy.OrganizationId));
+        }
+    }
+
+    private async Task<(HttpClient Client, MeDto Me)> VisitorAsync()
+    {
+        await DemoReadyAsync();
+        var client = await factory.SignInAsync(Identities.Consumer());
+        using var me = await client.GetAsync(new Uri("/api/me", UriKind.Relative));
+        return (client, await me.ReadAsync<MeDto>());
+    }
+
+    /// <summary>The demo organisation is built in the background when the server starts; wait for it.</summary>
+    private async Task DemoReadyAsync()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<Pinmeld.Infrastructure.Persistence.PinmeldDbContext>();
+            if (db.Docs.Any(d => d.OrganizationId == DemoPolicy.OrganizationId && d.Title == "Demo roadmap"))
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("The demo organisation wasn't built.");
+    }
+
+    private static Task<HttpResponseMessage> CommentAsync(HttpClient client, string url, string body, string kind = "Pin") =>
+        client.PostJsonAsync($"/api/projects/{DemoPolicy.ProductId}/live/annotations", new
+        {
+            url, kind, body,
+            anchor = new { element = new { path = new[] { "h1" }, tag = "h1" } },
+            geometry = kind == "Ink" ? (object)new { kind, points = new[] { new[] { 0.1, 0.1, 0.5 } }, size = 4 } : new { kind = "Pin", point = new { x = 0.5, y = 0.5 } },
+            viewportWidth = 1200,
+        });
+
+    private static async Task ExpectRefusedAsync(HttpResponseMessage response, string reason)
+    {
+        using (response)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.UnprocessableEntity, $"{response.StatusCode}: {body}");
+            Assert.Contains(reason, body, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static byte[] Insert(YDotNet.Document.Doc ydoc, YDotNet.Document.Types.Texts.Text text, string value)
+    {
+        byte[] before;
+        using (var read = ydoc.ReadTransaction())
+        {
+            before = read.StateVectorV1();
+        }
+
+        using (var write = ydoc.WriteTransaction())
+        {
+            text.Insert(write, text.Length(write), value);
+        }
+
+        using var after = ydoc.ReadTransaction();
+        return after.StateDiffV1(before);
+    }
+
+    private static void Apply(YDotNet.Document.Doc ydoc, DocOpenDto opened)
+    {
+        using var write = ydoc.WriteTransaction();
+        if (opened.State is { Length: > 0 } state)
+        {
+            write.ApplyV1(state);
+        }
+
+        foreach (var update in opened.Updates)
+        {
+            write.ApplyV1(update.Bytes);
+        }
+    }
+
+    private static string Read(YDotNet.Document.Doc ydoc, YDotNet.Document.Types.Texts.Text text)
+    {
+        using var read = ydoc.ReadTransaction();
+        return text.String(read);
+    }
+}

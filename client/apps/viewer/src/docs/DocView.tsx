@@ -110,6 +110,9 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
             onTag={onTag}
             onFollow={liveCursors ? (peerId) => scrollToPointer(session, editorRef.current?.view, peerId) : undefined}
           />
+          {snapshot?.loaded && snapshot.status === "closed" && snapshot.error && (
+            <ErrorText error={new Error(snapshot.error)} />
+          )}
           {snapshot?.loaded ? (
             <DocBody
               orgId={orgId}

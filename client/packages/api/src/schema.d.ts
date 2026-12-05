@@ -171,6 +171,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wipe the demo organisation and put the sample data back now (instance administrators, demo servers only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/storage/warnings": {
         parameters: {
             query?: never;
@@ -6310,6 +6344,18 @@ export interface components {
             /** Format: uuid */
             projectId?: null | string;
         };
+        DemoInfo: {
+            practicePages: string[];
+            /** Format: int32 */
+            commentsPerDay: number;
+            /** Format: int32 */
+            repliesPerDay: number;
+            /** Format: int32 */
+            docsPerDay: number;
+            /** Format: date-time */
+            nextResetAt: string;
+            limited: boolean;
+        };
         DocActor: {
             /** Format: uuid */
             id: string;
@@ -6571,6 +6617,7 @@ export interface components {
             kanban?: boolean;
             /** @default false */
             sites?: boolean;
+            demo?: null | components["schemas"]["DemoInfo"];
         };
         FolderRequest: {
             path: string;
@@ -7589,6 +7636,7 @@ export type CreateReplyRequest = components['schemas']['CreateReplyRequest'];
 export type CreateShareRequest = components['schemas']['CreateShareRequest'];
 export type CreateTrackerRequest = components['schemas']['CreateTrackerRequest'];
 export type DeletedDocResponse = components['schemas']['DeletedDocResponse'];
+export type DemoInfo = components['schemas']['DemoInfo'];
 export type DocActor = components['schemas']['DocActor'];
 export type DocAppearanceRequest = components['schemas']['DocAppearanceRequest'];
 export type DocChangedResponse = components['schemas']['DocChangedResponse'];

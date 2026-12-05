@@ -34,4 +34,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Pinmeld.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The demo's word list: dsojevic/profanity-list (MIT), licence in Demo/profanity-en.LICENSE.txt. -->
+    <EmbeddedResource Include="Demo/profanity-en.json" LogicalName="Pinmeld.Api.Demo.profanity-en.json" />
+  </ItemGroup>
+
 </Project>

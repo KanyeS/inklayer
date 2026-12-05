@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google Tag Manager (pinmeld.online only; the extension has no analytics). Served first-party through
+     Cloudflare's Google tag gateway at /metrics/, which forwards to Google. -->
+<script async src="/metrics/?id=GTM-58ZB8MQS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<title>Try Pinmeld: the demo and practice page</title>
+<meta name="description" content="Install the Pinmeld extension, sign in to the public demo server with Google, and leave real comments on this practice page.">
+<link rel="canonical" href="https://pinmeld.online/try/">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#5b21b6">
+<script>document.documentElement.classList.toggle("dark", matchMedia("(prefers-color-scheme: dark)").matches)</script>
+<link rel="stylesheet" href="/src/styles.css">
+<style>
+  .try { width: min(860px, 100% - 40px); margin: 48px auto 96px; }
+  .try h1 { font-size: clamp(34px, 5vw, 48px); margin: 0 0 12px; }
+  .try .lead { font-size: 19px; color: var(--muted-foreground); margin: 0 0 36px; }
+  .try h2 { font-size: 26px; margin: 48px 0 14px; }
+  .try p, .try li { margin: 0 0 10px; line-height: 1.6; }
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .steps > li { counter-increment: step; background: var(--tint); border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px 16px 64px; position: relative; }
+  .steps > li::before { content: counter(step); position: absolute; left: 20px; top: 18px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--primary); color: var(--primary-foreground, #fff); display: grid; place-items: center; font-weight: 600; }
+  .steps h3 { margin: 2px 0 6px; font-size: 18px; }
+  .steps .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  code.addr { font-family: var(--mono); background: var(--page); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; user-select: all; }
+  .practice { border: 2px dashed color-mix(in oklch, var(--primary) 45%, transparent); border-radius: 18px; padding: 26px; margin-top: 18px; }
+  .product { display: grid; grid-template-columns: 160px 1fr; gap: 22px; align-items: center; }
+  .product .shoe { aspect-ratio: 1; border-radius: 14px; background: linear-gradient(135deg, #f97316, #8b5cf6); display: grid; place-items: center; font-size: 64px; }
+  .product h3 { margin: 0 0 6px; font-size: 22px; }
+  .product .price { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  .product .banner { display: inline-block; background: #16a34a; color: #fff; border-radius: 999px; font-size: 13px; padding: 2px 10px; margin-bottom: 8px; }
+  .rules { padding-left: 22px; }
+  @media (max-width: 560px) { .product { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/icon.svg" alt="">Pinmeld</a>
+  </div>
+</header>
+
+<main class="try">
+  <h1 id="try-title">Try Pinmeld on this page</h1>
+  <p class="lead">Pinmeld puts comments right on web pages. This page is a practice area connected to a public demo server.
+    Install the extension, sign in, and leave a real comment on the shop card below. Everyone using the demo sees the same comments.</p>
+
+  <h2>Set up in two minutes</h2>
+  <ol class="steps" id="try-steps">
+    <li>
+      <h3>Install the extension</h3>
+      <p>Pinmeld works in Chrome, Edge, Brave and other Chromium browsers.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://chromewebstore.google.com/detail/ijoiodhgbgfnjaogjhnbfibnagjcbhjg" target="_blank" rel="noreferrer">Add to Chrome</a>
+        <a class="btn" href="https://github.com/KanyeS/pinmeld/releases/latest" target="_blank" rel="noreferrer">Other browsers (zip)</a>
+      </div>
+    </li>
+    <li>
+      <h3>Connect to the demo server</h3>
+      <p>Click the Pinmeld button in your browser's toolbar (pin it from the puzzle-piece menu if you don't see it).
+        Enter <code class="addr">https://demo.pinmeld.online</code>, click <b>Connect</b>, and allow access when your browser asks.</p>
+    </li>
+    <li>
+      <h3>Sign in with Google</h3>
+      <p>Click <b>Sign in</b> and choose your Google account. You'll join the shared demo straight away. Everyone in the demo
+        appears as a guest, such as "Guest 48213": nobody sees your name, picture or email address.</p>
+    </li>
+    <li>
+      <h3>Comment on the practice area below</h3>
+      <p>Open the Pinmeld panel on this page. Pick <b>Pin</b> and click anything, <b>Element</b> to outline it, <b>Text</b> to highlight words,
+        or <b>Box</b> and <b>Arrow</b> to mark an area. Write your comment and save it.</p>
+      <p>Then click someone else's comment to reply, or resolve it once it's sorted.</p>
+    </li>
+    <li>
+      <h3>Open the web app</h3>
+      <p>Go to <a href="https://demo.pinmeld.online" target="_blank" rel="noreferrer">demo.pinmeld.online</a> to see every comment in one list,
+        and to try live docs and the kanban. Open a doc in two windows and type in one to watch the other update.</p>
+    </li>
+  </ol>
+
+  <h2>Practice area</h2>
+  <p>There are a few bugs hidden in this shop card. Find them and comment on them.</p>
+  <section class="practice" aria-label="Practice area">
+    <div class="product" id="practice-card">
+      <div class="shoe" aria-hidden="true">👟</div>
+      <div>
+        <span class="banner">25% off this week</span>
+        <h3 id="practice-name">Trail Runner 2</h3>
+        <p class="price" id="practice-price">$129</p>
+        <p id="practice-copy">Light, grippy and waterproof. Order today and recieve it in two days.</p>
+        <button class="btn primary" id="practice-buy" type="button">Add to basket</button>
+      </div>
+    </div>
+  </section>
+
+  <h2>About the demo</h2>
+  <ul class="rules">
+    <li>The demo is shared and public: don't post anything private. You appear as a guest, not by name.</li>
+    <li>Everything is wiped every day at 00:00 UTC, and the sample comments, docs and kanban come back.</li>
+    <li>Comments can only go on this page. On other sites the extension shows comments but doesn't let you add them.</li>
+    <li>Pictures, screenshots, recordings, freehand drawing and links to other websites are turned off, and some words aren't allowed.</li>
+    <li>Each person can add 20 comments, 40 replies and 5 docs a day, and the demo takes only so many from everyone together.</li>
+    <li>Accounts that haven't been used for 30 days are deleted. See the <a href="/privacy.html#demo">privacy policy</a>.</li>
+  </ul>
+  <p>On your own server there are no limits, and you also get screenshots, console errors, issue trackers, share links and Claude.
+    Pinmeld is open source: <a href="https://github.com/KanyeS/pinmeld">run your own with one container</a>.</p>
+</main>
+
+</body>
+</html>
