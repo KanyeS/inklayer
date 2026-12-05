@@ -1,5 +1,6 @@
 import outfitLatinUrl from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import type { FeatureMatchResponse } from "@pinmeld/api";
+import { refreshAccent } from "./accent-sync";
 import { api } from "./api";
 import { NotSignedInError } from "./auth";
 import { bytesToBase64 } from "./base64";
@@ -83,6 +84,7 @@ class Cached<T> {
 const origins = new Cached(async () => new Set(await api.get("/api/live/origins")));
 const projects = new Cached(() => api.get("/api/live/projects"));
 const features = new Cached(() => api.get("/api/features"));
+const accent = new Cached(refreshAccent);
 /** Addresses of pull requests with linked comments: matched here, so other pages' addresses are never sent. */
 const pullRequestUrls = new Cached(() => api.get("/api/live/pull-requests"));
 
@@ -493,7 +495,7 @@ async function featureMatch(url: string): Promise<FeatureMatchResponse | null> {
 
 /** Everything the panel needs to start on a page: the user's projects, the page's comments, and settings. */
 async function init(url: string): Promise<LiveInit> {
-  const [all, pages, stored, settings, on, pullRequest, claudeImprove, match] = await Promise.all([
+  const [all, pages, stored, settings, on, pullRequest, claudeImprove, match, accentColor] = await Promise.all([
     projects.get(),
     pageComments(url),
     chrome.storage.local.get(["lastLiveProjectId", SITE_PRODUCTS_KEY, IMPROVE_HINT_HIDDEN]),
@@ -502,6 +504,7 @@ async function init(url: string): Promise<LiveInit> {
     pullRequestOf(url),
     helperEnabled(),
     featureMatch(url),
+    accent.get(),
   ]);
   const last = stored.lastLiveProjectId as string | undefined;
   return {
@@ -512,6 +515,7 @@ async function init(url: string): Promise<LiveInit> {
     match,
     serverUrl: new URL(settings.serverUrl ?? "").origin,
     features: on,
+    accent: accentColor,
     pullRequest,
     claudeImprove,
     claudeImproveHint: !claudeImprove && helperOffered() && stored[IMPROVE_HINT_HIDDEN] !== true,

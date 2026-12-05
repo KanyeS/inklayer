@@ -48,6 +48,8 @@ export interface LiveInit {
   serverUrl: string;
   /** Which major features are on for this server. */
   features: Features;
+  /** The server's accent colour (#rrggbb), chosen by its administrators; null for the built-in violet. */
+  accent?: string | null;
   /** On a pull request's page: the Pinmeld comments linked to it. */
   pullRequest: PullRequestPageResponse | null;
   /** Whether the Improve button shows: the person turned on the local Claude helper and it's installed. */

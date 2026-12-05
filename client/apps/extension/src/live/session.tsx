@@ -15,6 +15,7 @@ import themeTokens from "@pinmeld/ui/tokens.css?inline";
 import { type ComponentChild, render } from "preact";
 import type { LiveAnnotation, LiveInit, LivePage, LiveProject, PullRequestPage } from "../lib/live";
 import type { RecorderState } from "../lib/recorder-protocol";
+import { withAccent } from "./accent-css";
 import { call, messageOf, remember } from "./call";
 import { Captures } from "./captures";
 import { Carry, scopeFor } from "./carry";
@@ -169,7 +170,7 @@ export class LiveSession {
     this.#target = startingProduct(init, (id) => this.#site.shows(id));
     this.#setPages(init.pages);
 
-    [this.#host, this.#shadow, this.#root] = panelHost(PANEL_STYLES);
+    [this.#host, this.#shadow, this.#root] = panelHost(withAccent(PANEL_STYLES, init.accent));
 
     this.#ctx = this.#panelContext();
     this.#mover = new PanelMover(
@@ -189,7 +190,7 @@ export class LiveSession {
           REANCHOR_MAX_WAIT_MS,
         ),
     });
-    this.#bubbles = new HoverBubbles(PANEL_STYLES, {
+    this.#bubbles = new HoverBubbles(withAccent(PANEL_STYLES, init.accent), {
       visible: () => this.#visible(),
       marksVisible: () => this.#marksVisible,
       allOpen: () => this.#bubblesOpen,

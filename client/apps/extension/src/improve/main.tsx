@@ -1,6 +1,7 @@
 import { Spinner } from "@pinmeld/ui/components/spinner";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { followAccent } from "@/lib/accent";
 import { type StateResponse, send } from "@/lib/messages";
 import { ClaudeImprove } from "@/popup/ClaudeImprove";
 import { ErrorText } from "@/popup/parts";
@@ -49,6 +50,7 @@ darkScheme.addEventListener("change", applyScheme);
 
 const root = document.getElementById("root");
 if (root) {
+  followAccent();
   createRoot(root).render(
     <StrictMode>
       <ImproveSetup />

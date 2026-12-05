@@ -1,3 +1,4 @@
+import { refreshAccent } from "./lib/accent-sync";
 import { api, type Me } from "./lib/api";
 import { NotSignedInError, redirectUri, signIn, signOut } from "./lib/auth";
 import { helperStatus } from "./lib/claude-helper";
@@ -168,7 +169,10 @@ async function state(): Promise<StateResponse> {
       if (!(error instanceof NotSignedInError)) throw error;
     }
   }
-  if (me) void syncLiveScript();
+  if (me) {
+    void syncLiveScript();
+    void refreshAccent(); // the popup follows it as it arrives
+  }
   return {
     serverUrl: settings.serverUrl,
     signedIn: me !== null,
