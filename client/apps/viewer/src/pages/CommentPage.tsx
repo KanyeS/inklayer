@@ -26,6 +26,7 @@ type PageContext = AnnotationContextResponse;
  */
 export function CommentPage({ commentId }: { commentId: string }) {
   const { me } = useMe();
+  const showCaptures = showsCaptures(me.features);
   // Reloaded every minute while open, so replies and the tracker's comments on its issues show up by themselves.
   const comment = useQuery({ ...queries.comment(commentId), refetchInterval: COMMENT_REFRESH_MS });
   const deleteReply = useAction();
@@ -107,7 +108,7 @@ export function CommentPage({ commentId }: { commentId: string }) {
       <article className="rounded-3xl border p-6">
         <Byline author={c.author} via={c.via} createdAt={c.createdAt} />
         <p className="text-lg whitespace-pre-wrap">{linked(c.body)}</p>
-        {me.features.bugContext && c.hasScreenshot && (
+        {showCaptures && c.hasScreenshot && (
           <a
             href={`/api/annotations/${c.id}/screenshot`}
             target="_blank"
@@ -121,7 +122,7 @@ export function CommentPage({ commentId }: { commentId: string }) {
             />
           </a>
         )}
-        {me.features.bugContext && c.media?.some((m) => m.kind === "video") && (
+        {showCaptures && c.media?.some((m) => m.kind === "video") && (
           // biome-ignore lint/a11y/useMediaCaption: a screen recording of a web page, with no speech to caption
           <video
             src={`/api/annotations/${c.id}/media/video`}
@@ -133,7 +134,7 @@ export function CommentPage({ commentId }: { commentId: string }) {
             className="mt-4 block max-h-96 w-full rounded-xl border bg-black"
           />
         )}
-        {me.features.bugContext && c.media?.some((m) => m.kind === "fullpage") && (
+        {showCaptures && c.media?.some((m) => m.kind === "fullpage") && (
           <a
             href={`/api/annotations/${c.id}/media/fullpage`}
             target="_blank"
@@ -143,7 +144,7 @@ export function CommentPage({ commentId }: { commentId: string }) {
             Full-page screenshot
           </a>
         )}
-        {me.features.bugContext && c.context && <PageDetails context={c.context} />}
+        {showCaptures && c.context && <PageDetails context={c.context} />}
         {me.features.issueTrackers && <IssueChips issues={c.issues ?? []} />}
         <p className="mt-4 truncate text-sm text-muted-foreground" title={c.pageUrl}>
           {hostOf(c.pageUrl)}
@@ -354,4 +355,9 @@ function Byline({ author, via, createdAt }: { author: AuthorSummary; via?: strin
       <span title={dateTime(createdAt)}>{timeAgo(createdAt)}</span>
     </p>
   );
+}
+
+/** Whether comments' captures show: with bug context on, and on a demo server, where only the sample comments have any. */
+function showsCaptures(features: { bugContext: boolean; demo?: unknown }): boolean {
+  return features.bugContext || !!features.demo;
 }

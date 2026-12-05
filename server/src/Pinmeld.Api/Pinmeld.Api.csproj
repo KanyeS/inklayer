@@ -37,6 +37,8 @@
   <ItemGroup>
     <!-- The demo's word list: dsojevic/profanity-list (MIT), licence in Demo/profanity-en.LICENSE.txt. -->
     <EmbeddedResource Include="Demo/profanity-en.json" LogicalName="Pinmeld.Api.Demo.profanity-en.json" />
+    <!-- The demo's sample comments' screenshots, full-page capture and recording (of the practice page). -->
+    <EmbeddedResource Include="Demo/Samples/*" LogicalName="Pinmeld.Api.Demo.Samples.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

@@ -236,6 +236,13 @@ internal static class FeatureSwitchExtensions
                     || path.StartsWithSegments("/connect/register", StringComparison.OrdinalIgnoreCase)
                     || path.StartsWithSegments("/.well-known/oauth-protected-resource", StringComparison.OrdinalIgnoreCase) ? [[Feature.Mcp]]
                 : [];
+            // On a demo server visitors can't capture anything, but they can look at the sample comments' captures.
+            if (needs is [[Feature.BugContext]] && (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+                && context.RequestServices.GetRequiredService<IOptions<Demo.DemoOptions>>().Value.Enabled)
+            {
+                needs = [];
+            }
+
             // Every group must have a feature that's on.
             if (needs.Length > 0)
             {

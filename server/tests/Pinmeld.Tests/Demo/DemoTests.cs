@@ -135,6 +135,40 @@ public sealed class DemoTests(DemoApiFactory factory)
     }
 
     [Fact]
+    public async Task Visitors_see_the_sample_captures_but_cannot_add_their_own()
+    {
+        var (visitor, _) = await VisitorAsync();
+        Guid buy;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Pinmeld.Infrastructure.Persistence.PinmeldDbContext>();
+            buy = db.Annotations.Single(a => a.OrganizationId == DemoPolicy.OrganizationId && a.Body.StartsWith("This button doesn't")).Id;
+            Assert.True(db.AnnotationContexts.Any(c => c.AnnotationId == buy && c.Console.Contains("TypeError")));
+        }
+
+        using (var screenshot = await visitor.GetAsync(new Uri($"/api/annotations/{buy}/screenshot", UriKind.Relative)))
+        {
+            Assert.Equal(HttpStatusCode.OK, screenshot.StatusCode);
+            Assert.Equal("image/jpeg", screenshot.Content.Headers.ContentType?.MediaType);
+        }
+
+        using (var video = await visitor.GetAsync(new Uri($"/api/annotations/{buy}/media/video", UriKind.Relative)))
+        {
+            Assert.Equal(HttpStatusCode.OK, video.StatusCode);
+            Assert.Equal("video/webm", video.Content.Headers.ContentType?.MediaType);
+            Assert.True((await video.Content.ReadAsByteArrayAsync()).Length > 100_000);
+        }
+
+        await visitor.GetAsync(new Uri($"/api/annotations/{buy}/media/fullpage", UriKind.Relative)).ExpectAsync(HttpStatusCode.OK);
+
+        // Capturing is still off: a visitor's own screenshot is refused.
+        using var picture = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0]);
+        picture.Headers.ContentType = new("image/jpeg");
+        using var put = await visitor.PutAsync(new Uri($"/api/annotations/{buy}/screenshot", UriKind.Relative), picture);
+        Assert.Equal(HttpStatusCode.NotFound, put.StatusCode);
+    }
+
+    [Fact]
     public async Task The_extension_can_sign_in_to_a_demo_server()
     {
         // Signing in stores the extension's redirect address in OpenIddict's records, which the link rule mustn't refuse.

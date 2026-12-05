@@ -206,7 +206,7 @@ internal sealed partial class DemoSeeder(
                 "👋 Welcome! This is a real comment, stored on the demo server. Click it to open the thread, then reply below.",
                 [(Riley, "Hi! Replies show up live for everyone on the page."), (Team, "You can resolve a thread when it's sorted, too.")]),
             (Riley, "#practice-buy", "button", "Add to basket", AnnotationKind.Element, new { kind = "Element" }, "#ef4444",
-                "This button doesn't do anything when I click it. Expected the basket count to go up.",
+                "This button doesn't do anything when I click it. Expected the basket count to go up. The recording, screenshot and console error (under Page details) came with this comment.",
                 [(Team, "Confirmed on Chrome and Firefox. Looks like the click handler never fires.")]),
             (Riley, "#practice-price", "p", "$129", AnnotationKind.Rect, new { kind = "Rect", from = new { x = -0.05, y = -0.2 }, to = new { x = 1.05, y = 1.2 } }, "#f59e0b",
                 "Shouldn't this show the sale price as well? The banner says 25% off.", []),
@@ -215,6 +215,7 @@ internal sealed partial class DemoSeeder(
         };
 
         var at = now.AddMinutes(-comments.Length * 10);
+        var created = new List<Annotation>();
         foreach (var c in comments)
         {
             at = at.AddMinutes(5);
@@ -229,6 +230,7 @@ internal sealed partial class DemoSeeder(
                 Geometry = JsonSerializer.Serialize(c.Geometry),
             };
             db.Annotations.Add(annotation);
+            created.Add(annotation);
             db.AnnotationRevisions.Add(AnnotationEndpoints.Revision(annotation, AnnotationActions.Created, c.Author, at));
             foreach (var (author, body) in c.Replies)
             {
@@ -240,7 +242,8 @@ internal sealed partial class DemoSeeder(
             await indexer.IndexCommentAsync(annotation, ct);
         }
 
-        await db.SaveChangesAsync(ct);
+        // The basket button and the price: in the order above.
+        await AddCapturesAsync(created[1], created[2], ct);
     }
 
     private async Task SeedDocsAsync(DateTime now, CancellationToken ct)
@@ -264,7 +267,8 @@ internal sealed partial class DemoSeeder(
             ## What the demo doesn't do
 
             - Comments only go on the practice page, not on other sites.
-            - No pictures, screenshots, recordings, freehand drawing or links to other websites.
+            - No pictures, screenshots, recordings, freehand drawing or links to other websites. (The sample comment on the
+              **Add to basket** button has a recording, a screenshot and the console errors, to show what they look like.)
             - Some words aren't allowed.
             - Each person gets {policy.Options.CommentsPerDay} comments, {policy.Options.RepliesPerDay} replies and {policy.Options.DocsPerDay} new docs a day.
 

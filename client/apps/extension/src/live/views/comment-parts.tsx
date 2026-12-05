@@ -97,9 +97,14 @@ export class CommentParts {
     return this.linkedText(a.body, a);
   }
 
+  /** Whether comments' captures show: with bug context on, or on a demo server (for its sample comments' captures). */
+  #showsCaptures(): boolean {
+    return this.#ctx.init.features.bugContext || !!this.#ctx.init.features.demo;
+  }
+
   /** The screenshot, drawn on a canvas (images from the extension can't be blocked by the page's content policy). Click to enlarge. */
   screenshot(a: PageAnnotation): ComponentChild {
-    if (!this.#ctx.init.features.bugContext) return null;
+    if (!this.#showsCaptures()) return null;
     const kinds = new Set(a.media?.map((m) => m.kind));
     if (!a.hasScreenshot && kinds.size === 0) return null;
     // The full-page screenshot opens on the comment's page in Pinmeld (which signs you in if needed).
@@ -320,7 +325,7 @@ export class CommentParts {
   /** Browser, window size, the element, console errors and failed requests, folded away. */
   details(a: PageAnnotation): ComponentChild {
     const c = a.context;
-    if (!this.#ctx.init.features.bugContext || !c) return null;
+    if (!this.#showsCaptures() || !c) return null;
     return (
       <details className="context" onClick={stopPropagation}>
         <summary>{contextSummary(c)}</summary>

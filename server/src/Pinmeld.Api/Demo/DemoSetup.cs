@@ -38,7 +38,9 @@ internal static partial class DemoSetup
         app.Use(async (context, next) =>
         {
             var path = context.Request.Path.Value ?? "";
-            if (Blocked().IsMatch(path))
+            // Looking at a comment's captures is fine: only the sample comments have any.
+            var reading = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+            if (Blocked().IsMatch(path) && !(reading && path.StartsWith("/api/annotations/", StringComparison.OrdinalIgnoreCase)))
             {
                 var db = context.RequestServices.GetRequiredService<PinmeldDbContext>();
                 if (await DemoCaller.LimitedUserAsync(context, db, context.RequestAborted) is not null)
