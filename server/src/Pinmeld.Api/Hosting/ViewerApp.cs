@@ -52,6 +52,6 @@ internal static class ViewerApp
 
     /// <summary>The viewer's own CSP: only its bundled scripts, and no frames.</summary>
     internal const string ViewerPolicy =
-        "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-src 'none'; " +
+        "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; frame-src 'none'; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 }

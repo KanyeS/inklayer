@@ -27,5 +27,7 @@ public sealed class ViewerFallbackTests(PinmeldApiFactory factory)
         Assert.Contains("frame-src 'none';", policy, StringComparison.Ordinal);
         Assert.Contains("frame-ancestors 'none'", policy, StringComparison.Ordinal);
         Assert.DoesNotContain("unsafe-eval", policy, StringComparison.Ordinal);
+        // PNG exports (diagrams, boards) draw their SVG through a blob: URL.
+        Assert.Contains("img-src 'self' data: blob: https:;", policy, StringComparison.Ordinal);
     }
 }
