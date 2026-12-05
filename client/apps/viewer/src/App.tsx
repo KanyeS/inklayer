@@ -4,6 +4,8 @@ import { DemoBanner } from "./components/DemoBanner";
 import { Layout, Loading, Page, PageTitle } from "./components/Layout";
 import { StorageWarnings } from "./components/StorageWarnings";
 import { ApiError, type Me } from "./lib/api";
+import { AccentColor, DocLookProvider } from "./lib/appearance";
+import { useCurrentOrg } from "./lib/orgs";
 import { queries } from "./lib/queries";
 import { findRoute, match, type Route, usePath } from "./lib/router";
 import { AdminPage } from "./pages/AdminPage";
@@ -33,13 +35,18 @@ export function useMe() {
 export function App() {
   const path = usePath();
   const share = match("/s/:token", path);
-  if (share)
-    return (
-      <Suspense fallback={null}>
-        <SharePage token={share.token!} />
-      </Suspense>
-    );
-  return <SignedInApp path={path} />;
+  return (
+    <>
+      <AccentColor />
+      {share ? (
+        <Suspense fallback={null}>
+          <SharePage token={share.token!} />
+        </Suspense>
+      ) : (
+        <SignedInApp path={path} />
+      )}
+    </>
+  );
 }
 
 function SignedInApp({ path }: { path: string }) {
@@ -61,15 +68,23 @@ function SignedInApp({ path }: { path: string }) {
 
   return (
     <MeContext.Provider value={{ me }}>
-      <Layout wide={isWide(path)}>
-        <DemoBanner demo={me.features.demo} />
-        <StorageWarnings
-          enabled={me.isSystemAdmin || me.organizations.some((o) => o.role === "Admin" || o.role === "Owner")}
-        />
-        <Suspense fallback={<Loading />}>{pageFor(path, me)}</Suspense>
-      </Layout>
+      <CurrentOrgLook path={path}>
+        <Layout wide={isWide(path)}>
+          <DemoBanner demo={me.features.demo} />
+          <StorageWarnings
+            enabled={me.isSystemAdmin || me.organizations.some((o) => o.role === "Admin" || o.role === "Owner")}
+          />
+          <Suspense fallback={<Loading />}>{pageFor(path, me)}</Suspense>
+        </Layout>
+      </CurrentOrgLook>
     </MeContext.Provider>
   );
+}
+
+/** The docs look of the organisation you're in, for everything below. */
+function CurrentOrgLook({ path, children }: { path: string; children: ReactNode }) {
+  const org = useCurrentOrg(path);
+  return <DocLookProvider orgId={org?.id}>{children}</DocLookProvider>;
 }
 
 type Params = Record<string, string>;

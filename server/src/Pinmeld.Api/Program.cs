@@ -68,6 +68,7 @@ try
     app.MapPinmeldAuthEndpoints();
     app.MapMeEndpoints();
     app.MapFeatureEndpoints();
+    Pinmeld.Api.Features.Appearance.AppearanceEndpoints.MapAppearanceEndpoints(app);
     app.MapAppsEndpoints();
     app.MapOrganizationEndpoints();
     app.MapProjectEndpoints();

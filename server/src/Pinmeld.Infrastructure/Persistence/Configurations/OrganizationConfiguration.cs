@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Pinmeld.Domain.Organizations;
+using Pinmeld.Domain.Settings;
 using Pinmeld.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -7,10 +9,16 @@ namespace Pinmeld.Infrastructure.Persistence.Configurations;
 
 internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
     public void Configure(EntityTypeBuilder<Organization> builder)
     {
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Name).HasMaxLength(200);
+        // Stored as JSON: it's only ever read and written whole. Set again (not changed in place) to save a change.
+        builder.Property(o => o.DocTheme).HasConversion(
+            theme => theme == null ? null : JsonSerializer.Serialize(theme, Json),
+            json => json == null ? null : JsonSerializer.Deserialize<DocTheme>(json, Json));
         builder.HasMany(o => o.Domains).WithOne().HasForeignKey(d => d.OrganizationId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(o => o.Members).WithOne().HasForeignKey(m => m.OrganizationId).OnDelete(DeleteBehavior.Cascade);
     }

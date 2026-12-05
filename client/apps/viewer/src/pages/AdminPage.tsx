@@ -4,9 +4,21 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@pinmeld/ui/com
 import { Input } from "@pinmeld/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pinmeld/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, HardDrive, KeyRound, Link2, Mail, Network, PlugZap, ToggleRight, Users } from "lucide-react";
+import {
+  Building2,
+  HardDrive,
+  KeyRound,
+  Link2,
+  Mail,
+  Network,
+  Paintbrush,
+  PlugZap,
+  ToggleRight,
+  Users,
+} from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useMe } from "@/App";
+import { AppearanceSection } from "@/components/AppearanceSettings";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { EmailSetupSection } from "@/components/EmailSetupSection";
 import { FeaturesSection } from "@/components/FeaturesSection";
@@ -48,6 +60,7 @@ function adminGroups(me: Me): NavGroup[] {
       label: "Server",
       sections: [
         { id: "features", label: "Features", icon: ToggleRight, render: () => <FeaturesSection /> },
+        { id: "appearance", label: "Appearance", icon: Paintbrush, render: () => <AppearanceSection /> },
         ...(me.features.issueTrackers
           ? [{ id: "tracker-apps", label: "Tracker apps", icon: PlugZap, render: () => <TrackerAppsSection /> }]
           : []),

@@ -8,6 +8,8 @@
 
 import { FileText } from "lucide-react";
 import { type SVGProps, useEffect, useState } from "react";
+import { type LookKind, useDocLook } from "@/lib/appearance";
+import { DEFAULT_ICONS } from "./builtInLook";
 
 /** One icon's drawing, as Lucide describes it: SVG elements and their attributes on a 24×24 grid. */
 export type IconNode = [tag: string, attrs: Record<string, string | number | undefined>][];
@@ -26,31 +28,8 @@ export interface IconLibrary {
   get(name: string | null | undefined): IconNode | undefined;
 }
 
-/** The defaults when nothing is chosen. */
-export const DEFAULT_ICONS = {
-  doc: "file-text",
-  board: "layout-dashboard",
-  kanban: "square-kanban",
-  site: "globe",
-  comment: "message-square",
-  tag: "hash",
-} as const;
-
-/** Colours to pick from; any other #rrggbb works too. The first three are the graph's defaults for docs, comments and tags. */
-export const ICON_COLORS = [
-  "#7c3aed",
-  "#e8a100",
-  "#0acf83",
-  "#2563eb",
-  "#0891b2",
-  "#16a34a",
-  "#65a30d",
-  "#ea580c",
-  "#dc2626",
-  "#db2777",
-  "#9333ea",
-  "#475569",
-];
+// The built-in look, kept apart so the appearance module can use it without importing this one.
+export { DEFAULT_ICONS, ICON_COLORS } from "./builtInLook";
 
 /** "BarChart3" → "bar-chart-3". Applied to every Lucide name, so lookups only ever compare names made the same way. */
 export function iconName(pascal: string): string {
@@ -116,7 +95,7 @@ export function IconSvg({ node, ...props }: { node: IconNode } & SVGProps<SVGSVG
   );
 }
 
-/** A doc's chosen icon in its colour, or the default file icon. */
+/** A doc's chosen icon in its colour, or the docs look's default for its kind. */
 export function DocIcon({
   icon,
   color,
@@ -130,18 +109,13 @@ export function DocIcon({
   kind?: string | null;
 }) {
   const library = useIcons();
-  const node =
-    library?.get(icon) ??
-    library?.get(
-      kind === "board"
-        ? DEFAULT_ICONS.board
-        : kind === "kanban"
-          ? DEFAULT_ICONS.kanban
-          : kind === "site"
-            ? DEFAULT_ICONS.site
-            : DEFAULT_ICONS.doc,
-    );
-  const style = color ? { color } : undefined;
+  const look = useDocLook();
+  const k: LookKind = kind === "board" || kind === "kanban" || kind === "site" ? kind : "doc";
+  // The doc's own icon, else the look's default for its kind, else the built-in one (should the look name an icon this
+  // version of the set doesn't have).
+  const node = library?.get(icon) ?? library?.get(look.icons[k]) ?? library?.get(DEFAULT_ICONS[k]);
+  const shown = color ?? look.colors[k];
+  const style = shown ? { color: shown } : undefined;
   if (!node) return <FileText className={className} style={style} />;
   return <IconSvg node={node} className={className} style={style} />;
 }

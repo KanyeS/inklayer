@@ -18,6 +18,9 @@ public sealed class InstanceSetting
     /// <summary>Storage caps administrators set, as JSON (<c>{"totalBytes":…,"defaultOrgBytes":…}</c>). Missing: the server's configuration.</summary>
     public const string StorageLimits = "storage.limits";
 
+    /// <summary>The instance's look, as JSON (<c>{"accent":"#7c3aed","docs":{…}}</c>): the apps' accent colour and the default docs look. Missing: the built-in look.</summary>
+    public const string Appearance = "appearance";
+
     /// <summary>Set once every file already in the media store has a <c>StoredObject</c> row.</summary>
     public const string StorageBackfilled = "storage.backfilled";
 

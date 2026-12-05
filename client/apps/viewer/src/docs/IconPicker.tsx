@@ -4,7 +4,8 @@ import { Input } from "@pinmeld/ui/components/input";
 import { cn } from "@pinmeld/ui/lib/utils";
 import { Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
-import { DEFAULT_ICONS, ICON_COLORS, IconSvg, useIcons } from "./docIcons";
+import { useDocLook } from "@/lib/appearance";
+import { IconSvg, useIcons } from "./docIcons";
 
 /** How many icons the grid shows at once; typing narrows it down. */
 const SHOWN = 300;
@@ -25,7 +26,9 @@ export function IconPicker({
   onChange,
   title = "Icon and colour",
   description = "Shown for this doc in the graph and the sidebar.",
-  defaultIcon = DEFAULT_ICONS.doc,
+  defaultIcon,
+  defaultColor,
+  palette,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -33,13 +36,20 @@ export function IconPicker({
   onChange: (next: Appearance) => void;
   title?: string;
   description?: string;
-  /** The icon shown when none is chosen; null when having no icon is the default (tags). */
+  /** The icon shown when none is chosen (the docs look's for docs, if not given); null when no icon is the default (tags). */
   defaultIcon?: string | null;
+  /** The colour shown when none is chosen; the palette's first if not given. */
+  defaultColor?: string | null;
+  /** The colours to offer; the docs look's palette if not given. */
+  palette?: readonly string[];
 }) {
+  const look = useDocLook();
+  const colors = palette ?? look.palette;
+  const shownDefault = defaultIcon === undefined ? look.icons.doc : defaultIcon;
   const library = useIcons();
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query.trim().toLowerCase());
-  const color = value.color ?? ICON_COLORS[0]!;
+  const color = value.color ?? defaultColor ?? colors[0] ?? "#7c3aed";
 
   const matches = useMemo(() => {
     if (!library) return [];
@@ -56,7 +66,7 @@ export function IconPicker({
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Colour">
-          {ICON_COLORS.map((c) => (
+          {colors.map((c) => (
             // biome-ignore lint/a11y/useSemanticElements: a colour swatch acting as a radio; a native radio can't look like one
             <button
               key={c}
@@ -106,7 +116,7 @@ export function IconPicker({
           aria-label="Icons"
         >
           {matches.slice(0, SHOWN).map((entry) => {
-            const selected = (value.icon ?? defaultIcon) === entry.name;
+            const selected = (value.icon ?? shownDefault) === entry.name;
             return (
               <button
                 key={entry.name}
@@ -140,7 +150,7 @@ export function IconPicker({
             <Button variant="ghost" onClick={() => onChange({ icon: null, color: null })}>
               Use defaults
             </Button>
-            {defaultIcon === null && value.icon && (
+            {shownDefault === null && value.icon && (
               <Button variant="ghost" onClick={() => onChange({ ...value, icon: null })}>
                 No icon
               </Button>

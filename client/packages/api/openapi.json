@@ -25,6 +25,26 @@
         }
       }
     },
+    "/api/appearance": {
+      "get": {
+        "tags": [
+          "Appearance"
+        ],
+        "summary": "The apps\u0027 accent colour and the instance\u0027s default docs look",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orgs/{orgId}/features/match": {
       "get": {
         "tags": [
@@ -574,6 +594,76 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/orgs/{orgId}/doc-theme": {
+      "get": {
+        "tags": [
+          "Appearance"
+        ],
+        "summary": "The organisation\u0027s own docs look (members); what it leaves out comes from /api/appearance",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocThemeResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Appearance"
+        ],
+        "summary": "Set the organisation\u0027s own docs look, or clear it (null) to use the instance\u0027s (Admin and above)",
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDocThemeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocThemeResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2005,6 +2095,36 @@
                   "items": {
                     "$ref": "#/components/schemas/FeatureSettingResponse"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/appearance": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set the apps\u0027 accent colour and the default docs look for organisations that don\u0027t set their own",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAppearanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceResponse"
                 }
               }
             }
@@ -6868,6 +6988,31 @@
           "Resolved"
         ]
       },
+      "AppearanceResponse": {
+        "required": [
+          "accent",
+          "docs"
+        ],
+        "type": "object",
+        "properties": {
+          "accent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "docs": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocTheme"
+              }
+            ]
+          }
+        }
+      },
       "ApproveAccessRequest": {
         "type": "object",
         "properties": {
@@ -8390,6 +8535,56 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "DocTheme": {
+        "type": "object",
+        "properties": {
+          "palette": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "icons": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "colors": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DocThemeResponse": {
+        "required": [
+          "theme"
+        ],
+        "type": "object",
+        "properties": {
+          "theme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocTheme"
+              }
             ]
           }
         }
@@ -12057,6 +12252,27 @@
           }
         }
       },
+      "UpdateAppearanceRequest": {
+        "type": "object",
+        "properties": {
+          "accent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "docs": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocTheme"
+              }
+            ]
+          }
+        }
+      },
       "UpdateDocRequest": {
         "required": [
           "version"
@@ -12077,6 +12293,21 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "UpdateDocThemeRequest": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocTheme"
+              }
             ]
           }
         }
@@ -12432,6 +12663,9 @@
   "tags": [
     {
       "name": "Features"
+    },
+    {
+      "name": "Appearance"
     },
     {
       "name": "Access"

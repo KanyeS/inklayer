@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pinmeld/ui/components
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { useMe } from "@/App";
+import { OrgDocLookSection } from "@/components/AppearanceSettings";
 import { AccessMapButton } from "@/components/access/AccessMap";
 import { TeamsSection } from "@/components/access/TeamsSection";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -90,6 +91,7 @@ export function OrganizationPage({ orgId }: { orgId: string }) {
           <TabsTrigger value="teams">Teams</TabsTrigger>
           {isAdmin && <TabsTrigger value="integrations">Integrations</TabsTrigger>}
           {isAdmin && <TabsTrigger value="storage">Storage</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="docs-look">Docs look</TabsTrigger>}
           {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
         </TabsList>
         <TabsContent value="projects" className="space-y-4">
@@ -127,6 +129,11 @@ export function OrganizationPage({ orgId }: { orgId: string }) {
         {isAdmin && (
           <TabsContent value="storage">
             <StorageSection scope={{ orgId }} />
+          </TabsContent>
+        )}
+        {isAdmin && (
+          <TabsContent value="docs-look">
+            <OrgDocLookSection orgId={orgId} />
           </TabsContent>
         )}
         {isAdmin && (

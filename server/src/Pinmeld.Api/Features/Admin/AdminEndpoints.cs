@@ -31,6 +31,7 @@ internal static class AdminEndpoints
 
         admin.MapNetworkEndpoints();
         admin.MapAdminFeatureEndpoints();
+        Appearance.AppearanceEndpoints.MapAdminAppearanceEndpoints(admin);
         admin.MapAdminEmailEndpoints();
         Storage.StorageEndpoints.MapAdminStorageEndpoints(admin);
         Auth.SignInProviderEndpoints.MapSignInProviderEndpoints(admin);

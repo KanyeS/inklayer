@@ -1,3 +1,4 @@
+import { useDocLook } from "@/lib/appearance";
 import { refreshAll } from "@/lib/query";
 /**
  * Tags as pills: a doc's #tags at the top of the doc. Tags live in the doc's text (so they're searchable and work wherever
@@ -45,11 +46,14 @@ export function TagPill({
 }) {
   const library = useIcons();
   const icon = library?.get(info.icon);
-  const style = info.color
+  // The tag's own colour, else the docs look's colour for tags, else the accent.
+  const look = useDocLook();
+  const color = info.color ?? look.colors.tag;
+  const style = color
     ? {
-        color: info.color,
-        background: `color-mix(in oklab, ${info.color} ${active ? 26 : 13}%, transparent)`,
-        boxShadow: active ? `inset 0 0 0 1px ${info.color}` : undefined,
+        color,
+        background: `color-mix(in oklab, ${color} ${active ? 26 : 13}%, transparent)`,
+        boxShadow: active ? `inset 0 0 0 1px ${color}` : undefined,
       }
     : undefined;
   const Name = onClick ? "button" : "span";
@@ -57,7 +61,7 @@ export function TagPill({
     <span
       className={cn(
         "doc-tag-pill inline-flex max-w-full items-center rounded-full text-xs font-medium",
-        !info.color && (active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"),
+        !color && (active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"),
         className,
       )}
       style={style}

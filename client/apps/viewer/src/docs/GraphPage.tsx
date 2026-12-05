@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquare, Search, TextSearch } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorText, Loading } from "@/components/Layout";
+import { useDocLook } from "@/lib/appearance";
 import { queries } from "@/lib/queries";
 import { Link, navigate } from "@/lib/router";
 import { type DocSearchResult, docsApi } from "./docsApi";
@@ -40,12 +41,13 @@ export function GraphPage({ orgId }: { orgId: string }) {
       if (!next.delete(tag)) next.add(tag);
       return next;
     });
+  const look = useDocLook();
   const data = useMemo(
     () =>
       graph.data && tree.data
-        ? buildGraph(orgId, graph.data, tree.data, { showComments, showTags, onlyTags })
+        ? buildGraph(orgId, graph.data, tree.data, { showComments, showTags, onlyTags }, look)
         : null,
-    [orgId, graph.data, tree.data, showComments, showTags, onlyTags],
+    [orgId, graph.data, tree.data, showComments, showTags, onlyTags, look],
   );
   const search = useGraphSearch(orgId, data?.nodes ?? []);
 

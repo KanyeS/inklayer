@@ -40,6 +40,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The apps' accent colour and the instance's default docs look */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppearanceResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{orgId}/features/match": {
         parameters: {
             query?: never;
@@ -679,6 +715,70 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{orgId}/doc-theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organisation's own docs look (members); what it leaves out comes from /api/appearance */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocThemeResponse"];
+                    };
+                };
+            };
+        };
+        /** Set the organisation's own docs look, or clear it (null) to use the instance's (Admin and above) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orgId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateDocThemeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocThemeResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2010,6 +2110,46 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["FeatureSettingResponse"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the apps' accent colour and the default docs look for organisations that don't set their own */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAppearanceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppearanceResponse"];
                     };
                 };
             };
@@ -6168,6 +6308,10 @@ export interface components {
         };
         /** @enum {unknown} */
         AnnotationStatus: "Open" | "Resolved";
+        AppearanceResponse: {
+            accent: null | string;
+            docs: null | components["schemas"]["DocTheme"];
+        };
         ApproveAccessRequest: {
             role?: null | components["schemas"]["Role"];
         };
@@ -6550,6 +6694,18 @@ export interface components {
             count: number;
             icon?: null | string;
             color?: null | string;
+        };
+        DocTheme: {
+            palette?: null | string[];
+            icons?: null | {
+                [key: string]: string;
+            };
+            colors?: null | {
+                [key: string]: string;
+            };
+        };
+        DocThemeResponse: {
+            theme: null | components["schemas"]["DocTheme"];
         };
         DocTreeResponse: {
             folders: string[];
@@ -7500,11 +7656,18 @@ export interface components {
             /** Format: int32 */
             viewportWidth?: null | number;
         };
+        UpdateAppearanceRequest: {
+            accent?: null | string;
+            docs?: null | components["schemas"]["DocTheme"];
+        };
         UpdateDocRequest: {
             /** Format: int32 */
             version: number;
             title?: null | string;
             folder?: null | string;
+        };
+        UpdateDocThemeRequest: {
+            theme?: null | components["schemas"]["DocTheme"];
         };
         UpdateFeatureRequest: {
             name?: null | string;
@@ -7614,6 +7777,7 @@ export type AnnotationMention = components['schemas']['AnnotationMention'];
 export type AnnotationResponse = components['schemas']['AnnotationResponse'];
 export type AnnotationRevisionResponse = components['schemas']['AnnotationRevisionResponse'];
 export type AnnotationStatus = components['schemas']['AnnotationStatus'];
+export type AppearanceResponse = components['schemas']['AppearanceResponse'];
 export type ApproveAccessRequest = components['schemas']['ApproveAccessRequest'];
 export type AuditEventResponse = components['schemas']['AuditEventResponse'];
 export type AuthorSummary = components['schemas']['AuthorSummary'];
@@ -7657,6 +7821,8 @@ export type DocSpaceFeatureResponse = components['schemas']['DocSpaceFeatureResp
 export type DocSpaceResponse = components['schemas']['DocSpaceResponse'];
 export type DocSummaryResponse = components['schemas']['DocSummaryResponse'];
 export type DocTagCountResponse = components['schemas']['DocTagCountResponse'];
+export type DocTheme = components['schemas']['DocTheme'];
+export type DocThemeResponse = components['schemas']['DocThemeResponse'];
 export type DocTreeResponse = components['schemas']['DocTreeResponse'];
 export type EmailSetupResponse = components['schemas']['EmailSetupResponse'];
 export type FeatureMatchResponse = components['schemas']['FeatureMatchResponse'];
@@ -7762,7 +7928,9 @@ export type TrackerConnectionResponse = components['schemas']['TrackerConnection
 export type TrackerSettings = components['schemas']['TrackerSettings'];
 export type TrackerStatusResponse = components['schemas']['TrackerStatusResponse'];
 export type UpdateAnnotationRequest = components['schemas']['UpdateAnnotationRequest'];
+export type UpdateAppearanceRequest = components['schemas']['UpdateAppearanceRequest'];
 export type UpdateDocRequest = components['schemas']['UpdateDocRequest'];
+export type UpdateDocThemeRequest = components['schemas']['UpdateDocThemeRequest'];
 export type UpdateFeatureRequest = components['schemas']['UpdateFeatureRequest'];
 export type UpdateFeaturesRequest = components['schemas']['UpdateFeaturesRequest'];
 export type UpdateIntegrationRequest = components['schemas']['UpdateIntegrationRequest'];

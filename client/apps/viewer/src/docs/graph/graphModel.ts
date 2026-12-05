@@ -1,5 +1,5 @@
 import type { SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
-import { DEFAULT_ICONS } from "../docIcons";
+import { BUILT_IN_LOOK, type DocLook, type LookKind } from "@/lib/appearance";
 import type { DocGraph, DocTree } from "../docsApi";
 import { docPath } from "../paths";
 
@@ -16,7 +16,7 @@ export interface Node extends SimulationNodeDatum {
   degree: number;
   /** The Lucide icon drawn in the node: the doc's own, or the default for its kind. */
   icon: string;
-  /** The doc's own colour; null for the default for its kind. */
+  /** The doc's own colour, else the docs look's for its kind; null for the graph's default for its kind. */
   color: string | null;
 }
 
@@ -45,12 +45,16 @@ const MAX_LABEL_CHARS = 40;
 const HIT_SLOP_PX = 6;
 const WHEEL_ZOOM_SPEED = 0.0015;
 
-/** The nodes and links to show, from the server's graph and the docs' tags. */
+/**
+ * The nodes and links to show, from the server's graph and the docs' tags. What a node hasn't chosen for itself (icon,
+ * colour) comes from the docs look's default for its kind.
+ */
 export function buildGraph(
   orgId: string,
   graph: DocGraph,
   tree: Pick<DocTree, "docs" | "tags">,
   { showComments, showTags, onlyTags }: GraphOptions,
+  look: Pick<DocLook, "icons" | "colors"> = BUILT_IN_LOOK,
 ): { nodes: Node[]; edges: Edge[] } {
   // With tags chosen: their docs, and comments linked to those docs.
   const tagsOf = new Map(tree.docs.map((d) => [`d:${d.id}`, d.tags]));
@@ -70,20 +74,23 @@ export function buildGraph(
     .filter((n) =>
       n.kind === "doc" ? keptDocs.has(n.id) : showComments && (onlyTags.size === 0 || nearKept.has(n.id)),
     )
-    .map((n) => ({
-      id: n.id,
-      kind: n.kind,
-      label: n.label,
-      degree: 0,
-      href: n.kind === "doc" ? docPath(orgId, n.docId ?? "") : `/comments/${n.annotationId}`,
-      icon: n.icon ?? (n.board ? DEFAULT_ICONS.board : n.site ? DEFAULT_ICONS.site : DEFAULT_ICONS[n.kind]),
-      color: n.color ?? null,
-    }));
+    .map((n) => {
+      const kind: LookKind = n.board ? "board" : n.site ? "site" : n.kanban ? "kanban" : n.kind;
+      return {
+        id: n.id,
+        kind: n.kind,
+        label: n.label,
+        degree: 0,
+        href: n.kind === "doc" ? docPath(orgId, n.docId ?? "") : `/comments/${n.annotationId}`,
+        icon: n.icon ?? look.icons[kind],
+        color: n.color ?? look.colors[kind],
+      };
+    });
   const ids = new Set(nodes.map((n) => n.id));
   const edges: Edge[] = graph.edges
     .filter((e) => ids.has(e.source) && ids.has(e.target))
     .map((e) => ({ source: e.source, target: e.target }));
-  if (showTags) addTags(tree, ids, onlyTags, nodes, edges);
+  if (showTags) addTags(tree, ids, onlyTags, nodes, edges, look);
   countDegrees(nodes, edges);
   return { nodes, edges };
 }
@@ -95,6 +102,7 @@ function addTags(
   onlyTags: ReadonlySet<string>,
   nodes: Node[],
   edges: Edge[],
+  look: Pick<DocLook, "icons" | "colors">,
 ): void {
   const shown = tree.docs.filter((d) => ids.has(`d:${d.id}`));
   const tags = new Set(shown.flatMap((d) => d.tags).filter((t) => onlyTags.size === 0 || onlyTags.has(t)));
@@ -106,8 +114,8 @@ function addTags(
       label: `#${tag}`,
       href: null,
       degree: 0,
-      icon: style?.icon ?? DEFAULT_ICONS.tag,
-      color: style?.color ?? null,
+      icon: style?.icon ?? look.icons.tag,
+      color: style?.color ?? look.colors.tag,
     });
   }
   for (const d of shown) {

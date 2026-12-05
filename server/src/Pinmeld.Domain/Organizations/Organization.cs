@@ -16,6 +16,9 @@ public sealed class Organization
     /// <summary>The most its files and docs may take up, set by an instance administrator; null for the instance's default for organisations.</summary>
     public long? StorageLimitBytes { get; set; }
 
+    /// <summary>How the organisation's docs look by default (picker colours, and icons and colours per kind); null to use the instance's.</summary>
+    public Settings.DocTheme? DocTheme { get; set; }
+
     public List<OrganizationDomain> Domains { get; init; } = [];
 
     public List<OrganizationMember> Members { get; init; } = [];

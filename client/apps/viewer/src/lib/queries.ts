@@ -12,6 +12,14 @@ const project = (projectId: string) => ({ params: { path: { projectId } } });
 
 export const queries = {
   me: () => queryOptions({ queryKey: ["me"], queryFn: () => api.get("/api/me") }),
+  /** The accent colour and the instance's default docs look; readable before signing in. */
+  appearance: () => queryOptions({ queryKey: ["appearance"], queryFn: () => api.get("/api/appearance") }),
+  /** An organisation's own docs look (null when it uses the instance's). */
+  docTheme: (orgId: string) =>
+    queryOptions({
+      queryKey: ["orgs", orgId, "doc-theme"],
+      queryFn: () => api.get("/api/orgs/{orgId}/doc-theme", org(orgId)),
+    }),
   connectedApps: () => queryOptions({ queryKey: ["me", "apps"], queryFn: () => api.get("/api/me/apps") }),
   trackerAccounts: () =>
     queryOptions({ queryKey: ["me", "tracker-accounts"], queryFn: () => api.get("/api/me/tracker-accounts") }),
