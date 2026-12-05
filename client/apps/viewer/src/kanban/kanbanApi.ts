@@ -73,6 +73,13 @@ export const kanbanQueries = {
       queryFn: () => kanbanApi.tasks(orgId, { assignee: "me", status: "open" }),
       refetchInterval: 60_000,
     }),
+  /** Open tasks nobody has, on the organisation's kanbans (and those shared with it). */
+  unassignedTasks: (orgId: string) =>
+    queryOptions({
+      queryKey: ["orgs", orgId, "tasks", "unassigned"],
+      queryFn: () => kanbanApi.tasks(orgId, { assignee: "none", status: "open" }),
+      refetchInterval: 60_000,
+    }),
   /** Docs that link a task with [[task:KEY]]. */
   trackerChoices: (kanbanId: string) => api.get("/api/kanbans/{kanbanId}/tracker/choices", kanban(kanbanId)),
   trackerStatuses: (kanbanId: string, connectionId: string) =>

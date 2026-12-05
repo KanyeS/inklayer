@@ -20,6 +20,7 @@ import { SignInPage } from "./pages/SignInPage";
 // The docs app (editor, live editing, graph) loads only when someone opens docs.
 const DocsPage = lazy(() => import("./docs/DocsPage").then((m) => ({ default: m.DocsPage })));
 const GraphPage = lazy(() => import("./docs/GraphPage").then((m) => ({ default: m.GraphPage })));
+const TasksPage = lazy(() => import("./kanban/TasksPage").then((m) => ({ default: m.TasksPage })));
 const SitesPage = lazy(() => import("./sites/SitesPage").then((m) => ({ default: m.SitesPage })));
 // Share links: for guests, with nothing of the signed-in app.
 const SharePage = lazy(() => import("./pages/SharePage").then((m) => ({ default: m.SharePage })));
@@ -93,6 +94,7 @@ type Params = Record<string, string>;
 function routes(me: Me): Route<(params: Params) => ReactNode>[] {
   const docsOn = () => me.features.docs;
   const sitesOn = () => !!me.features.sites;
+  const kanbanOn = () => !!me.features.kanban;
   const param = (p: Params, name: string) => p[name] ?? "";
   return [
     { pattern: "/", page: () => <HomePage /> },
@@ -101,6 +103,8 @@ function routes(me: Me): Route<(params: Params) => ReactNode>[] {
     { pattern: "/settings", page: () => <SettingsPage /> },
     { pattern: "/settings/:section", page: (p) => <SettingsPage section={param(p, "section")} /> },
     { pattern: "/comments", page: () => <PagesPage /> },
+    { pattern: "/tasks", enabled: kanbanOn, page: () => <TasksPage view="mine" /> },
+    { pattern: "/tasks/unassigned", enabled: kanbanOn, page: () => <TasksPage view="unassigned" /> },
     // The list's old address.
     { pattern: "/pages", page: () => <PagesPage /> },
     // Not /sites: that's where the sites themselves are served.
@@ -126,7 +130,8 @@ function routes(me: Me): Route<(params: Params) => ReactNode>[] {
 function pageFor(path: string, me: Me): ReactNode {
   const found = findRoute(routes(me), path);
   if (!found) return <NotFound />;
-  if (found.route.enabled && !found.route.enabled()) return <TurnedOff what="Docs are" />;
+  if (found.route.enabled && !found.route.enabled())
+    return <TurnedOff what={found.route.pattern.startsWith("/tasks") ? "Kanbans are" : "Docs are"} />;
   return found.route.page(found.params);
 }
 

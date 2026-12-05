@@ -5631,7 +5631,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tasks across the organisation's kanbans (and those shared with it): ?assignee=me, ?status=open|done|all, ?tag=, ?due=overdue|week, ?q= */
+        /** Tasks across the organisation's kanbans (and those shared with it): ?assignee=me|none|<userId>, ?status=open|done|all, ?tag=, ?due=overdue|week, ?q= */
         get: {
             parameters: {
                 query?: {

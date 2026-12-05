@@ -5439,7 +5439,7 @@
         "tags": [
           "Kanban"
         ],
-        "summary": "Tasks across the organisation\u0027s kanbans (and those shared with it): ?assignee=me, ?status=open|done|all, ?tag=, ?due=overdue|week, ?q=",
+        "summary": "Tasks across the organisation\u0027s kanbans (and those shared with it): ?assignee=me|none|\u003CuserId\u003E, ?status=open|done|all, ?tag=, ?due=overdue|week, ?q=",
         "parameters": [
           {
             "name": "orgId",

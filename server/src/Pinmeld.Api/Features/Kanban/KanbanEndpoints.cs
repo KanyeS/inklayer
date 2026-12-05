@@ -65,7 +65,7 @@ internal static class KanbanEndpoints
 
         var orgs = app.MapGroup("/api/orgs/{orgId:guid}/tasks").WithTags("Kanban").RequireAuthorization();
         orgs.MapGet("", TasksAsync).Produces<List<TaskSummaryResponse>>()
-            .WithSummary("Tasks across the organisation's kanbans (and those shared with it): ?assignee=me, ?status=open|done|all, ?tag=, ?due=overdue|week, ?q=");
+            .WithSummary("Tasks across the organisation's kanbans (and those shared with it): ?assignee=me|none|<userId>, ?status=open|done|all, ?tag=, ?due=overdue|week, ?q=");
         orgs.MapGet("/{key}", TaskByKeyAsync).Produces<TaskSummaryResponse>().WithSummary("A task by its key, e.g. WEB-12, for links to it from docs");
         return app;
     }
@@ -274,7 +274,11 @@ internal static class KanbanEndpoints
 
         var userId = currentUser.Id!.Value;
         var query = VisibleTasks(db, await access.GetDocScopeAsync(orgId, ct));
-        if (assignee is { Length: > 0 })
+        if (assignee == "none")
+        {
+            query = query.Where(t => !t.Assignees.Any());
+        }
+        else if (assignee is { Length: > 0 })
         {
             var person = assignee == "me" ? userId : Guid.TryParse(assignee, out var id) ? id : Guid.Empty;
             query = query.Where(t => t.Assignees.Any(a => a.UserId == person));

@@ -19,6 +19,7 @@ import {
   Globe,
   House,
   LayoutGrid,
+  ListChecks,
   LogOut,
   type LucideIcon,
   MessageSquare,
@@ -34,7 +35,7 @@ import { Link, navigate, usePath } from "@/lib/router";
 
 /**
  * The bar across the top: the organisation you're in (switch it, or manage its products, members and settings, from
- * its menu), then Home (its graph of docs), its Docs, and the Comments and Sites lists (which show that organisation unless others are
+ * its menu), then Home (its graph of docs), its Docs, and the Comments, Tasks and Sites lists (which show that organisation unless others are
  * picked), then notifications and an account menu with Settings, Admin and Sign out.
  */
 export function AppHeader({ wide }: { wide?: boolean }) {
@@ -66,6 +67,11 @@ export function AppHeader({ wide }: { wide?: boolean }) {
           <NavLink to="/comments" icon={MessageSquare} active={section === "comments"}>
             Comments
           </NavLink>
+          {me.features.kanban && (
+            <NavLink to="/tasks" icon={ListChecks} active={section === "tasks"}>
+              Tasks
+            </NavLink>
+          )}
           {me.features.sites && (
             <NavLink to="/hosted-sites" icon={Globe} active={section === "sites"}>
               Sites
@@ -87,13 +93,15 @@ function sectionOf(path: string): string | null {
     ? "home"
     : path.startsWith("/pages") || path.startsWith("/comments")
       ? "comments"
-      : path.startsWith("/hosted-sites")
-        ? "sites"
-        : /^\/orgs\/[^/]+\/docs/.test(path)
-          ? "docs"
-          : path.startsWith("/orgs/") || path.startsWith("/projects/")
-            ? "products"
-            : null;
+      : path === "/tasks" || path.startsWith("/tasks/")
+        ? "tasks"
+        : path.startsWith("/hosted-sites")
+          ? "sites"
+          : /^\/orgs\/[^/]+\/docs/.test(path)
+            ? "docs"
+            : path.startsWith("/orgs/") || path.startsWith("/projects/")
+              ? "products"
+              : null;
 }
 
 type Org = ReturnType<typeof useMe>["me"]["organizations"][number];

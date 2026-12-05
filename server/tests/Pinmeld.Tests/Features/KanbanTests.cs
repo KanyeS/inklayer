@@ -163,6 +163,9 @@ public sealed class KanbanTests(PinmeldApiFactory factory)
         await SaveAsync(ana, kanbanId, State(parent, child));
         using var after = await ben.GetAsync(new Uri($"/api/orgs/{orgId}/tasks?assignee=me", UriKind.Relative));
         Assert.Empty(await after.ReadAsync<List<TaskSummaryDto>>());
+        // Nobody has it now: it's among the open unassigned tasks (the done sub-task isn't, and still has Ana).
+        using var unassigned = await ben.GetAsync(new Uri($"/api/orgs/{orgId}/tasks?assignee=none", UriKind.Relative));
+        Assert.Equal("WP-1", Assert.Single(await unassigned.ReadAsync<List<TaskSummaryDto>>()).Key);
         using var all = await ben.GetAsync(new Uri($"/api/kanbans/{kanbanId}/tasks", UriKind.Relative));
         Assert.Equal("In progress", (await all.ReadAsync<List<TaskSummaryDto>>()).Single(t => t.Key == "WP-1").Column);
 
