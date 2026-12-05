@@ -9,6 +9,7 @@ import { DocSession } from "./collab";
 import { DocBody } from "./doc-view/DocBody";
 import { DocHeader, type Mode } from "./doc-view/DocHeader";
 import { DocInfoPanel } from "./doc-view/DocInfoPanel";
+import { useDemoPeers } from "./doc-view/demoPeers";
 import { HistoryDialog } from "./doc-view/HistoryDialog";
 import { scrollToPointer } from "./doc-view/usePresence";
 import { useSessionState } from "./doc-view/useSessionState";
@@ -54,6 +55,7 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
   const [guideOpen, setGuideOpen] = useState(false);
   // The editor (while editing), shared by the formatting toolbar and the cheat sheet's Insert buttons.
   const editorRef = useRef<DocEditor | null>(null);
+  const readingRef = useRef<HTMLDivElement | null>(null);
 
   const { me } = useMe();
   const liveCursors = me.features.liveCursors;
@@ -61,6 +63,8 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
 
   const snapshot = useSessionState(session);
   const canEdit = snapshot?.canEdit ?? false;
+  // On a demo server, sample people move about the doc with you (only in this browser).
+  useDemoPeers(session, !!me.features.demo && liveCursors && !!snapshot?.loaded);
   useEffect(() => {
     if (snapshot && !snapshot.canEdit && mode === "edit" && snapshot.loaded) setMode("read");
   }, [snapshot, mode]);
@@ -107,7 +111,12 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
             onHistory={() => setHistoryOpen(true)}
             onGuide={() => setGuideOpen(true)}
             onTag={onTag}
-            onFollow={liveCursors ? (peerId) => scrollToPointer(session, editorRef.current?.view, peerId) : undefined}
+            onFollow={
+              liveCursors
+                ? (peerId) =>
+                    scrollToPointer(session, { view: editorRef.current?.view, reading: readingRef.current }, peerId)
+                : undefined
+            }
           />
           {snapshot?.loaded && snapshot.status === "closed" && snapshot.error && (
             <ErrorText error={new Error(snapshot.error)} />
@@ -124,6 +133,7 @@ export function DocView({ orgId, docId, tree, onTag }: DocViewProps) {
               liveCursors={liveCursors}
               people={info.data.people ?? []}
               editorRef={editorRef}
+              readingRef={readingRef}
               onGuide={() => setGuideOpen(true)}
             />
           ) : snapshot?.status === "offline" ? (

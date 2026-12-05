@@ -1,17 +1,21 @@
 import { textEdit } from "@pinmeld/docs/docMarkdown";
 import { enhance } from "@pinmeld/docs/enhance";
 import { escapeHtml, renderMarkdown } from "@pinmeld/docs/reading";
-import { type ChangeEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { navigate } from "@/lib/router";
 import type { DocSession } from "../collab";
 import { type DocTree, docPath } from "../docsApi";
 import { resolveLink, spaceOf } from "../links";
 import { commentCard, loadComment } from "./comments";
 import { setTaskChecked } from "./docViewText";
+import { coordsInReading, textPosAtPoint } from "./readingPositions";
 import { fillTaskLink, loadTask, openTask } from "./taskLinks";
 
 /** How long typing (by anyone) must pause before the reading view is redrawn. */
 const RERENDER_DELAY_MS = 250;
+
+/** Pointer positions are sent to others at most this often (as in the editor). */
+const POINTER_EVERY_MS = 50;
 
 export interface DocReadingProps {
   orgId: string;
@@ -23,6 +27,10 @@ export interface DocReadingProps {
   person: (id: string) => { displayName: string; fullName: string } | undefined;
   /** Makes a board of a flowchart in the doc; without it, diagrams don't offer to. */
   diagramToBoard?: (source: string) => Promise<void>;
+  /** Set to the rendered doc, for placing others' pointers and selections over it. */
+  rootRef?: RefObject<HTMLDivElement | null>;
+  /** Where this person's pointer is in the text, for others to see; null when it leaves. Off without it. */
+  onPointer?: (pointer: { pos: number; dx: number; dy: number } | null) => void;
 }
 
 /** Re-renders the doc's Markdown as it changes, a moment after typing stops. */
@@ -40,6 +48,7 @@ function useRenderedHtml({ orgId, session, tree, canEdit, person }: DocReadingPr
           },
           person,
           tickable: canEdit,
+          sourceLines: true,
         }),
       );
     render();
@@ -66,7 +75,9 @@ export function diagramInUrl(): number | null {
 export function DocReading(props: DocReadingProps) {
   const { orgId, session, canEdit, onTag, openLink } = props;
   const html = useRenderedHtml(props);
-  const ref = useRef<HTMLDivElement>(null);
+  const ownRef = useRef<HTMLDivElement>(null);
+  const ref = props.rootRef ?? ownRef;
+  const pointer = useReadingPointer(session, ref, props.onPointer);
   // Read when diagrams are drawn, so a new callback doesn't need the doc redrawn.
   const diagramToBoard = useRef(props.diagramToBoard);
   diagramToBoard.current = props.diagramToBoard;
@@ -139,10 +150,53 @@ export function DocReading(props: DocReadingProps) {
       className="doc-reading"
       onClick={onClick}
       onChange={onChange}
+      onMouseMove={pointer.move}
+      onMouseLeave={pointer.leave}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: rendered by renderMarkdown, which escapes all raw HTML
       dangerouslySetInnerHTML={{
         __html: html || `<p class="text-muted-foreground">${escapeHtml("This doc is empty.")}</p>`,
       }}
     />
   );
+}
+
+/** Shares this person's pointer while they read, as a text position (throttled), like the editor does. */
+function useReadingPointer(
+  session: DocSession,
+  ref: RefObject<HTMLDivElement | null>,
+  onPointer: DocReadingProps["onPointer"],
+) {
+  const timer = useRef(0);
+  const last = useRef({ x: 0, y: 0 });
+  // Gone from others' screens when reading stops (switching to editing, or leaving the doc).
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      timer.current = 0;
+      onPointer?.(null);
+    },
+    [onPointer],
+  );
+  return {
+    move: (e: MouseEvent<HTMLDivElement>) => {
+      last.current = { x: e.clientX, y: e.clientY };
+      if (!onPointer || timer.current) return;
+      timer.current = window.setTimeout(() => {
+        timer.current = 0;
+        const root = ref.current;
+        if (!root) return;
+        const text = session.text.toString();
+        const { x, y } = last.current;
+        const pos = textPosAtPoint(root, text, x, y);
+        const coords = pos === null ? null : coordsInReading(root, text, pos);
+        if (pos === null || !coords) return;
+        onPointer({ pos, dx: Math.round(x - coords.left), dy: Math.round(y - coords.top) });
+      }, POINTER_EVERY_MS);
+    },
+    leave: () => {
+      clearTimeout(timer.current);
+      timer.current = 0;
+      onPointer?.(null);
+    },
+  };
 }

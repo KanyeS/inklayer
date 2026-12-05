@@ -4,6 +4,16 @@ import { renderMarkdown } from "../src/reading";
 const render = (text: string, tickable = false) => renderMarkdown(text, { doc: () => null, tickable });
 
 describe("reading view: markdown beyond the basics", () => {
+  it("marks blocks with the lines they came from, only when asked", () => {
+    const text = "# Title\n\nA paragraph\nover two lines.\n\n- one\n- two\n\n```\ncode\n```";
+    const html = renderMarkdown(text, { doc: () => null, sourceLines: true });
+    expect(html).toContain('<h1 data-src-line="0" data-src-end="1">Title</h1>');
+    expect(html).toContain('<p data-src-line="2" data-src-end="4">A paragraph');
+    expect(html).toContain('<li data-src-line="6" data-src-end="8">two</li>');
+    expect(html).toContain('<code data-src-line="8" data-src-end="11">code');
+    expect(render(text)).not.toContain("data-src-line");
+  });
+
   it("checkboxes, ticked or not, with their source line; only tickable for editors", () => {
     const html = render("Intro\n\n- [ ] Retest\n- [x] Fix the banner\n- not a task", true);
     expect(html).toContain('<input type="checkbox" class="task-checkbox" data-line="2" aria-label="To do"> Retest');

@@ -33,6 +33,8 @@ export interface DocBodyProps {
   people: PersonLookup[];
   /** Set to the editor while editing, for the formatting toolbar and the cheat sheet. */
   editorRef: RefObject<DocEditor | null>;
+  /** Set to the rendered doc while reading. */
+  readingRef: RefObject<HTMLDivElement | null>;
   onGuide: () => void;
 }
 
@@ -122,7 +124,12 @@ export function DocBody(props: DocBodyProps) {
 
   useEffect(() => editorRef.current?.setEditable(canEdit), [canEdit, editorRef]);
 
-  usePresence(session, editorRef, props.liveCursors);
+  usePresence(session, editorRef, props.readingRef, mode, props.liveCursors);
+  const sharePointer = useCallback(
+    (pointer: { pos: number; dx: number; dy: number } | null) =>
+      session.awareness.setLocalStateField("pointer", pointer),
+    [session],
+  );
 
   if (mode === "read") {
     return (
@@ -135,6 +142,8 @@ export function DocBody(props: DocBodyProps) {
         openLink={openLink}
         person={(id) => names.current.get(id)}
         diagramToBoard={boardsOn ? diagramToBoard : undefined}
+        rootRef={props.readingRef}
+        onPointer={props.liveCursors ? sharePointer : undefined}
       />
     );
   }

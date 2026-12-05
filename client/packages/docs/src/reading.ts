@@ -24,6 +24,11 @@ export interface LinkResolver {
   guest?: boolean;
   /** Checkboxes can be ticked (by someone who can edit the doc); otherwise they're shown but disabled. */
   tickable?: boolean;
+  /**
+   * Marks each block with the lines of the text it came from (data-src-line, data-src-end), so the page can place
+   * others' pointers and selections over the reading view.
+   */
+  sourceLines?: boolean;
 }
 
 let currentResolver: LinkResolver | null = null;
@@ -60,6 +65,18 @@ md.renderer.rules.task_checkbox = (tokens, idx) => {
   const disabled = currentResolver?.tickable ? "" : " disabled";
   return `<input type="checkbox" class="task-checkbox" data-line="${line}"${checked ? " checked" : ""}${disabled} aria-label="${checked ? "Done" : "To do"}"> `;
 };
+
+/* ------------------------------------------------------------------ source lines, on request */
+
+md.core.ruler.push("source_lines", (state: StateCore) => {
+  if (!(state.env as { sourceLines?: boolean } | undefined)?.sourceLines) return;
+  for (const token of state.tokens) {
+    if (!token.block || !token.map || token.nesting === -1) continue;
+    if (token.nesting === 0 && token.type !== "fence" && token.type !== "code_block") continue;
+    token.attrSet("data-src-line", String(token.map[0]));
+    token.attrSet("data-src-end", String(token.map[1]));
+  }
+});
 
 /* ------------------------------------------------------------------ callouts: "> [!warning] Title" */
 
@@ -268,7 +285,7 @@ export function renderMarkdown(text: string, resolver: LinkResolver): string {
       ? `<a class="doc-wikilink" href="${escapeHtml(target.href)}">${escapeHtml(shown)}</a>`
       : `<a class="doc-wikilink unresolved" href="#" data-create="${escapeHtml(link.target!)}" title="Create this doc">${escapeHtml(shown)}</a>`;
   };
-  return md.render(text);
+  return md.render(text, { sourceLines: resolver.sourceLines });
 }
 
 function safeUrl(url: string, image: boolean): string | null {
