@@ -34,6 +34,9 @@ public sealed partial class DemoPolicy
 
     public static readonly Guid VisitorsTeamId = Guid.Parse("0193d000-0000-7000-8000-00000000de03");
 
+    /// <summary>The product the feature guide's docs are in, where visitors are Viewers (so the guide stays as written).</summary>
+    public static readonly Guid GuideProductId = Guid.Parse("0193d000-0000-7000-8000-00000000de04");
+
     public const string ImagesRefused = "Pictures are turned off in the demo.";
 
     public const string UploadsRefused = "Uploads are turned off in the demo.";

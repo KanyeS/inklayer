@@ -6,6 +6,29 @@ Open-source, self-hosted web page annotation for UX designers, developers and QA
 
 Comment on any web page, right on the page, with the browser extension (Chrome or Firefox): pin comments, highlight text or draw, attached to specific elements or freehand. Everyone in the project who has the extension sees them on the page. Every change is kept with a full history and timestamps. Access is controlled by roles, and sign-in uses Google or your own SSO provider (JumpCloud, Okta, Entra ID or any OpenID Connect provider).
 
+## How each feature works
+
+The **[feature guide](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de40)** has a doc for each feature: what it's for, how to use it, and who can do what. It's on the public demo, so you can read a feature's doc and try the feature in the same place. Sign in with Google to open it. The guide is read-only and keeps the same addresses after the demo's daily reset, so these links are safe to share. The same docs are in this repository as Markdown, in [server/src/Pinmeld.Api/Demo/Guide/](server/src/Pinmeld.Api/Demo/Guide/), which is where the demo seeds them from. They read the same on GitHub, with their diagrams, screenshots and links between them, and need no sign-in.
+
+| Feature | On the demo | In the repository |
+|---|---|---|
+| Pinmeld guide (start here) | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de40) | [00-pinmeld-guide.md](server/src/Pinmeld.Api/Demo/Guide/00-pinmeld-guide.md) |
+| Commenting on web pages | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de41) | [01-commenting.md](server/src/Pinmeld.Api/Demo/Guide/01-commenting.md) |
+| Screenshots, recordings and page details | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de42) | [02-captures.md](server/src/Pinmeld.Api/Demo/Guide/02-captures.md) |
+| Docs | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de43) | [03-docs.md](server/src/Pinmeld.Api/Demo/Guide/03-docs.md) |
+| The graph and search | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de44) | [04-graph.md](server/src/Pinmeld.Api/Demo/Guide/04-graph.md) |
+| Live cursors and presence | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de45) | [05-presence.md](server/src/Pinmeld.Api/Demo/Guide/05-presence.md) |
+| Boards | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de46) | [06-boards.md](server/src/Pinmeld.Api/Demo/Guide/06-boards.md) |
+| Kanbans and tasks | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de47) | [07-kanban.md](server/src/Pinmeld.Api/Demo/Guide/07-kanban.md) |
+| Hosted sites | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de48) | [08-sites.md](server/src/Pinmeld.Api/Demo/Guide/08-sites.md) |
+| Sharing read-only links | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de49) | [09-sharing.md](server/src/Pinmeld.Api/Demo/Guide/09-sharing.md) |
+| Issue trackers | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de4a) | [10-trackers.md](server/src/Pinmeld.Api/Demo/Guide/10-trackers.md) |
+| Notifications and integrations | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de4b) | [11-notifications.md](server/src/Pinmeld.Api/Demo/Guide/11-notifications.md) |
+| Pinmeld and Claude | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de4c) | [12-claude.md](server/src/Pinmeld.Api/Demo/Guide/12-claude.md) |
+| Organisations, products and access | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de4d) | [13-access.md](server/src/Pinmeld.Api/Demo/Guide/13-access.md) |
+| Look and feel | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de4e) | [14-look.md](server/src/Pinmeld.Api/Demo/Guide/14-look.md) |
+| Administering a server | [Open](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de4f) | [15-admin.md](server/src/Pinmeld.Api/Demo/Guide/15-admin.md) |
+
 ## Components
 
 | Path | What it is |

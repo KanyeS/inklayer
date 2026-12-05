@@ -1,0 +1,70 @@
+# Administering a server
+
+Instance administrators run the server itself, under **Admin** in the top bar. The first ones are named when the server
+starts (`PINMELD_BOOTSTRAP_ADMINS`).
+
+## Admin sections
+
+| Section | What it's for |
+|---|---|
+| **Users** | Everyone on the server: disable someone (which signs them out everywhere at once), or enable them again |
+| **Organisations** | Every organisation, and its members |
+| **Sign-in providers** | Add Google or OpenID Connect providers, with no restart |
+| **Network access** | The network allow list (below) |
+| **Shared links** | Every working read-only link, to turn off |
+| **Features** | Turn features on and off (below) |
+| **Appearance** | The accent colour and the default docs look (see [Look and feel](14-look.md)) |
+| **Tracker apps** | OAuth apps so people can connect their own tracker accounts |
+| **Email** | How the server sends email |
+| **Storage** | Where screenshots, recordings and uploads are kept |
+
+## Turning features on and off
+
+Page comments are always on. Everything else can be turned off for everyone:
+
+| Feature | What goes |
+|---|---|
+| Docs | [Docs](03-docs.md), [the graph](04-graph.md), live editing, and `[[links]]` between comments and docs |
+| Live cursors | [Live cursors and presence](05-presence.md) |
+| AI assistants (MCP) | The MCP endpoint and app sign-in (see [Pinmeld and Claude](12-claude.md)) |
+| Bug context | [Screenshots, recordings and page details](02-captures.md) |
+| Issue trackers | [Issue trackers](10-trackers.md) |
+| Sharing | [Sharing read-only links](09-sharing.md) |
+| Boards | [Boards](06-boards.md) |
+| Kanbans | [Kanbans and tasks](07-kanban.md) |
+| Hosted sites | [Hosted sites](08-sites.md) |
+
+![Admin → Features](images/features.webp)
+
+*Admin → Features. On the demo, the features it can't offer are off.*
+
+Turning one off takes effect straight away: the apps hide it, its addresses answer "turned off", and its live connections
+close. Nothing is deleted, and turning it back on brings everything back. Starting values can be set when the server
+starts (for example `PINMELD_FEATURE_DOCS=false`). Once an administrator chooses in Admin, their choice wins.
+
+```mermaid
+flowchart LR
+  off([Admin turns a feature off]) --> hide[Apps hide it]
+  off --> answer[Its addresses answer 'turned off']
+  off --> close[Its live connections close]
+  off -. nothing deleted .-> back([Turn it on: everything is back])
+```
+
+## The network allow list
+
+Administrators can limit the whole server (the web app, the API, sign-in and the extension) to certain networks, such as
+the company VPN. Addresses and CIDR ranges, IPv4 or IPv6. An empty list allows every network. You can't save a list
+that leaves out your own address, and health checks are always allowed. Share links still work from outside, while
+Sharing is on.
+
+## Activity
+
+The activity log shows administrators refused sign-ins and server errors too (never query strings or request bodies).
+Organisation Admins see their members' sign-ins.
+
+## Running your own
+
+One container and one SQLite file. See [Run your own Pinmeld](https://demo.pinmeld.online/orgs/0193d000-0000-7000-8000-00000000de01/docs/0193d000-0000-7000-8000-00000000de31), or the README on GitHub for setup, sign-in, backups and
+the rest.
+
+Back to the [Pinmeld guide](00-pinmeld-guide.md).

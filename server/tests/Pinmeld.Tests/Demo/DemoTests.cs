@@ -319,6 +319,60 @@ public sealed class DemoTests(DemoApiFactory factory)
     }
 
     [Fact]
+    public async Task The_feature_guide_is_there_to_read_at_fixed_addresses_with_every_link_working()
+    {
+        var (visitor, _) = await VisitorAsync();
+        foreach (var (file, id, _, _) in DemoSeeder.GuideDocs)
+        {
+            var (title, _) = DemoSeeder.GuideText(file);
+            using var response = await visitor.GetAsync(new Uri($"/api/docs/{id}", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var doc = await response.ReadAsync<DocDto>();
+            Assert.Equal(title, doc.Title);
+            // Read-only for visitors, so it stays as written.
+            Assert.False(doc.CanEdit, $"{title} can be edited");
+            Assert.All(doc.Links, l => Assert.True(l.DocId is not null, $"{title} links to [[{l.Text}]], which isn't a doc"));
+            Assert.NotEmpty(doc.Links);
+        }
+
+        // On GitHub the files link with Markdown ([[links]] would show as brackets there), outside code anyway.
+        foreach (var (file, _, _, _) in DemoSeeder.GuideDocs)
+        {
+            var (_, raw) = DemoSeeder.GuideText(file);
+            var prose = System.Text.RegularExpressions.Regex.Replace(raw, @"```.*?```|`[^`\n]*`", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+            Assert.DoesNotContain("[[", prose, StringComparison.Ordinal);
+        }
+
+        // The sample docs the guide links to are at the addresses its files use.
+        using var tree = await visitor.GetAsync(new Uri($"/api/orgs/{DemoPolicy.OrganizationId}/docs", UriKind.Relative));
+        var docs = (await tree.ReadAsync<DocTreeDto>()).Docs;
+        foreach (var (title, id) in DemoSeeder.SampleDocIds)
+        {
+            Assert.Contains(docs, d => d.Id == id && d.Title == title);
+        }
+
+        // Every picture the guide shows is served, to anyone (like the guide's text on GitHub).
+        using var anonymous = factory.CreateClient();
+        var pictures = DemoSeeder.GuideDocs.SelectMany(g => System.Text.RegularExpressions.Regex.Matches(DemoSeeder.GuideText(g.File).Text, @"\(/api/demo/guide/([^)]+)\)"))
+            .Select(m => m.Groups[1].Value).Distinct().ToList();
+        Assert.NotEmpty(pictures);
+        foreach (var picture in pictures)
+        {
+            using var served = await anonymous.GetAsync(new Uri($"/api/demo/guide/{picture}", UriKind.Relative));
+            Assert.True(served.StatusCode == HttpStatusCode.OK, $"{picture}: {served.StatusCode}");
+            Assert.Equal("image/webp", served.Content.Headers.ContentType?.MediaType);
+        }
+
+        using var missing = await anonymous.GetAsync(new Uri("/api/demo/guide/..%2Fprofanity-en.json", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+
+        var admin = await factory.SignInAsAdminAsync();
+        await admin.PostJsonAsync("/api/admin/demo/reset", new { }).ExpectAsync(HttpStatusCode.NoContent);
+        using var again = await visitor.GetAsync(new Uri($"/api/docs/{DemoSeeder.GuideDocs[0].Id}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+    }
+
+    [Fact]
     public async Task Visitors_appear_to_each_other_as_guests()
     {
         var (visitor, me) = await VisitorAsync();

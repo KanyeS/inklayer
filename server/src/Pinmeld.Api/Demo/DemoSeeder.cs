@@ -171,6 +171,7 @@ internal sealed partial class DemoSeeder(
             OrganizationId = DemoPolicy.OrganizationId, ResourceType = AccessResourceType.Project, ResourceId = DemoPolicy.ProductId,
             PrincipalType = AccessPrincipalType.Team, PrincipalId = DemoPolicy.VisitorsTeamId, Role = Role.Commenter, CreatedAt = now,
         });
+        AddGuideProduct(now);
 
         var people = await db.Users.Where(u => !u.IsDisabled).Select(u => new { u.Id, u.IsSystemAdmin }).ToListAsync(ct);
         foreach (var person in people)
@@ -264,6 +265,8 @@ internal sealed partial class DemoSeeder(
             5. Link a doc to a comment with `[[` and pick one.
             6. See [[Everything a doc can do]], and the docs laid out on the [[Demo map]] board.
 
+            How does each feature work? The [[Pinmeld guide]] has a doc for each one.
+
             ## What the demo doesn't do
 
             - Comments only go on the practice page, not on other sites.
@@ -304,6 +307,7 @@ internal sealed partial class DemoSeeder(
         }
 
         AddBoard(practice, welcome, checkout, roadmap, now);
+        var guide = AddGuideDocs(now);
         await db.SaveChangesAsync(ct);
 
         foreach (var doc in await db.Docs.Where(d => d.OrganizationId == DemoPolicy.OrganizationId).ToListAsync(ct))
@@ -311,7 +315,8 @@ internal sealed partial class DemoSeeder(
             await indexer.IndexDocAsync(doc, ct);
         }
 
-        await indexer.RelinkAsync(DemoPolicy.OrganizationId, [welcome.PathKey, welcome.TitleKey], ct);
+        // Docs link to ones indexed after them: link those up now that they all exist.
+        await indexer.RelinkAsync(DemoPolicy.OrganizationId, [welcome.PathKey, welcome.TitleKey, .. guide.SelectMany(d => new[] { d.PathKey, d.TitleKey })], ct);
         await db.SaveChangesAsync(ct);
 
         var tasks = new TaskChange[]
@@ -547,11 +552,12 @@ internal sealed partial class DemoSeeder(
 
     /// <summary>Adds a sample doc. Each has its own icon and colour (from the picker's swatches), so the demo shows them off.</summary>
     private Doc AddDoc(
-        Guid? projectId, string folder, string title, DateTime now, string content, string kind = DocKinds.Doc, string? icon = null, string? color = null)
+        Guid? projectId, string folder, string title, DateTime now, string content, string kind = DocKinds.Doc, string? icon = null, string? color = null,
+        Guid? id = null)
     {
         var doc = new Doc
         {
-            OrganizationId = DemoPolicy.OrganizationId, ProjectId = projectId, Kind = kind, CreatedByUserId = Team, CreatedAt = now,
+            Id = id ?? (SampleDocIds.TryGetValue(title, out var sample) ? sample : Guid.CreateVersion7()), OrganizationId = DemoPolicy.OrganizationId, ProjectId = projectId, Kind = kind, CreatedByUserId = Team, CreatedAt = now,
             UpdatedByUserId = Team, UpdatedAt = now, Content = content, Icon = icon, Color = color,
         };
         if (kind == DocKinds.Kanban)

@@ -80,8 +80,24 @@ internal static partial class DemoSetup
             .WithTags("Admin")
             .WithSummary("Wipe the demo organisation and put the sample data back now (instance administrators, demo servers only)")
             .Produces(StatusCodes.Status204NoContent);
+
+        // The feature guide's pictures (Demo/Guide/images), for its docs. Public, like the guide's text on GitHub.
+        app.MapGet("/api/demo/guide/{name}", (string name, HttpContext http) =>
+            {
+                http.Response.Headers.CacheControl = "public, max-age=3600";
+                var type = GuidePicture().Match(name) is { Success: true } m
+                    ? m.Groups[1].Value.ToLowerInvariant() switch { "png" => "image/png", "webp" => "image/webp", _ => "image/jpeg" }
+                    : null;
+                var stream = type is null ? null : typeof(DemoSeeder).Assembly.GetManifestResourceStream($"Pinmeld.Api.Demo.Guide.images.{name}");
+                return stream is null ? Results.NotFound() : Results.Stream(stream, type);
+            })
+            .AllowAnonymous()
+            .ExcludeFromDescription();
         return app;
     }
+
+    [GeneratedRegex(@"^[a-z0-9-]+\.(png|jpe?g|webp)$")]
+    private static partial Regex GuidePicture();
 }
 
 /// <summary>Builds the demo organisation when the server starts (if it isn't there), then resets it every day at the set time.</summary>
