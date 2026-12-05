@@ -10,6 +10,7 @@ using Pinmeld.Domain.Projects;
 using Pinmeld.Domain.Users;
 using Pinmeld.Infrastructure.Persistence;
 using Microsoft.AspNetCore.SignalR;
+using YDotNet.Document.Cells;
 using Microsoft.EntityFrameworkCore;
 
 namespace Pinmeld.Api.Demo;
@@ -28,14 +29,11 @@ internal sealed partial class DemoSeeder(
     [
         (Guid.Parse("0193d000-0000-7000-8000-00000000de10"), "Pinmeld team"),
         (Guid.Parse("0193d000-0000-7000-8000-00000000de11"), "Riley (sample)"),
-        (Guid.Parse("0193d000-0000-7000-8000-00000000de12"), "Sam (sample)"),
     ];
 
     private static Guid Team => SampleAuthors[0].Id;
 
     private static Guid Riley => SampleAuthors[1].Id;
-
-    private static Guid Sam => SampleAuthors[2].Id;
 
     /// <summary>Puts a person who just signed in into the demo organisation, if they aren't in it yet.</summary>
     public static async Task JoinAsync(PinmeldDbContext db, User user, List<OrganizationMember> memberships, DateTime now, CancellationToken ct)
@@ -62,6 +60,14 @@ internal sealed partial class DemoSeeder(
     {
         if (await db.Organizations.AnyAsync(o => o.Id == DemoPolicy.OrganizationId, ct))
         {
+            // Sample docs from before their text was put in the editor's state open empty: build them again.
+            if (await db.Docs.AnyAsync(d => d.OrganizationId == DemoPolicy.OrganizationId && d.CreatedByUserId == Team && d.Kind == DocKinds.Doc
+                    && d.State == null && d.LastSeq == 0, ct))
+            {
+                await ResetAsync(ct);
+                return true;
+            }
+
             return false;
         }
 
@@ -178,10 +184,7 @@ internal sealed partial class DemoSeeder(
             }
         }
 
-        foreach (var personId in new[] { Riley, Sam })
-        {
-            db.TeamMembers.Add(new TeamMember { TeamId = DemoPolicy.VisitorsTeamId, UserId = personId, AddedAt = now });
-        }
+        db.TeamMembers.Add(new TeamMember { TeamId = DemoPolicy.VisitorsTeamId, UserId = Riley, AddedAt = now });
 
         await db.SaveChangesAsync(ct);
         await SeedCommentsAsync(now, ct);
@@ -201,11 +204,11 @@ internal sealed partial class DemoSeeder(
         {
             (Team, "#try-title", "h1", "Try Pinmeld on this page", AnnotationKind.Pin, new { kind = "Pin", point = new { x = 0.02, y = 0.5 } }, "#7c3aed",
                 "👋 Welcome! This is a real comment, stored on the demo server. Click it to open the thread, then reply below.",
-                [(Riley, "Hi! Replies show up live for everyone on the page."), (Sam, "You can resolve a thread when it's sorted, too.")]),
+                [(Riley, "Hi! Replies show up live for everyone on the page."), (Team, "You can resolve a thread when it's sorted, too.")]),
             (Riley, "#practice-buy", "button", "Add to basket", AnnotationKind.Element, new { kind = "Element" }, "#ef4444",
                 "This button doesn't do anything when I click it. Expected the basket count to go up.",
-                [(Sam, "Confirmed on Chrome and Firefox. Looks like the click handler never fires.")]),
-            (Sam, "#practice-price", "p", "$129", AnnotationKind.Rect, new { kind = "Rect", from = new { x = -0.05, y = -0.2 }, to = new { x = 1.05, y = 1.2 } }, "#f59e0b",
+                [(Team, "Confirmed on Chrome and Firefox. Looks like the click handler never fires.")]),
+            (Riley, "#practice-price", "p", "$129", AnnotationKind.Rect, new { kind = "Rect", from = new { x = -0.05, y = -0.2 }, to = new { x = 1.05, y = 1.2 } }, "#f59e0b",
                 "Shouldn't this show the sale price as well? The banner says 25% off.", []),
             (Team, "#practice-copy", "p", "", AnnotationKind.Arrow, new { kind = "Arrow", from = new { x = 1.1, y = -0.6 }, to = new { x = 0.9, y = 0.3 } }, "#2563eb",
                 "Typo here: \"recieve\" should be \"receive\". Try pinning your own comment on another typo!", []),
@@ -256,6 +259,7 @@ internal sealed partial class DemoSeeder(
             3. Edit this doc: it's live, so open it in two windows and watch both update.
             4. Move a card on the [[Demo roadmap]] kanban.
             5. Link a doc to a comment with `[[` and pick one.
+            6. See [[Everything a doc can do]], and the docs laid out on the [[Demo map]] board.
 
             ## What the demo doesn't do
 
@@ -275,7 +279,7 @@ internal sealed partial class DemoSeeder(
             - Source and install guide: https://github.com/KanyeS/pinmeld
             - Back to [[Welcome to the Pinmeld demo]]
             """);
-        AddDoc(DemoPolicy.ProductId, "", "Checkout bugs", now, """
+        var checkout = AddDoc(DemoPolicy.ProductId, "", "Checkout bugs", now, """
             # Checkout bugs
 
             Notes from testing the practice page's checkout. Link comments here with `[[` so the doc and the page point at each other.
@@ -287,6 +291,8 @@ internal sealed partial class DemoSeeder(
             """);
         var roadmap = AddDoc(DemoPolicy.ProductId, "", "Demo roadmap", now, "## To do\n\n## In progress\n\n## Done\n", DocKinds.Kanban);
         db.KanbanBoards.Add(new KanbanBoard { DocId = roadmap.Id, OrganizationId = DemoPolicy.OrganizationId, KeyPrefix = "DEMO" });
+        AddDoc(null, "", "Everything a doc can do", now, Showcase);
+        AddBoard(practice, welcome, checkout, roadmap, now);
         await db.SaveChangesAsync(ct);
 
         foreach (var doc in await db.Docs.Where(d => d.OrganizationId == DemoPolicy.OrganizationId).ToListAsync(ct))
@@ -319,6 +325,215 @@ internal sealed partial class DemoSeeder(
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo organisation built: {People} people, next reset {Next:u}")]
     private partial void LogBuilt(int people, DateTime next);
 
+    /// <summary>A sample of everything the editor's cheat sheet lists (MarkdownGuide), so people can see it rendered.</summary>
+    private const string Showcase = """
+        # Everything a doc can do
+
+        Docs are markdown, edited live. Switch to **Read** (top right) to see this rendered, or keep it open in two windows
+        and edit it in one. The ⓘ button in the toolbar lists all of this too.
+
+        ## Text
+
+        **Bold**, *italic*, ***both***, ~~struck out~~, ==highlighted== and `inline code`.
+
+        ## Checkboxes, lists and callouts
+
+        - [x] Open this doc
+        - [ ] Tick this box in the reading view
+        - [ ] Add a checkbox of your own
+
+        1. Reproduce
+        2. Fix
+           - Nested lists: indent two spaces
+        3. Retest
+
+        > Works on my machine.
+
+        > [!tip] Callouts
+        > Kinds: note, tip, success, question, warning, danger, bug, example, quote, important.
+
+        > [!bug] Add to basket
+        > Nothing happens on click. See [[Checkout bugs]].
+
+        ---
+
+        ## Tables and code
+
+        | Page | Status | Owner |
+        | --- | --- | --- |
+        | Checkout | Open | Riley |
+        | Basket | Fixed | Pinmeld team |
+        | Practice page | Open | You? |
+
+        ```js
+        const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        ```
+
+        ## Diagrams
+
+        ```mermaid
+        flowchart LR
+          A[Comment on a page] e1@--> B{Can reproduce?}
+          B -- Yes --> C[Task on the kanban]
+          B -- No --> D[Ask for details]
+          C e2@--> E[Fixed]
+          e1@{ animate: true }
+          e2@{ animation: slow }
+        ```
+
+        ```mermaid
+        sequenceDiagram
+          participant You
+          participant Extension
+          participant Server
+          You->>Extension: Pin a comment
+          Extension->>Server: Save it
+          Server-->>Extension: Everyone on the page sees it
+        ```
+
+        ## Maths
+
+        Inline, like $E = mc^2$, or on its own:
+
+        $$
+        \sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+        $$
+
+        ## Footnotes and emoji
+
+        Tested on Firefox.[^1] :rocket: :white_check_mark: :warning:
+
+        [^1]: And Chrome, on the practice page.
+
+        ## Pinmeld's own
+
+        - Link a doc: [[Welcome to the Pinmeld demo]], or with your own text: [[Demo roadmap|the roadmap]].
+        - Link a heading: [[Everything a doc can do#Diagrams]].
+        - See the same docs laid out on a board: [[Demo map]].
+        - Tags, like #showcase, collect docs in the sidebar.
+        - Type `[[` to pick a doc, or `@` to mention someone.
+        """;
+
+    /// <summary>
+    /// A board showing what boards hold: columns, doc cards (one is the kanban), notes, a link and an arrow. Built as the
+    /// browser's board would save it (boards/boardModel.ts), as <see cref="BoardEditor"/> writes cards.
+    /// </summary>
+    private void AddBoard(string practice, Doc welcome, Doc checkout, Doc roadmap, DateTime now)
+    {
+        const double Gap = 12, Header = 44, ColumnWidth = 300, Inner = ColumnWidth - (2 * Gap);
+        var z = 0d;
+        Dictionary<string, Input> Card(string type, double x, double y, double w, double h, string? parent = null, Action<Dictionary<string, Input>>? fill = null)
+        {
+            var card = new Dictionary<string, Input>
+            {
+                ["type"] = Input.String(type), ["x"] = Input.Double(x), ["y"] = Input.Double(y), ["w"] = Input.Double(w), ["h"] = Input.Double(h),
+                ["z"] = Input.Double(++z),
+            };
+            if (parent is not null)
+            {
+                card["parent"] = Input.String(parent);
+            }
+
+            fill?.Invoke(card);
+            return card;
+        }
+
+        Action<Dictionary<string, Input>> DocCard(Doc doc) => c => c["docId"] = Input.String(doc.Id.ToString());
+        Action<Dictionary<string, Input>> Note(string text, string? color = null) => c =>
+        {
+            c["text"] = Input.Text(text);
+            if (color is not null)
+            {
+                c["color"] = Input.String(color);
+            }
+        };
+
+        string[] keys = ["start", "welcome", "how", "checkout", "bugs", "roadmap", "practice", "arrows"];
+        var ids = keys.ToDictionary(k => k, _ => Guid.NewGuid().ToString(), StringComparer.Ordinal);
+        var cards = new Dictionary<string, Dictionary<string, Input>>(StringComparer.Ordinal)
+        {
+            ["start"] = Card("column", 40, 40, ColumnWidth, 400, fill: c => c["title"] = Input.String("Start here")),
+            ["welcome"] = Card("doc", Gap, Header, Inner, 180, ids["start"], DocCard(welcome)),
+            ["how"] = Card("note", Gap, Header + 180 + Gap, Inner, 120, ids["start"],
+                Note("Drag cards around, or into a column. Double-click empty space for a note, or drag a doc in from the sidebar.")),
+            ["checkout"] = Card("column", 380, 40, ColumnWidth, 440, fill: c => c["title"] = Input.String("Checkout")),
+            ["bugs"] = Card("doc", Gap, Header, Inner, 180, ids["checkout"], DocCard(checkout)),
+            ["roadmap"] = Card("doc", Gap, Header + 180 + Gap, Inner, 180, ids["checkout"], DocCard(roadmap)),
+            ["practice"] = Card("link", 720, 40, 280, 120, fill: c =>
+            {
+                c["url"] = Input.String(practice);
+                c["title"] = Input.String("Practice page");
+                c["description"] = Input.String("Pin comments on it with the Pinmeld extension.");
+            }),
+            ["arrows"] = Card("note", 720, 200, 220, 120, fill: Note("Draw an arrow from a card's edge to another card. Docs that link each other get one by themselves.", "#fbcfe8")),
+        };
+
+        var board = AddDoc(DemoPolicy.ProductId, "", "Demo map", now, $"""
+            - [[Welcome to the Pinmeld demo]]
+            - [[Checkout bugs]]
+            - [[Demo roadmap]]
+
+            ## Start here
+
+            ## Checkout
+
+            [Practice page]({practice})
+
+            Drag cards around, or into a column. Double-click empty space for a note, or drag a doc in from the sidebar.
+
+            Draw an arrow from a card's edge to another card. Docs that link each other get one by themselves.
+
+            Where the bugs are found
+            """, DocKinds.Board);
+
+        using var ydoc = DocText.Load(null, []);
+        var cardsMap = ydoc.Map("cards");
+        var arrowsMap = ydoc.Map("arrows");
+        byte[] empty;
+        using (var read = ydoc.ReadTransaction())
+        {
+            empty = read.StateVectorV1();
+        }
+
+        using (var write = ydoc.WriteTransaction())
+        {
+            foreach (var (key, fields) in cards)
+            {
+                cardsMap.Insert(write, ids[key], Input.Map(fields));
+            }
+
+            arrowsMap.Insert(write, Guid.NewGuid().ToString(), Input.Map(new Dictionary<string, Input>
+            {
+                ["from"] = Input.String(ids["practice"]), ["to"] = Input.String(ids["bugs"]), ["label"] = Input.String("Where the bugs are found"),
+            }));
+            write.Commit();
+        }
+
+        using var after = ydoc.ReadTransaction();
+        board.State = after.StateDiffV1(empty);
+    }
+
+    /// <summary>A doc's Yjs state holding <paramref name="markdown"/>, as the editor would have saved it.</summary>
+    internal static byte[] TextState(string markdown)
+    {
+        using var ydoc = DocText.Load(null, []);
+        var text = ydoc.Text("content");
+        byte[] empty;
+        using (var read = ydoc.ReadTransaction())
+        {
+            empty = read.StateVectorV1();
+        }
+
+        using (var write = ydoc.WriteTransaction())
+        {
+            text.Insert(write, 0, markdown);
+            write.Commit();
+        }
+
+        using var after = ydoc.ReadTransaction();
+        return after.StateDiffV1(empty);
+    }
+
     private Doc AddDoc(Guid? projectId, string folder, string title, DateTime now, string content, string kind = DocKinds.Doc)
     {
         var doc = new Doc
@@ -329,6 +544,10 @@ internal sealed partial class DemoSeeder(
         if (kind == DocKinds.Kanban)
         {
             doc.State = KanbanDoc.InitialState();
+        }
+        else if (kind == DocKinds.Doc)
+        {
+            doc.State = TextState(content); // what the editor opens: Content alone is only for search, tags and links
         }
 
         doc.Place(folder, title);

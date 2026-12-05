@@ -234,6 +234,36 @@ public sealed class DemoTests(DemoApiFactory factory)
     }
 
     [Fact]
+    public async Task The_sample_docs_open_with_their_text_in_the_editor()
+    {
+        var (visitor, _) = await VisitorAsync();
+        using var docs = await visitor.GetAsync(new Uri($"/api/orgs/{DemoPolicy.OrganizationId}/docs", UriKind.Relative));
+        var tree = await docs.ReadAsync<DocTreeDto>();
+
+        await using var probe = await DocsProbe.ConnectAsync(factory, visitor);
+        foreach (var title in new[] { "Welcome to the Pinmeld demo", "Run your own Pinmeld", "Checkout bugs", "Everything a doc can do" })
+        {
+            var doc = Assert.Single(tree.Docs, d => d.Title == title);
+            using var ydoc = new YDotNet.Document.Doc();
+            var text = ydoc.Text("content");
+            Apply(ydoc, await probe.OpenAsync(doc.Id));
+            Assert.True(Read(ydoc, text).Length > 100, $"{title} opened with: {Read(ydoc, text)}");
+        }
+
+        // The board: its cards and arrow, with the docs on it among them.
+        var board = Assert.Single(tree.Docs, d => d.Title == "Demo map" && d.Kind == "board");
+        using var boardDoc = new YDotNet.Document.Doc();
+        var cards = boardDoc.Map("cards");
+        var arrows = boardDoc.Map("arrows");
+        Apply(boardDoc, await probe.OpenAsync(board.Id));
+        using var read = boardDoc.ReadTransaction();
+        Assert.Equal(8u, cards.Length(read));
+        Assert.Equal(1u, arrows.Length(read));
+        var welcome = Assert.Single(tree.Docs, d => d.Title == "Welcome to the Pinmeld demo");
+        Assert.Contains(cards.Iterate(read), c => c.Value.Map?.Get(read, "docId")?.String == welcome.Id.ToString());
+    }
+
+    [Fact]
     public async Task Visitors_appear_to_each_other_as_guests()
     {
         var (visitor, me) = await VisitorAsync();
